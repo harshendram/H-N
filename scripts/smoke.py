@@ -42,10 +42,18 @@ def main(url: str, crash: bool) -> None:
         print("  first person has", len(person["steps"]), "steps")
         approval = {"group": group["group"], "seal": group["seal"], "crash": crash}
         site.post(f"{recall}/approve", json=approval).raise_for_status()
-        while (bank := get(f"{recall}/remedies")["bank"])["paid"] < len(group["people"]):
-            assert time.monotonic() - began < 400, bank
+        # Wait until every order is noted down as paid, not only until the bank has paid. After a crash, that is
+        # later: the orders are sent a second time, and that is the moment when a careless system pays twice.
+        while True:
+            now = get(f"{recall}/remedies")
+            states = next(g["states"] for g in now["groups"] if g["group"] == group["group"])
+            if states.get("paid") == len(group["people"]):
+                break
+            assert time.monotonic() - began < 400, now["bank"]
             time.sleep(1)
-        assert bank["twice"] == 0, bank
+        bank = now["bank"]
+        assert bank["paid"] == len(group["people"]) and bank["twice"] == 0, bank
+        assert not crash or bank["sent"] > bank["paid"], "the crash did not happen"
         print("  bank:", bank)
     print("ok")
 
