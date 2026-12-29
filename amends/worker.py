@@ -77,22 +77,26 @@ async def run(pool: asyncpg.Pool, row: asyncpg.Record, worker: str, model: Model
     began = time.monotonic()
     correction = Correction.of(row["correction"])
     waiting: list[Settled] = []
-    flushed = time.monotonic()
+    saving = asyncio.Lock()
 
     async def report(done: list[Settled]) -> None:
-        """Save results in small groups, about twice a second."""
-        nonlocal flushed
-        waiting.extend(done)
-        if time.monotonic() - flushed >= 0.5:
-            flushed = time.monotonic()
+        if row["crash"] and row["attempts"] == 1 and any(s.wave >= 2 for s in done):
             await flush()
+            raise Killed
+        waiting.extend(done)
 
     async def flush() -> None:
-        if row["crash"] and row["attempts"] == 1 and waiting and max(s.wave for s in waiting) >= 2:
-            raise Killed
-        done = [waiting.pop() for _ in range(len(waiting))]
-        if not done:
-            return
+        async with saving:
+            done, waiting[:] = list(waiting), []
+            if not done:
+                return
+            try:
+                await save(done)
+            except BaseException:
+                waiting[:0] = done  # not saved, so keep them for the next try
+                raise
+
+    async def save(done: list[Settled]) -> None:
         async with pool.acquire() as con, con.transaction():
             await con.executemany(
                 """insert into recall_steps(recall_id, world, step_id, wave, verdict, via, passed_on, outcome, evidence)
@@ -108,9 +112,20 @@ async def run(pool: asyncpg.Pool, row: asyncpg.Record, worker: str, model: Model
             }  # fmt: skip
             await event(con, recall_id, "settled", data)
 
+    async def flush_often() -> None:
+        """Twice a second, whether or not new results come in. A slow answer must not hold back finished ones."""
+        while True:
+            await asyncio.sleep(0.5)
+            with contextlib.suppress(asyncpg.PostgresError, asyncpg.InterfaceError, OSError):
+                await flush()
+
     recall = Recall(pool, world, correction, sampler, subjects=row["subjects"], report=report)
-    settled = await recall.run()
-    await flush()
+    often = asyncio.create_task(flush_often())
+    try:
+        settled = await recall.run()
+        await flush()  # also waits for a save that is still going on
+    finally:
+        often.cancel()
     decisions = {i: s for i, s in settled.items() if recall.steps[i].outcome is not None}
     remedies = remedy.plan(world, recall.steps, settled.values())
     calls = sampler.count

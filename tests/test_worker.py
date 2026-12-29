@@ -58,3 +58,38 @@ async def _fast_keep(pool, recall_id, name, asked):
         )  # fmt: skip
         if row is None or row["killed"]:
             raise worker.Killed
+
+
+async def test_finished_results_are_shown_while_others_still_wait(pool, monkeypatch):
+    """One slow answer must not hold back the results that are already there."""
+    monkeypatch.setitem(worker.WORLDS, "shop", SHOP)
+    await fill_shop(pool, ShopModel())
+    await pool.execute(
+        "insert into recalls(id, world, title, correction) values ('r', 'shop', 't', $1)",
+        {"edits": [{"source_id": "rule", "version": 1, "body": FIXED, "params": {}}]},
+    )
+    may_go_on = asyncio.Event()
+
+    class Stuck(ShopModel):
+        async def answer(self, request, *, purpose):
+            if request.system == "note":  # the second wave
+                await may_go_on.wait()
+            return await super().answer(request, purpose=purpose)
+
+    slot = asyncio.create_task(worker.slot(pool, Stuck(), "w"))
+    try:
+        for _ in range(100):
+            shown = await pool.fetchval("select count(*) from recall_steps where wave = 1")
+            if shown == 30:
+                break
+            await asyncio.sleep(0.1)
+        assert shown == 30, "results were finished but not saved"
+        may_go_on.set()
+        await _wait(pool, "review")
+        assert await pool.fetchval("select count(*) from recall_steps") == (
+            await pool.fetchval("select (stats->>'reached_steps')::int from recalls")
+        )
+    finally:
+        slot.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await slot
