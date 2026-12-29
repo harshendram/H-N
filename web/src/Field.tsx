@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from "react";
+import { memo, useMemo, useState, useSyncExternalStore } from "react";
 import type { Decision, Verdict, Via } from "./api";
 
 export type Mark = "waiting" | "same" | "direct" | "knock_on" | "person";
@@ -15,25 +15,42 @@ export const MARK_TEXT: Record<Mark, string> = {
   person: "Unclear, a person decides",
 };
 
-const STEP = 10, R = 3.9, WIDE = 4, GAP = 7;
+const STEP = 10, R = 3.9, GAP = 7;
 type Dot = { d: Decision; x: number; y: number };
 
-function layout(decisions: Decision[]) {
+/** On a wide screen each day is a column, four dots wide. On a phone each day is a row, two dots high. */
+function layout(decisions: Decision[], phone: boolean) {
   const days = new Map<string, Decision[]>();
   for (const d of decisions) days.set(d[3], [...(days.get(d[3]) ?? []), d]);
   const names = [...days.keys()].sort();
-  const rows = Math.max(1, ...[...days.values()].map((v) => Math.ceil(v.length / WIDE)));
-  const height = rows * STEP + 4;
+  const thick = phone ? 2 : 4;
+  const longest = Math.max(1, ...[...days.values()].map((v) => Math.ceil(v.length / thick)));
+  const across = names.length * (thick * STEP + GAP) - GAP + 2;
+  const along = Math.max(longest, phone ? 34 : 1) * STEP + 4;
+  const label = phone ? 22 : 18;
   const dots: Dot[] = [];
-  const ticks: { x: number; label: string }[] = [];
+  const ticks: { x: number; y: number; label: string }[] = [];
   names.forEach((day, i) => {
-    const left = i * (WIDE * STEP + GAP) + R + 1;
-    ticks.push({ x: left + ((WIDE - 1) * STEP) / 2, label: String(Number(day.slice(8))) });
-    days.get(day)!.forEach((d, j) =>
-      dots.push({ d, x: left + (j % WIDE) * STEP, y: height - R - 1 - Math.floor(j / WIDE) * STEP }));
+    const start = i * (thick * STEP + GAP) + R + 1, middle = start + ((thick - 1) * STEP) / 2;
+    ticks.push({ label: String(Number(day.slice(8))), ...(phone ? { x: 8, y: middle + 4 } : { x: middle, y: along + 13 }) });
+    days.get(day)!.forEach((d, j) => {
+      const side = start + (j % thick) * STEP, up = Math.floor(j / thick) * STEP + R + 1;
+      dots.push({ d, ...(phone ? { x: label + up, y: side } : { x: side, y: along - up }) });
+    });
   });
   const month = names[0] ? new Date(`${names[0]}T00:00Z`).toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }) : "";
-  return { dots, ticks, month, width: names.length * (WIDE * STEP + GAP) - GAP + 2, height };
+  return { dots, ticks, month, width: phone ? along + label : across, height: phone ? across : along + label };
+}
+
+function usePhone(): boolean {
+  const [query] = useState(() => matchMedia("(max-width: 640px)"));
+  return useSyncExternalStore((f) => { query.addEventListener("change", f); return () => query.removeEventListener("change", f); }, () => query.matches);
+}
+
+/** A curve that leaves the dots: above them on a wide screen, to their right on a phone. */
+function arc(a: Dot, b: Dot, phone: boolean): string {
+  const bend = phone ? `${Math.max(a.x, b.x) + 34} ${(a.y + b.y) / 2}` : `${(a.x + b.x) / 2} ${Math.min(a.y, b.y) - 34}`;
+  return `M${a.x} ${a.y} Q${bend} ${b.x} ${b.y}`;
 }
 
 type Props = {
@@ -44,26 +61,24 @@ type Props = {
   onPick: (person: string) => void;
 };
 
-/** Every decision is a dot, placed on the day it was made. Harm travels to the right. */
+/** Every decision is a dot, placed on the day it was made. Harm travels forward in time. */
 export const Field = memo(function Field({ decisions, settled, inScope, chosen, onPick }: Props) {
-  const { dots, ticks, month, width, height } = useMemo(() => layout(decisions), [decisions]);
+  const phone = usePhone();
+  const { dots, ticks, month, width, height } = useMemo(() => layout(decisions, phone), [decisions, phone]);
   const [over, setOver] = useState<Dot | null>(null);
   const person = over?.d[2] ?? chosen;
-  const path = useMemo(() => (person ? dots.filter((p) => p.d[2] === person).sort((a, b) => a.x - b.x) : []), [dots, person]);
+  const path = useMemo(() => (person ? dots.filter((p) => p.d[2] === person).sort((a, b) => (phone ? a.y - b.y : a.x - b.x)) : []), [dots, person, phone]);
   return (
     <figure className="field">
-      <svg viewBox={`0 0 ${width} ${height + 16}`} role="img" onPointerLeave={() => setOver(null)}
+      <svg viewBox={`0 0 ${width} ${height}`} role="img" onPointerLeave={() => setOver(null)}
         aria-label={`${decisions.length} decisions by day. The list of affected people below holds the same information.`}>
         {dots.map((p) => {
           const mark = markOf(settled.get(p.d[0]));
           return <circle key={p.d[0]} cx={p.x} cy={p.y} r={mark === "person" ? R - 0.6 : R} className={`dot ${mark}`} />;
         })}
-        {path.length > 1 && path.slice(1).map((p, i) => {
-          const a = path[i]!;
-          return <path key={p.d[0]} className="link" d={`M${a.x} ${a.y} Q${(a.x + p.x) / 2} ${Math.min(a.y, p.y) - 34} ${p.x} ${p.y}`} />;
-        })}
+        {path.slice(1).map((p, i) => <path key={p.d[0]} className="link" d={arc(path[i]!, p, phone)} />)}
         {path.map((p) => <circle key={p.d[0]} cx={p.x} cy={p.y} r={R + 2.2} className="ring" />)}
-        {ticks.map((t) => <text key={t.label} x={t.x} y={height + 11} className="tick">{t.label}</text>)}
+        {ticks.map((t) => <text key={t.label} x={t.x} y={t.y} className="tick">{t.label}</text>)}
         {dots.map((p) => (
           <rect key={p.d[0]} x={p.x - STEP / 2} y={p.y - STEP / 2} width={STEP} height={STEP} className="hit"
             onPointerEnter={() => setOver(p)} onClick={() => inScope && onPick(p.d[2])} />

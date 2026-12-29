@@ -55,9 +55,20 @@ const INTRO: Record<string, string> = {
 
 function Desk({ world, recall, go }: { world: World; recall: string | null; go: (p: string, r?: string | null) => void }) {
   const [decisions, setDecisions] = useState<Decision[]>([]);
+  const [missing, setMissing] = useState<"loading" | "failed" | null>("loading");
   const [who, setWho] = useState<string | null>(null);
   const live = useRecall(recall);
-  useEffect(() => { api.decisions(world.name).then(setDecisions, () => setDecisions([])); }, [world.name]);
+  useEffect(() => {
+    let stop = false, timer = 0;
+    const load = (tries: number) => {
+      api.decisions(world.name).then(
+        (d) => { if (!stop) { setDecisions(d); setMissing(null); } },
+        () => { if (!stop) { setMissing(tries > 1 ? "failed" : "loading"); timer = window.setTimeout(() => load(tries + 1), Math.min(8000, 700 * 2 ** tries)); } },
+      );
+    };
+    load(0);
+    return () => { stop = true; clearTimeout(timer); };
+  }, [world.name]);
   useEffect(() => { if (recall) document.getElementById("result")?.scrollIntoView({ block: "start" }); }, [recall]);
 
   const counts = useMemo(() => {
@@ -77,12 +88,13 @@ function Desk({ world, recall, go }: { world: World; recall: string | null; go: 
       <div id="result" className="board">
         <div className="boardhead">
           <h2>{r ? r.title : `${count(world.decisions, "decision")} about ${count(world.people, ...world.who)}`}</h2>
-          {r && <button onClick={() => go(world.name)}>Start over</button>}
+          {r && <button className="again" onClick={() => go(world.name)}>Start over</button>}
         </div>
         {r && <Diff before={r.source.before} after={r.source.after} />}
         {r && r.source.edits > 1 && <p className="quiet">This is one of {r.source.edits} corrected documents in this recall.</p>}
-        <Field decisions={decisions} settled={live.settled} inScope={Boolean(r)} chosen={who} onPick={setWho} />
-        {r && <Legend counts={counts} />}
+        {missing && <p className={missing === "failed" ? "error" : "quiet"} role="status">{missing === "failed" ? "The decisions could not be loaded. Trying again." : "Loading the decisions."}</p>}
+        {!missing && <Field decisions={decisions} settled={live.settled} inScope={Boolean(r)} chosen={who} onPick={setWho} />}
+        {r && !missing && <Legend counts={counts} />}
         {r && (
           <div className="status" role="status">
             {live.error && <p className="error">{live.error}</p>}
