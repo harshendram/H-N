@@ -7,7 +7,7 @@ import asyncio
 import json
 from pathlib import Path
 
-from amends import db
+from amends import db, parcel
 from worlds.airline.oracle import FLIGHTS, expenses
 
 NEW_RULES = {"outage": {"outage_controllable": True}, "meals": {"meal_hours": 3}}
@@ -54,7 +54,7 @@ async def main() -> None:
         out[key] = {"recall": recall, **n}
         print(key, n)
     Path("bench/results").mkdir(parents=True, exist_ok=True)
-    Path("bench/results/oracle.json").write_text(json.dumps(out, indent=1), encoding="utf-8", newline="\n")
+    parcel.deliver(Path("bench/results/oracle.json"), json.dumps(out, indent=1).encode())
     await pool.close()
 
 

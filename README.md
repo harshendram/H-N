@@ -52,7 +52,7 @@ docker compose --profile demo up --build     # http://localhost:8000
 To ask new questions, copy `.env.example` to `.env` and add an Azure AI Foundry key. Spending limits are enforced in code.
 
 For development: `docker compose up -d db`, `uv sync`, `uv run pytest -n 4`. To deploy on AWS: `make deploy`, then
-`bash scripts/load.sh`.
+`bash scripts/remote.sh python -m amends.snapshot load`.
 
 ## Where things are
 

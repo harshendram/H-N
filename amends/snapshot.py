@@ -1,6 +1,6 @@
 """Save the ledger and the stored answers to small files, and load them into an empty database.
 
-    python -m amends.snapshot save | load
+    python -m amends.snapshot save | load | send
 
 With the files loaded, every ready-made recall runs without a model key and without cost.
 """
@@ -9,12 +9,13 @@ import asyncio
 import gzip
 import json
 import sys
+from collections.abc import AsyncIterator
 from datetime import datetime
 from pathlib import Path
 
 import asyncpg
 
-from amends import db
+from amends import db, parcel
 
 FOLDER = Path(__file__).resolve().parent.parent / "data" / "snapshot"
 # Parents first. The order inside a file is fixed, so the same data always gives the same file.
@@ -29,16 +30,27 @@ TABLES = {
 }
 
 
-async def save(pool: asyncpg.Pool) -> None:
-    FOLDER.mkdir(parents=True, exist_ok=True)
+async def pack(pool: asyncpg.Pool) -> AsyncIterator[tuple[str, bytes]]:
     for table, order in TABLES.items():
         rows = await pool.fetch(f"select * from {table} order by {order}")
         lines = [
             json.dumps(dict(r), ensure_ascii=False, default=datetime.isoformat, separators=(",", ":")) for r in rows
         ]
         data = gzip.compress("\n".join(lines).encode(), compresslevel=9, mtime=0)
-        (FOLDER / f"{table}.jsonl.gz").write_bytes(data)
         print(f"{table}: {len(rows)} rows, {len(data) / 1e6:.2f} MB")
+        yield f"{table}.jsonl.gz", data
+
+
+async def save(pool: asyncpg.Pool) -> None:
+    FOLDER.mkdir(parents=True, exist_ok=True)
+    async for name, data in pack(pool):
+        (FOLDER / name).write_bytes(data)
+
+
+async def send(pool: asyncpg.Pool) -> None:
+    """Print the files into the log, for containers without a disk. See amends/parcel.py."""
+    async for name, data in pack(pool):
+        parcel.send(name, data)
 
 
 async def load(pool: asyncpg.Pool) -> None:
@@ -72,7 +84,7 @@ async def load(pool: asyncpg.Pool) -> None:
 async def main() -> None:
     pool = await db.connect(size=2)
     await db.migrate(pool)
-    await (save if sys.argv[1:] == ["save"] else load)(pool)
+    await {"save": save, "load": load, "send": send}[sys.argv[1]](pool)
     await pool.close()
 
 

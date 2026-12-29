@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from amends import config, db, ledger
+from amends import config, db, ledger, parcel
 from amends.canonical import stable
 from amends.recall import reach
 from amends.recall.engine import Correction, Recall
@@ -83,12 +83,11 @@ async def main(world_name: str, key: str, people: int) -> None:
             "readers": {"changed": any(r.startswith(f"{s.case_id}/") for r in readers)},
             "time_window": {"changed": window[0] <= s.occurred_at <= window[1]},
         })  # fmt: skip
-    OUT.mkdir(parents=True, exist_ok=True)
     data = {
         "world": world_name, "correction": key, "recall": recall["id"], "stats": recall["stats"],
         "people_reached": len(affected), "people_checked": len(chosen), "truth_answers_per_world": Truth.N, "rows": rows,
     }  # fmt: skip
-    (OUT / f"{world_name}-{key}.json").write_text(json.dumps(data, indent=1), encoding="utf-8", newline="\n")
+    parcel.deliver(OUT / f"{world_name}-{key}.json", json.dumps(data, indent=1).encode())
     print("spend", [(r["purpose"], r["calls"], float(r["usd"])) for r in await pool.fetch("select * from spend")])
     await model.close()
     await pool.close()

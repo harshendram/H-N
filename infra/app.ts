@@ -49,7 +49,7 @@ const model = secrets.Secret.fromSecretNameV2(stack, "Model", "amends/azure");
 const login = database.secret!;
 const environment = {
   DB_HOST: database.dbInstanceEndpointAddress,
-  BUDGET_TOTAL_USD: "60",
+  BUDGET_TOTAL_USD: "45", // building the demo on a laptop used part of the 60 dollars
   BUDGET_VISITOR_DAY_USD: "5",
 };
 const hidden = {
