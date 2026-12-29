@@ -19,7 +19,7 @@ async def _wait(pool, status, seconds=25):
     raise AssertionError(await pool.fetchrow("select status, error, attempts from recalls"))
 
 
-async def test_a_killed_worker_is_replaced_and_no_answer_is_bought_twice(pool, monkeypatch):
+async def test_a_killed_worker_is_replaced_and_no_stored_answer_is_bought_twice(pool, monkeypatch):
     monkeypatch.setitem(worker.WORLDS, "shop", SHOP)
     monkeypatch.setattr(worker, "LEASE", 2.0)
     monkeypatch.setattr(worker, "_keep", _fast_keep)

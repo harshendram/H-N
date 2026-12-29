@@ -19,7 +19,8 @@ Only API Gateway has a public address. The load balancer and the database are pr
 
 - **Crash recovery is "run it again".** Another worker starts from the top, finds the answers that were already bought,
   and arrives at the same result. There is no half-finished state to repair.
-- **No answer is bought twice.** Answers are stored by the hash of the exact request. Two people on the same flight share
+- **No stored answer is bought twice.** Each answer is saved before its place in the queue is freed, so a crash can lose
+  at most the 48 answers that were on their way. Answers are stored by the hash of the exact request. Two people on the same flight share
   one question. A visitor who repeats a known recall asks nothing new.
 - **Results can be checked.** Anyone can load the stored answers and get the same verdicts without a model key.
 

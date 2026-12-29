@@ -1,4 +1,4 @@
-"""Collecting repeated answers to one exact request, without ever paying twice for the same one."""
+"""Collecting repeated answers to one exact request, without paying twice for one that is stored."""
 
 import asyncio
 from collections import defaultdict
@@ -46,15 +46,17 @@ class Sampler:
             return [have[i] for i in range(n)]
 
     async def _ask(self, agent: Agent, slots: Slots, request: Request, key: str, idx: int) -> None:
+        # The place in the queue is kept until the answer is saved. A crash can then lose at most `parallel` answers,
+        # even when the database is slow.
         async with self.gate:
             answer = await ask(self.model, agent, slots, request, purpose=self.purpose)
-        # If another worker stored this one first, its answer wins, so that every worker sees the same thing.
-        await self.pool.execute(
-            """insert into samples(request_hash, pool, idx, output, tokens_in, tokens_out, latency_ms)
-               values ($1,$2,$3,$4,$5,$6,$7) on conflict do nothing""",
-            key, self.answers, idx, answer.output, answer.tokens_in, answer.tokens_out, answer.latency_ms,
-        )  # fmt: skip
-        self.known[key][idx] = await self.pool.fetchval(
-            "select output from samples where request_hash = $1 and pool = $2 and idx = $3", key, self.answers, idx
-        )
+            # If another worker stored this one first, its answer wins, so that every worker sees the same thing.
+            await self.pool.execute(
+                """insert into samples(request_hash, pool, idx, output, tokens_in, tokens_out, latency_ms)
+                   values ($1,$2,$3,$4,$5,$6,$7) on conflict do nothing""",
+                key, self.answers, idx, answer.output, answer.tokens_in, answer.tokens_out, answer.latency_ms,
+            )  # fmt: skip
+            self.known[key][idx] = await self.pool.fetchval(
+                "select output from samples where request_hash = $1 and pool = $2 and idx = $3", key, self.answers, idx
+            )
         self.count.asked += 1
