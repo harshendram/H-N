@@ -120,8 +120,7 @@ class Recall:
     def _prepare(self, wave: int, step_id: str) -> Settled | _Job:
         step, reads = self.steps[step_id], self.reads[step_id]
         agent = self.world.agents[step.agent]
-        direct = any((r.ref_id, r.ref_version) in self.correction.keys for r in reads if r.kind == "source")
-        via = "direct" if direct else "knock_on"
+        via = self._via(step, reads)
         lost = [r.ref_id for r in reads if r.kind == "step" and self._verdict(r) == "cannot_replay"]
         if lost:
             return Settled(step_id, wave, "cannot_replay", via, evidence={"why": f"depends on {lost[0]}"})
@@ -138,6 +137,19 @@ class Recall:
             return Settled(step_id, wave, "same_input", via)
         recorded = agent.key(step.output, old)
         return _Job(step, agent, via, (old, before), (new, after), Hands(recorded, [], [recorded]))
+
+    def _via(self, step: ledger.Step, reads: list[Read]) -> str:
+        """How the correction reached this step: "direct" within its own case, "knock_on" only from another case.
+
+        A case often has several steps. If its first step read the wrong document, all its later steps are direct too.
+        When both are true we say direct, so that harm which travelled is never overstated.
+        """
+        if any((r.ref_id, r.ref_version) in self.correction.keys for r in reads if r.kind == "source"):
+            return "direct"
+        before = [self.settled[r.ref_id] for r in reads if r.kind == "step" and r.ref_id in self.settled]
+        moved = [s for s in before if s.verdict in ("changed", "carried", "cannot_replay")] or before
+        own = any(s.via == "direct" and self.steps[s.step_id].case_id == step.case_id for s in moved)
+        return "direct" if own else "knock_on"
 
     def _verdict(self, read: Read) -> str | None:
         done = self.settled.get(read.ref_id)

@@ -1,9 +1,12 @@
 import asyncio
+from dataclasses import fields
 
 import pytest
 
-from amends.recall.engine import Correction, Edit, Recall
+from amends import ledger
+from amends.recall.engine import Correction, Edit, Recall, Settled
 from amends.recall.replay import Sampler
+from amends.world import Read
 from tests.conftest import FIXED, RULE, SHOP, ShopModel, fill_shop
 
 FIX = Correction((Edit("rule", 1, FIXED),))
@@ -91,3 +94,24 @@ async def test_scope_keeps_whole_people_together(pool):
     result, _ = await recall(pool, ShopModel(), subjects=["p01", "p02"])
     assert {s[:3] for s in result} == {"p01", "p02"}
     assert result["p01b/judge"].verdict == "changed"
+
+
+@pytest.mark.parametrize(
+    ("before", "expected"),
+    [
+        ([("a/finding", "changed", "direct")], "direct"),  # the same claim read the bulletin one step earlier
+        ([("b/note", "carried", "direct")], "knock_on"),  # only another claim did
+        ([("a/finding", "changed", "direct"), ("b/note", "carried", "direct")], "direct"),  # both: do not overstate
+        ([("a/finding", "unaffected", "direct"), ("b/note", "carried", "direct")], "knock_on"),  # own finding held
+        ([("a/decision", "changed", "knock_on")], "knock_on"),  # later steps of a claim that was hit from outside
+        ([("a/finding", "unaffected", "direct")], "direct"),
+    ],
+)
+def test_harm_travelled_only_if_it_came_from_another_case(before, expected):
+    def step(i):
+        return ledger.Step(**{f.name: None for f in fields(ledger.Step)} | {"id": i, "case_id": i.split("/")[0]})
+
+    r = Recall(None, SHOP, FIX, None)
+    r.steps = {i: step(i) for i, _, _ in before}
+    r.settled = {i: Settled(i, 1, verdict, via) for i, verdict, via in before}
+    assert r._via(step("a/adjudicator"), [Read("x", "step", i) for i, _, _ in before]) == expected
