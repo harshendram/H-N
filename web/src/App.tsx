@@ -92,7 +92,7 @@ function Desk({ world, recall, go }: { world: World; recall: string | null; go: 
         </div>
         {r && <Diff before={r.source.before} after={r.source.after} />}
         {r && r.source.edits > 1 && <p className="quiet">This is one of {r.source.edits} corrected documents in this recall.</p>}
-        {missing && <p className={missing === "failed" ? "error" : "quiet"} role="status">{missing === "failed" ? "The decisions could not be loaded. Trying again." : "Loading the decisions."}</p>}
+        {missing && <p className={missing === "failed" ? "error" : "quiet loading"} role="status">{missing === "failed" ? "The decisions could not be loaded. Trying again." : "Loading the decisions."}</p>}
         {!missing && <Field decisions={decisions} settled={live.settled} inScope={Boolean(r)} chosen={who} onPick={setWho} />}
         {r && !missing && <Legend counts={counts} />}
         {r && (
@@ -116,6 +116,7 @@ function Desk({ world, recall, go }: { world: World; recall: string | null; go: 
             : stats?.owed ? <>{count(stats.owed, "case")} must be reopened for {count(stats.people_owed!, ...world.who)}</>
             : counts.direct + counts.knock_on ? `${count(counts.direct + counts.knock_on, "decision")} would have been different` : "Nothing to put right"}</h2>
           {stats?.audit && <AuditNote audit={stats.audit} />}
+          <p><a href={`/api/recalls/${r.id}/report.csv`} download>Download every checked decision with its evidence (CSV)</a></p>
           <RemedyList recall={r.id} world={world} open={r.purpose === "visitor"} onPick={setWho} />
         </section>
       )}

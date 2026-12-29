@@ -7,6 +7,8 @@ been different, and makes it right.
 [Results](docs/RESULTS.md) · [For judges](JUDGES.md) · [Architecture](docs/ARCHITECTURE.md) ·
 [What already exists](docs/PRIOR_ART.md) · [Limits](docs/LIMITS.md)
 
+![A finished recall: 315 decisions checked, 116 people owed $12,556.58](docs/recall.png)
+
 ## The problem
 
 An airline's AI agents decide hundreds of claims with the help of a bulletin. A week later, the bulletin turns out to be

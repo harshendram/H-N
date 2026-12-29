@@ -171,3 +171,4 @@ th, td { text-align: left; padding: 0.5rem 0.8rem 0.5rem 0; border-bottom: 1px s
 .tick-box input { flex: none; }
 @media (max-width: 640px) { .wide { display: none; } th, td { min-width: 5.2rem; } td:first-child, th:first-child { min-width: 9rem; } }
 .results h2:not(:first-child) { margin-top: 1.4rem; }
+.loading { min-height: 14rem; }

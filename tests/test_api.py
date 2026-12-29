@@ -52,6 +52,11 @@ async def test_the_whole_visitor_path(site, pool):
     (group,) = remedies["groups"]
     assert (group["group"], len(group["people"]), group["total"]) == ("both", 10, 10 * 1000)
 
+    lines = (await site.get(f"/api/recalls/{made['id']}/report.csv")).text.splitlines()
+    assert len(lines) == 1 + state["stats"]["reached_decisions"]
+    (first,) = (x for x in lines if x.startswith("p01a,"))
+    assert "changed,wrong document,$10,8 x $10,8 x $50," in first and first.endswith("draft,10.0")
+
     person = (await site.get(f"/api/recalls/{made['id']}/people/p01")).json()
     second = next(s for s in person["steps"] if s["id"] == "p01b/judge")
     assert (second["via"], second["label"], second["new_label"]) == ("knock_on", "$0", "$50")

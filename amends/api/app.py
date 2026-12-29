@@ -1,5 +1,7 @@
 """The HTTP API. It reads the ledger, queues recalls and records approvals. It never calls the engine itself."""
 
+import csv
+import io
 import json
 import time
 import uuid
@@ -12,7 +14,7 @@ from typing import Annotated, Any
 import asyncpg
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -25,7 +27,7 @@ from amends.runtime.model import AzureModel, ModelDown, ModelRefused, NoKey
 from worlds.registry import CORRECTIONS, EDITABLE, WORLDS
 
 MAX_BODY = 4000  # characters in an edited source
-DEFAULT_PEOPLE, MAX_PEOPLE = 40, 80  # how many people a visitor's own edit is tried on
+DEFAULT_PEOPLE, MAX_PEOPLE = 15, 80  # how many people a visitor's own edit is tried on
 
 
 @asynccontextmanager
@@ -355,10 +357,6 @@ async def person(recall_id: str, subject_id: str, pool: Pool) -> dict[str, Any]:
     reads = await ledger.reads_of(pool, world.name, ids)
     wanted = await ledger.sources_for(pool, world.name, [x for rs in reads.values() for x in rs])
 
-    def named(key: str) -> str:
-        value = json.loads(key)
-        return world.label(value) if isinstance(value, dict) and _is_outcome(world, value) else _short(value)
-
     steps = []
     for r in rows:
         evidence = r["evidence"] or {}
@@ -366,7 +364,9 @@ async def person(recall_id: str, subject_id: str, pool: Pool) -> dict[str, Any]:
         for side in ("corrected", "control"):
             if side in evidence:
                 counts = sorted(evidence[side].items(), key=lambda kv: -kv[1])
-                shown[side] = [{"label": named(k), "n": n, "same": k == evidence["recorded"]} for k, n in counts]
+                shown[side] = [
+                    {"label": _named(world, k), "n": n, "same": k == evidence["recorded"]} for k, n in counts
+                ]
         steps.append({
             "id": r["id"], "case": r["case_id"], "agent": r["agent"], "at": r["occurred_at"].isoformat(),
             "output": r["output"], "label": world.label(r["outcome"]) if r["outcome"] else None,
@@ -384,6 +384,50 @@ async def person(recall_id: str, subject_id: str, pool: Pool) -> dict[str, Any]:
         subject_id,
     )
     return {"id": subject_id, "name": name, "steps": steps, "texts": texts, "remedy": dict(remedy) if remedy else None}
+
+
+@app.get("/api/recalls/{recall_id}/report.csv")
+async def report(recall_id: str, pool: Pool) -> Response:
+    """Every decision that the recall checked, with its evidence and what followed from it."""
+    row = await recall_of(pool, recall_id)
+    world = world_of(row["world"])
+    if row["status"] != "review":
+        raise HTTPException(409, "This recall is not finished yet")
+    rows = await pool.fetch(
+        """select s.case_id, u.name, s.occurred_at, s.outcome, r.verdict, r.via, r.outcome as new, r.evidence,
+                  m.state, m.amount from recall_steps r
+           join steps s on s.world = r.world and s.id = r.step_id
+           join subjects u on u.world = s.world and u.id = s.subject_id
+           left join remedies m on m.recall_id = r.recall_id and m.subject_id = s.subject_id
+           where r.recall_id = $1 and s.outcome is not null order by s.occurred_at, s.id""",
+        recall_id,
+    )
+
+    def answers(evidence: dict[str, Any], side: str) -> str:
+        counts = sorted(evidence.get(side, {}).items(), key=lambda kv: -kv[1])
+        return "; ".join(f"{n} x {_named(world, k)}" for k, n in counts)
+
+    out = io.StringIO()
+    table = csv.writer(out)
+    owed = f"owed to this {world.who[0]} in total ({'US dollars' if world.money else 'cases to reopen'})"
+    table.writerow(["case", world.who[0], "decided", "decision", "verdict", "cause", "corrected decision",
+                    "answers with the corrected text", "answers with the original text", "p", "remedy", owed])  # fmt: skip
+    for r in rows:
+        evidence = r["evidence"] or {}
+        amount = (r["amount"] / 100 if world.money else r["amount"]) if r["state"] else ""
+        table.writerow([
+            r["case_id"], r["name"], r["occurred_at"].strftime("%Y-%m-%d"), world.label(r["outcome"]), r["verdict"],
+            {"direct": "wrong document", "knock_on": "earlier decision"}[r["via"]],
+            world.label(r["new"]) if r["new"] else "", answers(evidence, "corrected"), answers(evidence, "control"),
+            f"{evidence['p']:.4f}" if evidence.get("p") is not None else "", r["state"] or "none", amount,
+        ])  # fmt: skip
+    name = {"content-disposition": f'attachment; filename="recall-{recall_id}.csv"'}
+    return Response(out.getvalue(), media_type="text/csv; charset=utf-8", headers=name)
+
+
+def _named(world: Any, key: str) -> str:
+    value = json.loads(key)
+    return world.label(value) if isinstance(value, dict) and _is_outcome(world, value) else _short(value)
 
 
 def _is_outcome(world: Any, value: dict[str, Any]) -> bool:

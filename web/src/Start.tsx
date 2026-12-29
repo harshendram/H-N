@@ -64,7 +64,7 @@ function Own({ world, busy, onError, start }: OwnProps) {
   const [sources, setSources] = useState<Source[]>([]);
   const [at, setAt] = useState(0);
   const [text, setText] = useState("");
-  const [people, setPeople] = useState(40);
+  const [people, setPeople] = useState(15);
   const [report, setReport] = useState("");
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState<string | null>(null);
@@ -126,7 +126,7 @@ function Own({ world, busy, onError, start }: OwnProps) {
             onClick={() => start({ source_id: source.id, version: source.version, body: text.trim(), people })}>
             {busy ? "Starting…" : "See who would be affected"}
           </button>
-          <p className="quiet">These are new questions for the model, so it takes a minute or more. A group keeps it affordable.</p>
+          <p className="quiet">These are new questions for the model. {people} {world.who[1]} take about {count(Math.ceil(people / 10), "minute")}, and results appear as they come in.</p>
         </div>
       </div>
     </div>
