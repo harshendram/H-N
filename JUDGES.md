@@ -26,6 +26,7 @@ Start with `docker compose up -d --wait db`, `uv sync` and `uv run python -m ame
 | A crashed recall reaches the same result, and loses at most the answers that were on their way | `uv run pytest tests/test_engine.py tests/test_replay.py tests/test_worker.py` |
 | One payment per person, wherever workers die | `uv run pytest tests/test_money.py` |
 | An approval lapses when the list has changed | the same file |
+| A new team of agents fits into one file | `uv run python -m examples.refunds` |
 | The audit finds a planted miss | `uv run pytest tests/test_audit.py` |
 | The decision rules were fixed before the benchmark | `git log --follow amends/recall/verdict.py` compared with `git log bench/results` |
 

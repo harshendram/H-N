@@ -41,6 +41,20 @@ Three things make this hard:
 The second desk, **Patch desk**, uses the same engine on real corrections of severity scores from the US National Vulnerability
 Database.
 
+## Use it for your own agents
+
+A team of agents has to do one thing: get its data through a `Desk`, which records what each decision was based on.
+
+```python
+desk = Desk(pool, WORLD, model)
+await desk.publish(policy, order)  # documents that agents may read
+await desk.open("order-17", "ana", "Ana Silva")  # a case about a person
+await desk.step("clerk", "order-17", [Read("policy", "source", "policy", 1), Read("order", "source", "order-17", 1)])
+```
+
+From then on, any of these documents can be recalled. [`examples/refunds.py`](examples/refunds.py) is a complete refund desk in
+one file, with its recall. It runs in seconds without a model key: `uv run python -m examples.refunds`.
+
 ## Run it yourself
 
 You need Docker. No model key is needed, because all answers behind the ready-made recalls are stored in the repository.
@@ -62,6 +76,7 @@ For development: `docker compose up -d db`, `uv sync`, `uv run pytest -n 4`. To 
 | `amends/recall/` | The engine: reach, replay, statistics, verdict, remedy, payments, audit |
 | `amends/runtime/` | Model calls, shared rate limit, budget |
 | `worlds/` | The two demo desks. The engine does not know about either |
+| `examples/` | A new desk in one file |
 | `bench/` | The benchmark, and the answers of every method |
 | `web/`, `infra/` | Interface (React) and AWS setup (CDK) |
 

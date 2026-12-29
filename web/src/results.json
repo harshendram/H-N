@@ -102,6 +102,126 @@
      "knock_on_found": 0
     }
    ]
+  },
+  {
+   "key": "airline-meals",
+   "title": "Typing error in the meal rule (small effect)",
+   "money": true,
+   "people": 60,
+   "decisions": 76,
+   "set_aside": 1,
+   "changed": 16,
+   "knock_on": 0,
+   "truth_answers": 10,
+   "stats": {
+    "fdr": 0.05,
+    "owed": 360737,
+    "asked": 1445,
+    "audit": {
+     "pile": 430,
+     "missed": [],
+     "checked": 30,
+     "rebuilt": {
+      "exact": 2400,
+      "steps": 2400
+     },
+     "challenger": {
+      "shown": 120,
+      "missed": [],
+      "picked": [
+       {
+        "step": "c554/adjudicator",
+        "reason": "Arrived 3 h 14 min late, cause finding controllable, and meals were claimed ($110.84 for 4 people). Under the old 4.1.2 rule this was ineligible because the delay was under 4 hours, but under the corrected rule (>3 hours) it becomes meal-eligible. The replay should likely have changed expenses from $0.00 to some meal payment."
+       },
+       {
+        "step": "c508/adjudicator",
+        "reason": "Arrived 3 h 42 min late, cause finding controllable, and meals were claimed ($32.66). This was below the old 4-hour threshold but above the corrected 3-hour threshold, so the corrected rule should likely have changed the $0.00 expense decision to a meal payment."
+       }
+      ]
+     },
+     "upper_share": 0.09503385285530415,
+     "upper_people": 40.9
+    },
+    "waves": 4,
+    "reused": 3709,
+    "seconds": 4471.6,
+    "knock_on": 0,
+    "verdicts": {
+     "changed": 112,
+     "unstable": 58,
+     "unaffected": 430
+    },
+    "people_owed": 98,
+    "needs_person": 65,
+    "reached_steps": 1200,
+    "reached_people": 470,
+    "reached_decisions": 600
+   },
+   "methods": [
+    {
+     "key": "amends",
+     "name": "Amends",
+     "found": 13,
+     "missed": 1,
+     "to_person": 2,
+     "wrong": 0,
+     "knock_on_found": 0,
+     "money_wrong": 0,
+     "people_paid_wrong": 0,
+     "people_held": 6
+    },
+    {
+     "key": "rerun_once",
+     "name": "Run everything again once",
+     "found": 15,
+     "missed": 1,
+     "to_person": 0,
+     "wrong": 3,
+     "knock_on_found": 0,
+     "money_wrong": 20000,
+     "people_paid_wrong": 4,
+     "people_held": 0
+    },
+    {
+     "key": "no_control",
+     "name": "Majority of five new runs",
+     "found": 16,
+     "missed": 0,
+     "to_person": 0,
+     "wrong": 4,
+     "knock_on_found": 0,
+     "money_wrong": 20000,
+     "people_paid_wrong": 4,
+     "people_held": 0
+    },
+    {
+     "key": "ask_model",
+     "name": "Ask a model what would change",
+     "found": 14,
+     "missed": 2,
+     "to_person": 0,
+     "wrong": 3,
+     "knock_on_found": 0
+    },
+    {
+     "key": "readers",
+     "name": "Everyone who read the document",
+     "found": 16,
+     "missed": 0,
+     "to_person": 0,
+     "wrong": 59,
+     "knock_on_found": 0
+    },
+    {
+     "key": "time_window",
+     "name": "Everyone decided in that period",
+     "found": 16,
+     "missed": 0,
+     "to_person": 0,
+     "wrong": 59,
+     "knock_on_found": 0
+    }
+   ]
   }
  ],
  "oracle": {

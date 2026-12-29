@@ -15,6 +15,19 @@ Made by `python -m bench.report` from the files in `bench/results`. Do not edit 
 | Everyone who read the document | 40 | 0 | 0 | 18 | gives no amounts | |
 | Everyone decided in that period | 40 | 0 | 0 | 18 | gives no amounts | |
 
+## Typing error in the meal rule (small effect)
+
+60 people picked at random, 76 decisions. Truth: 10 fresh answers per decision in each world. 16 decisions truly changed, 0 of them only through an earlier decision. 1 had no single right answer and is left out.
+
+| Method | Found | Missed | Sent to a person | Wrongly changed | Paid too much or too little | People whose payment waits |
+|---|---|---|---|---|---|---|
+| Amends | 13 | 1 | 2 | 0 | $0 | 6 |
+| Run everything again once | 15 | 1 | 0 | 3 | $200 | 0 |
+| Majority of five new runs | 16 | 0 | 0 | 4 | $200 | 0 |
+| Ask a model what would change | 14 | 2 | 0 | 3 | gives no amounts | |
+| Everyone who read the document | 16 | 0 | 0 | 59 | gives no amounts | |
+| Everyone decided in that period | 16 | 0 | 0 | 59 | gives no amounts | |
+
 ## The five full recalls
 
 All reached decisions, not a sample. Collected from the public site with `python -m bench.recalls URL`. "Later" decisions did not read the wrong document, but came after one that did.

@@ -10,11 +10,9 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-import asyncpg
-
-from amends import db, ledger
-from amends.runtime.ask import ask
-from amends.runtime.model import AzureModel, Model
+from amends import db
+from amends.desk import Desk
+from amends.runtime.model import AzureModel
 from amends.world import Read, Source
 from worlds.patchdesk.desk import POLICY, PROMPTS, WORLD, advisory, at
 
@@ -50,8 +48,8 @@ def invent() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     return teams, cases
 
 
-async def handle(pool: asyncpg.Pool, model: Model, case: dict[str, Any], log: list[tuple[datetime, str]]) -> None:
-    a, w = case["advisory"], WORLD.name
+async def handle(desk: Desk, case: dict[str, Any], log: list[tuple[datetime, str]]) -> None:
+    a = case["advisory"]
     recent = [step for when, step in log if a["decided"] - when <= timedelta(days=7)]
     plan = [
         (
@@ -71,18 +69,7 @@ async def handle(pool: asyncpg.Pool, model: Model, case: dict[str, Any], log: li
         ),
     ]
     for i, (name, reads) in enumerate(plan):
-        step_id = f"{case['id']}/{name}"
-        if await pool.fetchval("select 1 from steps where world = $1 and id = $2", w, step_id):
-            continue
-        agent = WORLD.agents[name]
-        sources, passed_on = await ledger.sources_for(pool, w, reads), await ledger.passed_on_for(pool, w, reads)
-        slots = ledger.fill(reads, sources, passed_on)
-        request = agent.request(slots)
-        answer = await ask(model, agent, slots, request, purpose="build")
-        await ledger.record(
-            pool, w, agent, step_id=step_id, case_id=case["id"], subject_id=case["team"],
-            occurred_at=a["decided"] + timedelta(seconds=i * 20), reads=reads, slots=slots, request=request, output=answer.output,
-        )  # fmt: skip
+        await desk.step(name, case["id"], reads, at=a["decided"] + timedelta(seconds=i * 20))
     log.append((a["decided"], f"{case['id']}/triage"))
 
 
@@ -91,33 +78,24 @@ async def main() -> None:
     pool = await db.connect(size=20)
     await db.migrate(pool)
     start = at("2026-11-30")
-    for s in (POLICY, *PROMPTS.values()):
-        await ledger.save_source(pool, WORLD.name, s, start)
-    for t in teams:
-        await pool.execute(
-            "insert into subjects(world, id, name) values ($1,$2,$3) on conflict do nothing",
-            WORLD.name,
-            t["id"],
-            t["name"],
-        )
+    model = AzureModel(pool)
+    desk = Desk(pool, WORLD, model)
+    await desk.publish(POLICY, *PROMPTS.values(), at=start)
+    names = {t["id"]: t["name"] for t in teams}
     for c in cases:
         a = c["advisory"]
-        await ledger.save_source(pool, WORLD.name, advisory(a, a["vector"], a["score"]), at(a["published"]))
+        await desk.publish(advisory(a, a["vector"], a["score"]), at=at(a["published"]))
         system = Source(
             f"system/{c['id']}", 1, "record", c["system"],
             f"{c['system']}. Runs the affected software. Internet-facing: {'yes' if c['public'] else 'no'}. Holds: {c['data']}.",
         )  # fmt: skip
-        await ledger.save_source(pool, WORLD.name, system, start)
-        await pool.execute(
-            "insert into cases(world, id, subject_id, opened_at, meta) values ($1,$2,$3,$4,$5) on conflict do nothing",
-            WORLD.name, c["id"], c["team"], a["decided"], {"cve": a["id"]},
-        )  # fmt: skip
-    model = AzureModel(pool)
+        await desk.publish(system, at=start)
+        await desk.open(c["id"], c["team"], names[c["team"]], at=a["decided"], meta={"cve": a["id"]})
 
     async def team(own: list[dict[str, Any]]) -> None:
         log: list[tuple[datetime, str]] = []
         for c in own:
-            await handle(pool, model, c, log)
+            await handle(desk, c, log)
 
     await asyncio.gather(*(team([c for c in cases if c["team"] == t["id"]]) for t in teams))
     print("steps", await pool.fetchval("select count(*) from steps where world = $1", WORLD.name))

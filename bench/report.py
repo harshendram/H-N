@@ -95,7 +95,7 @@ def _markdown(s: dict[str, Any]) -> str:
             f"## {c['title']}", "",
             f"{c['people']} people picked at random, {c['decisions']} decisions. Truth: {c['truth_answers']} fresh answers "
             f"per decision in each world. {c['changed']} decisions truly changed, {c['knock_on']} of them only through an "
-            f"earlier decision. {c['set_aside']} had no single right answer and are left out.", "",
+            f"earlier decision. {c['set_aside']} had no single right answer and {'is' if c['set_aside'] == 1 else 'are'} left out.", "",
             "| Method | Found | Missed | Sent to a person | Wrongly changed |"
             + (" Paid too much or too little | People whose payment waits |" if c["money"] else ""),
             "|---|---|---|---|---|" + ("---|---|" if c["money"] else ""),

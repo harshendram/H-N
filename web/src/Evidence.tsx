@@ -37,7 +37,7 @@ export function Evidence() {
           </div>
           <p>
             {count(c.people, c.money ? "person" : "team", c.money ? "people" : "teams")}, {count(c.decisions, "decision")}. <b>{c.changed} truly changed</b>
-            {c.knock_on > 0 && `, ${c.knock_on} of them only because of an earlier decision`}. {c.set_aside > 0 && `${c.set_aside} had no single right answer and are left out.`}
+            {c.knock_on > 0 && `, ${c.knock_on} of them only because of an earlier decision`}. {c.set_aside > 0 && `${c.set_aside} had no single right answer and ${c.set_aside === 1 ? "is" : "are"} left out.`}
           </p>
           <ul className="legend">{BARS.map(([k, t]) => <li key={k}><i className={`key ${k}`} />{t}</li>)}</ul>
           <Chart c={c} />

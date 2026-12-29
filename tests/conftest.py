@@ -10,7 +10,8 @@ from datetime import UTC, datetime, timedelta
 import asyncpg
 import pytest
 
-from amends import db, ledger
+from amends import db
+from amends.desk import Desk
 from amends.runtime.model import Answer
 from amends.world import Agent, Read, Request, Source, World, choice, schema
 
@@ -111,45 +112,19 @@ FIXED = "pay for red and blue"
 async def fill_shop(pool, model, people: int = 30) -> None:
     """Person i has two claims. Rule 1 applied to the first claim, rule 2 (never wrong) to the second."""
     start = datetime(2026, 1, 1, tzinfo=UTC)
-    async with pool.acquire() as con:
-        await ledger.save_source(con, "shop", Source("rule", 1, "policy", "Rule", RULE), start)
-        await ledger.save_source(con, "shop", Source("other-rule", 1, "policy", "Rule", RULE), start)
-        for i in range(people):
-            await con.execute("insert into subjects(world, id, name) values ('shop', $1, $1)", f"p{i:02d}")
-            for part, color in (("a", ["red", "blue", "green"][i % 3]), ("b", "green")):
-                case = f"p{i:02d}{part}"
-                await ledger.save_source(
-                    con, "shop", Source(f"claim/{case}", 1, "claim", "Claim", f"{color} item {case}"), start
-                )
-                await con.execute(
-                    "insert into cases(world, id, subject_id, opened_at) values ('shop', $1, $2, $3)",
-                    case,
-                    f"p{i:02d}",
-                    start,
-                )
+    desk = Desk(pool, SHOP, model)
+    await desk.publish(*(Source(i, 1, "policy", "Rule", RULE) for i in ("rule", "other-rule")), at=start)
 
     async def person(i: int) -> None:
-        notes: list[Read] = []
-        for part, rule in (("a", "rule"), ("b", "other-rule")):
-            case = f"p{i:02d}{part}"
-            plan = [
-                ("judge", [Read("rule", "source", rule, 1), Read("claim", "source", f"claim/{case}", 1), *notes]),
-                ("note", [Read("decision", "step", f"{case}/judge")]),
-            ]
-            for j, (name, reads) in enumerate(plan):
-                agent = SHOP.agents[name]
-                slots = ledger.fill(
-                    reads,
-                    await ledger.sources_for(pool, "shop", reads),
-                    await ledger.passed_on_for(pool, "shop", reads),
-                )
-                request = agent.request(slots)
-                answer = await model.answer(request, purpose="build")
-                await ledger.record(
-                    pool, "shop", agent, step_id=f"{case}/{name}", case_id=case, subject_id=f"p{i:02d}",
-                    occurred_at=start + timedelta(minutes=i, seconds=j + (30 if part == "b" else 0)),
-                    reads=reads, slots=slots, request=request, output=answer.output,
-                )  # fmt: skip
-            notes = [Read("history", "step", f"{case}/note")]
+        who, notes = f"p{i:02d}", []
+        for part, rule, color in (("a", "rule", ["red", "blue", "green"][i % 3]), ("b", "other-rule", "green")):
+            case = f"{who}{part}"
+            await desk.open(case, who, who, at=start)
+            await desk.publish(Source(f"claim/{case}", 1, "claim", "Claim", f"{color} item {case}"), at=start)
+            when = start + timedelta(minutes=i, seconds=30 * (part == "b"))
+            facts = [Read("rule", "source", rule, 1), Read("claim", "source", f"claim/{case}", 1), *notes]
+            decided = await desk.step("judge", case, facts, at=when)
+            note = await desk.step("note", case, [Read("decision", "step", decided)], at=when + timedelta(seconds=1))
+            notes = [Read("history", "step", note)]
 
     await asyncio.gather(*(person(i) for i in range(people)))

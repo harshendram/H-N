@@ -91,5 +91,7 @@ The orchestrator is not an agent. It is plain code, and only it writes state.
 
 ## Adding another team of agents
 
-A world is one `World` object: its agents, how each builds a request from what it read, and what an outcome is worth.
-The patch desk was added in this way. It has a different graph, no money and no free-text notes, and uses the same engine.
+A world is one `World` object: its agents, how each builds a request from what it read, and what an outcome is worth. The
+agents then work through a `Desk` (`amends/desk.py`), which records each step together with everything it read.
+[`examples/refunds.py`](../examples/refunds.py) does this in one file. The patch desk was added in the same way. It has a
+different graph, no money and no free-text notes, and uses the same engine.

@@ -13,9 +13,9 @@ from pathlib import Path
 import asyncpg
 
 from amends import db, ledger
-from amends.runtime.ask import ask
-from amends.runtime.model import AzureModel, Model
-from amends.world import Read, Slots, Source
+from amends.desk import Desk
+from amends.runtime.model import AzureModel
+from amends.world import Read, Source
 from worlds.airline import rules
 from worlds.airline.desk import WORLD
 from worlds.airline.rules import at
@@ -61,7 +61,7 @@ def prompt_version(agent: str, decided_day: int) -> int:
     return 2 if agent == "adjudicator" and decided_day in rules.FAULTY_DAYS else 1
 
 
-async def handle(pool: asyncpg.Pool, model: Model, claim: dict, history: list[str]) -> str:
+async def handle(desk: Desk, claim: dict, history: list[str]) -> str:
     """One claim through all four agents. Returns the id of the note written for the next one."""
     case, when = claim["id"], at(claim["decided_day"], 9) + timedelta(seconds=int(claim["id"][1:]) * 60)
     prompt = lambda a: Read("prompt", "source", f"prompt/{a}", prompt_version(a, claim["decided_day"]))  # noqa: E731
@@ -92,21 +92,7 @@ async def handle(pool: asyncpg.Pool, model: Model, claim: dict, history: list[st
         ),
     ]
     for i, (name, reads) in enumerate(plan):
-        step_id = f"{case}/{name}"
-        if await pool.fetchval("select 1 from steps where world = $1 and id = $2", WORLD.name, step_id):
-            continue
-        agent = WORLD.agents[name]
-        slots: Slots = ledger.fill(
-            reads,
-            await ledger.sources_for(pool, WORLD.name, reads),
-            await ledger.passed_on_for(pool, WORLD.name, reads),
-        )
-        request = agent.request(slots)
-        answer = await ask(model, agent, slots, request, purpose="build")
-        await ledger.record(
-            pool, WORLD.name, agent, step_id=step_id, case_id=case, subject_id=claim["person"],
-            occurred_at=when + timedelta(seconds=i * 10), reads=reads, slots=slots, request=request, output=answer.output,
-        )  # fmt: skip
+        await desk.step(name, case, reads, at=when + timedelta(seconds=i * 10))
     return f"{case}/memory"
 
 
@@ -117,6 +103,7 @@ async def main(limit: int | None) -> None:
     await db.migrate(pool)
     await seed(pool, flights, book["people"], book["claims"])
     model = AzureModel(pool)
+    desk = Desk(pool, WORLD, model)
     by_person: dict[str, list[dict]] = {}
     for c in book["claims"]:
         by_person.setdefault(c["person"], []).append(c)
@@ -130,7 +117,7 @@ async def main(limit: int | None) -> None:
         async with gate:
             notes: list[str] = []
             for c in sorted(claims, key=lambda c: (c["decided_day"], c["id"])):
-                notes.append(await handle(pool, model, c, list(notes)))
+                notes.append(await handle(desk, c, list(notes)))
                 done += 1
                 if done % 25 == 0:
                     print(f"{done} claims, {time.monotonic() - began:.0f}s", flush=True)
