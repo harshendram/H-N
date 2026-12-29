@@ -1,0 +1,81 @@
+# Amends
+
+**Product recall for AI decisions.** When a fact turns out to be wrong, Amends finds every past AI decision that would have
+been different, and makes it right.
+
+**[Open the live site](https://tj9tcc0043.execute-api.us-east-1.amazonaws.com)** (no login) ·
+[Results](docs/RESULTS.md) · [For judges](JUDGES.md) · [Architecture](docs/ARCHITECTURE.md) ·
+[What already exists](docs/PRIOR_ART.md) · [Limits](docs/LIMITS.md)
+
+## The problem
+
+An airline's AI agents decide hundreds of claims with the help of a bulletin. A week later, the bulletin turns out to be
+wrong. Correcting it helps the next passenger. But who was already refused, and what are they owed?
+
+Three things make this hard:
+
+1. **Asking again is not enough.** A language model can answer the same question differently. A simple re-run flags people
+   whose case never changed.
+2. **Harm travels.** A passenger is wrongly refused and gets a small consolation credit. The airline allows one credit a
+   year, so her next, unrelated claim pays less. That second decision never read the wrong bulletin.
+3. **People need a remedy, not a report.** One correct amount each, approved by a person and paid once.
+
+## What Amends does
+
+| Step | How |
+|---|---|
+| **Reach** | Follows recorded links from the wrong document to every decision that it could have touched |
+| **Replay both worlds** | Asks the same model again with the corrected document *and* with the original one, and compares the two sets of answers |
+| **Spread, then stop** | Passes changed answers on to later decisions. Stops where nothing changed |
+| **Make amends** | Code computes one net amount per person. A person approves the exact list. Payments survive crashes without paying twice |
+| **Check itself** | Rebuilds its own records letter for letter, replays a random sample, and lets a stronger model argue against the result |
+
+## Try it in two minutes
+
+1. Open the site and choose **The outage bulletin was wrong**. Each dot is one decision.
+2. Click a dot to see the person, the evidence and the harm that travelled.
+3. Approve a group. Choose the button that also kills the worker, and watch that nobody is paid twice.
+4. Choose **Change a rule yourself**, edit a sentence, and see who would have been affected.
+
+The second desk, **Patch desk**, uses the same engine on real corrections of severity scores from the US National Vulnerability
+Database.
+
+## Run it yourself
+
+You need Docker. No model key is needed, because all answers behind the ready-made recalls are stored in the repository.
+
+```sh
+git clone https://github.com/harshendram/H-N && cd H-N
+docker compose --profile demo up --build     # http://localhost:8000
+```
+
+To ask new questions, copy `.env.example` to `.env` and add an Azure AI Foundry key. Spending limits are enforced in code.
+
+For development: `docker compose up -d db`, `uv sync`, `uv run pytest -n 4`. To deploy on AWS: `make deploy`, then
+`bash scripts/load.sh`.
+
+## Where things are
+
+| Folder | Content |
+|---|---|
+| `amends/recall/` | The engine: reach, replay, statistics, verdict, remedy, payments, audit |
+| `amends/runtime/` | Model calls, shared rate limit, budget |
+| `worlds/` | The two demo desks. The engine does not know about either |
+| `bench/` | The benchmark, and the answers of every method |
+| `web/`, `infra/` | Interface (React) and AWS setup (CDK) |
+
+## What is real and what is not
+
+- **Real:** flights, delays and causes (US Department of Transportation, July 2024); vulnerabilities, scores and their
+  corrections (NVD, December 2026); every model answer.
+- **Invented:** both companies, all people, their claims and messages, and the policies.
+- **Simulated:** payments, letters and tickets. Nothing leaves the system.
+
+## Credits
+
+Data: [US Bureau of Transportation Statistics](https://www.transtats.bts.gov/) and the
+[National Vulnerability Database](https://nvd.nist.gov/). This product uses the NVD API but is not endorsed or certified by
+the NVD. Models: `gpt-5.4-mini` and `gpt-5.4` on Azure AI Foundry. Libraries: FastAPI, asyncpg, httpx, Pydantic, Uvicorn,
+React, Vite and AWS CDK. Font: Archivo (SIL Open Font License). Built with the help of AI coding tools.
+
+MIT License.

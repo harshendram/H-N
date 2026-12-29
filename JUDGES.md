@@ -1,0 +1,38 @@
+# For judges
+
+Every claim we make, and how to check it. The first table needs only a browser.
+
+## In the browser
+
+Site: https://tj9tcc0043.execute-api.us-east-1.amazonaws.com
+
+| Claim | How to check |
+|---|---|
+| Harm that travelled is found | Recall **The outage bulletin was wrong** and click an orange dot. The panel shows the earlier decision that caused it |
+| It works on your correction, not only on ours | **Change a rule yourself**. The answers are new, so this takes about a minute |
+| A crash changes nothing | Tick **Kill the worker halfway** before you start |
+| Nobody is paid twice | Approve with the button that kills the worker. The page then shows orders sent, people paid, and payments made twice |
+| A correction that changes nothing flags almost nobody | Recall **A rewording that changes nothing** |
+
+## On your machine
+
+Start with `docker compose up -d --wait db`, `uv sync` and `uv run python -m amends.snapshot load`. No model key is needed.
+
+| Claim | Command |
+|---|---|
+| The record is complete: every recorded model request can be rebuilt letter for letter | `uv run python -m bench.verify` |
+| The published verdicts follow from the stored answers | the same command, second part |
+| Published tables come from the committed result files | `make bench`, then `git diff docs/RESULTS.md` shows no change |
+| A crashed recall reaches the same result, and loses at most the answers that were on their way | `uv run pytest tests/test_engine.py tests/test_replay.py tests/test_worker.py` |
+| One payment per person, wherever workers die | `uv run pytest tests/test_money.py` |
+| An approval lapses when the list has changed | the same file |
+| The audit finds a planted miss | `uv run pytest tests/test_audit.py` |
+| The decision rules were fixed before the benchmark | `git log --follow amends/recall/verdict.py` compared with `git log bench/results` |
+
+## By the criteria
+
+- **Architecture and technical depth.** A recall is a pure function of the ledger and the stored answers. That one choice
+  gives crash recovery, reuse and checkable results. See [ARCHITECTURE](docs/ARCHITECTURE.md).
+- **Originality.** [PRIOR_ART](docs/PRIOR_ART.md) lists the closest work and says exactly what we do not claim.
+- **Utility.** [RESULTS](docs/RESULTS.md) compares Amends with simpler ways to do the job, including where those are enough.
+- **What it cannot do.** [LIMITS](docs/LIMITS.md).
