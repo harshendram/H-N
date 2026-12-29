@@ -9,12 +9,12 @@
  "corrections": [
   {
    "key": "all",
-   "title": "All 2 together",
+   "title": "All 3 together",
    "money": true,
-   "people": 120,
-   "decisions": 171,
-   "set_aside": 5,
-   "changed": 56,
+   "people": 180,
+   "decisions": 249,
+   "set_aside": 8,
+   "changed": 57,
    "knock_on": 0,
    "truth_answers": 10,
    "stats": {},
@@ -24,42 +24,42 @@
      "name": "Amends",
      "found": 48,
      "missed": 1,
-     "to_person": 7,
+     "to_person": 8,
      "wrong": 0,
      "knock_on_found": 0,
      "money_wrong": 20000,
      "people_paid_wrong": 1,
-     "people_held": 13
+     "people_held": 18
     },
     {
      "key": "rerun_once",
      "name": "Run everything again once",
-     "found": 55,
+     "found": 56,
      "missed": 1,
      "to_person": 0,
-     "wrong": 5,
+     "wrong": 14,
      "knock_on_found": 0,
-     "money_wrong": 92743,
-     "people_paid_wrong": 10,
+     "money_wrong": 121834,
+     "people_paid_wrong": 13,
      "people_held": 0
     },
     {
      "key": "no_control",
      "name": "Majority of five new runs",
-     "found": 56,
+     "found": 57,
      "missed": 0,
      "to_person": 0,
-     "wrong": 6,
+     "wrong": 10,
      "knock_on_found": 0,
-     "money_wrong": 65000,
-     "people_paid_wrong": 7,
+     "money_wrong": 75000,
+     "people_paid_wrong": 9,
      "people_held": 0
     },
     {
      "key": "ask_model",
      "name": "Ask a model what would change",
      "found": 54,
-     "missed": 2,
+     "missed": 3,
      "to_person": 0,
      "wrong": 4,
      "knock_on_found": 0
@@ -67,19 +67,19 @@
     {
      "key": "readers",
      "name": "Everyone who read the document",
-     "found": 56,
+     "found": 57,
      "missed": 0,
      "to_person": 0,
-     "wrong": 77,
+     "wrong": 151,
      "knock_on_found": 0
     },
     {
      "key": "time_window",
      "name": "Everyone decided in that period",
-     "found": 56,
+     "found": 57,
      "missed": 0,
      "to_person": 0,
-     "wrong": 77,
+     "wrong": 151,
      "knock_on_found": 0
     }
    ]
@@ -296,6 +296,117 @@
      "missed": 0,
      "to_person": 0,
      "wrong": 59,
+     "knock_on_found": 0
+    }
+   ]
+  },
+  {
+   "key": "airline-wording",
+   "title": "Rewording that changes nothing",
+   "money": true,
+   "people": 60,
+   "decisions": 78,
+   "set_aside": 3,
+   "changed": 1,
+   "knock_on": 0,
+   "truth_answers": 10,
+   "stats": {
+    "fdr": 0.05,
+    "owed": 0,
+    "asked": 2252,
+    "audit": {
+     "pile": 516,
+     "missed": [],
+     "checked": 30,
+     "rebuilt": {
+      "exact": 2400,
+      "steps": 2400
+     },
+     "challenger": {
+      "shown": 120,
+      "missed": [],
+      "picked": []
+     },
+     "upper_share": 0.09503385285530415,
+     "upper_people": 49.0
+    },
+    "waves": 4,
+    "reused": 2705,
+    "seconds": 5457.2,
+    "knock_on": 0,
+    "verdicts": {
+     "unstable": 83,
+     "unaffected": 516,
+     "cannot_replay": 1
+    },
+    "people_owed": 0,
+    "needs_person": 82,
+    "reached_steps": 1200,
+    "reached_people": 470,
+    "reached_decisions": 600
+   },
+   "methods": [
+    {
+     "key": "amends",
+     "name": "Amends",
+     "found": 0,
+     "missed": 0,
+     "to_person": 1,
+     "wrong": 0,
+     "knock_on_found": 0,
+     "money_wrong": 0,
+     "people_paid_wrong": 0,
+     "people_held": 5
+    },
+    {
+     "key": "rerun_once",
+     "name": "Run everything again once",
+     "found": 1,
+     "missed": 0,
+     "to_person": 0,
+     "wrong": 9,
+     "knock_on_found": 0,
+     "money_wrong": 29091,
+     "people_paid_wrong": 3,
+     "people_held": 0
+    },
+    {
+     "key": "no_control",
+     "name": "Majority of five new runs",
+     "found": 1,
+     "missed": 0,
+     "to_person": 0,
+     "wrong": 4,
+     "knock_on_found": 0,
+     "money_wrong": 10000,
+     "people_paid_wrong": 2,
+     "people_held": 0
+    },
+    {
+     "key": "ask_model",
+     "name": "Ask a model what would change",
+     "found": 0,
+     "missed": 1,
+     "to_person": 0,
+     "wrong": 0,
+     "knock_on_found": 0
+    },
+    {
+     "key": "readers",
+     "name": "Everyone who read the document",
+     "found": 1,
+     "missed": 0,
+     "to_person": 0,
+     "wrong": 74,
+     "knock_on_found": 0
+    },
+    {
+     "key": "time_window",
+     "name": "Everyone decided in that period",
+     "found": 1,
+     "missed": 0,
+     "to_person": 0,
+     "wrong": 74,
      "knock_on_found": 0
     }
    ]

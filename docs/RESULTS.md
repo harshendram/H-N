@@ -2,18 +2,18 @@
 
 Made by `python -m bench.report` from the files in `bench/results`. Do not edit by hand.
 
-## All 2 together
+## All 3 together
 
-171 decisions. Truth: 10 fresh answers per decision in each world. 56 decisions truly changed, 0 of them only through an earlier decision. 5 had no single right answer and are left out.
+249 decisions. Truth: 10 fresh answers per decision in each world. 57 decisions truly changed, 0 of them only through an earlier decision. 8 had no single right answer and are left out.
 
 | Method | Found | Missed | Sent to a person | Wrongly changed | Paid too much or too little | People whose payment waits |
 |---|---|---|---|---|---|---|
-| Amends | 48 | 1 | 7 | 0 | $200 | 13 |
-| Run everything again once | 55 | 1 | 0 | 5 | $927 | 0 |
-| Majority of five new runs | 56 | 0 | 0 | 6 | $650 | 0 |
-| Ask a model what would change | 54 | 2 | 0 | 4 | gives no amounts | |
-| Everyone who read the document | 56 | 0 | 0 | 77 | gives no amounts | |
-| Everyone decided in that period | 56 | 0 | 0 | 77 | gives no amounts | |
+| Amends | 48 | 1 | 8 | 0 | $200 | 18 |
+| Run everything again once | 56 | 1 | 0 | 14 | $1,218 | 0 |
+| Majority of five new runs | 57 | 0 | 0 | 10 | $750 | 0 |
+| Ask a model what would change | 54 | 3 | 0 | 4 | gives no amounts | |
+| Everyone who read the document | 57 | 0 | 0 | 151 | gives no amounts | |
+| Everyone decided in that period | 57 | 0 | 0 | 151 | gives no amounts | |
 
 ## Wrong outage bulletin (large effect)
 
@@ -40,6 +40,19 @@ Made by `python -m bench.report` from the files in `bench/results`. Do not edit 
 | Ask a model what would change | 14 | 2 | 0 | 3 | gives no amounts | |
 | Everyone who read the document | 16 | 0 | 0 | 59 | gives no amounts | |
 | Everyone decided in that period | 16 | 0 | 0 | 59 | gives no amounts | |
+
+## Rewording that changes nothing
+
+78 decisions about 60 people or teams picked at random. Truth: 10 fresh answers per decision in each world. 1 decision truly changed, 0 of them only through an earlier decision. 3 had no single right answer and are left out.
+
+| Method | Found | Missed | Sent to a person | Wrongly changed | Paid too much or too little | People whose payment waits |
+|---|---|---|---|---|---|---|
+| Amends | 0 | 0 | 1 | 0 | $0 | 5 |
+| Run everything again once | 1 | 0 | 0 | 9 | $291 | 0 |
+| Majority of five new runs | 1 | 0 | 0 | 4 | $100 | 0 |
+| Ask a model what would change | 0 | 1 | 0 | 0 | gives no amounts | |
+| Everyone who read the document | 1 | 0 | 0 | 74 | gives no amounts | |
+| Everyone decided in that period | 1 | 0 | 0 | 74 | gives no amounts | |
 
 ## The five full recalls
 
