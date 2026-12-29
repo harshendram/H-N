@@ -1,0 +1,42 @@
+[project]
+name = "amends"
+version = "0.1.0"
+description = "Product recall for AI decisions"
+requires-python = ">=3.12,<3.13"
+license = "MIT"
+dependencies = [
+  "asyncpg>=0.30",
+  "fastapi>=0.115",
+  "httpx>=0.28",
+  "pydantic>=2.10",
+  "uvicorn>=0.32",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.25",
+    "hypothesis>=6.120",
+    "ruff>=0.8",
+    "pytest-xdist>=3.9.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC"]
+ignore = [
+  "ASYNC110", # tests poll the database, which has no event to wait for
+  "ASYNC240", # small local files are read at start-up only
+  "E501",     # the formatter sets the line length; long strings are allowed
+]

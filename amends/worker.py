@@ -1,0 +1,206 @@
+"""The background worker: runs recalls and sends payments.
+
+    python -m amends.worker
+
+A recall belongs to one worker for as long as the worker keeps renewing its lease. If the worker dies, the lease
+runs out and another one starts the recall again. Stored answers make the second run quick and free.
+"""
+
+import asyncio
+import contextlib
+import os
+import time
+import uuid
+from collections import Counter
+from typing import Any
+
+import asyncpg
+
+from amends import db
+from amends.canonical import stable
+from amends.recall import audit, remedy
+from amends.recall.engine import Correction, Recall, Settled
+from amends.recall.payments import Bank, deliver
+from amends.recall.replay import Sampler
+from amends.recall.verdict import DEFAULT
+from amends.runtime.budget import BudgetSpent
+from amends.runtime.model import AzureModel, Model, ModelDown
+from worlds.registry import WORLDS
+
+LEASE = 12.0
+SLOTS = 4  # recalls at the same time
+
+
+class Killed(Exception):
+    """A visitor pressed the button. The worker stops at once and cleans up nothing."""
+
+
+async def event(con: Any, recall_id: str, kind: str, data: dict[str, Any]) -> None:
+    await con.execute("insert into recall_events(recall_id, kind, data) values ($1,$2,$3)", recall_id, kind, data)
+
+
+async def claim(pool: asyncpg.Pool, worker: str) -> asyncpg.Record | None:
+    async with pool.acquire() as con, con.transaction():
+        row = await con.fetchrow(
+            """update recalls set status = 'running', worker = $1, attempts = attempts + 1, killed = false,
+                                  lease_until = now() + make_interval(secs => $2)
+               where id = (select id from recalls
+                           where status = 'queued' or (status = 'running' and lease_until < now())
+                           order by (purpose <> 'visitor'), created_at limit 1 for update skip locked)
+               returning *""",
+            worker, LEASE,
+        )  # fmt: skip
+        if row:
+            # A second attempt rebuilds the results from the start, so the screen starts again too.
+            await con.execute("delete from recall_steps where recall_id = $1", row["id"])
+            await event(con, row["id"], "started", {"worker": worker, "attempt": row["attempts"]})
+        return row
+
+
+async def _keep(pool: asyncpg.Pool, recall_id: str, worker: str) -> None:
+    """Renew the lease until told to stop. Raises if the recall was taken over or the worker was killed."""
+    while True:
+        await asyncio.sleep(1.5)
+        row = await pool.fetchrow(
+            """update recalls set lease_until = case when killed then lease_until
+                                                     else now() + make_interval(secs => $3) end
+               where id = $1 and worker = $2 returning killed""",
+            recall_id, worker, LEASE,
+        )  # fmt: skip
+        if row is None or row["killed"]:
+            raise Killed
+
+
+async def run(pool: asyncpg.Pool, model: Model, row: asyncpg.Record, worker: str) -> None:
+    recall_id, world = row["id"], WORLDS[row["world"]]
+    began = time.monotonic()
+    correction = Correction.of(row["correction"])
+    sampler = Sampler(pool, model, purpose=row["purpose"])
+
+    async def report(done: list[Settled]) -> None:
+        async with pool.acquire() as con, con.transaction():
+            await con.executemany(
+                """insert into recall_steps(recall_id, world, step_id, wave, verdict, via, passed_on, outcome, evidence)
+                   values ($1,$2,$3,$4,$5,$6,$7,$8,$9) on conflict do nothing""",
+                [
+                    (recall_id, world.name, s.step_id, s.wave, s.verdict, s.via, s.passed_on, s.outcome, s.evidence)
+                    for s in done
+                ],
+            )
+            data = {
+                "wave": done[0].wave, "settled": [[s.step_id, s.verdict, s.via] for s in done],
+                "asked": sampler.count.asked, "reused": sampler.count.reused,
+            }  # fmt: skip
+            await event(con, recall_id, "settled", data)
+
+    recall = Recall(pool, world, correction, sampler, subjects=row["subjects"], report=report)
+    settled = await recall.run()
+    decisions = {i: s for i, s in settled.items() if recall.steps[i].outcome is not None}
+    remedies = remedy.plan(world, recall.steps, settled.values())
+    calls = sampler.count
+    stats = {
+        "reached_steps": len(settled),
+        "reached_decisions": len(decisions),
+        "reached_people": len({recall.steps[i].subject_id for i in settled}),
+        "verdicts": dict(Counter(s.verdict for s in decisions.values())),
+        "knock_on": sum(s.verdict == "changed" and s.via == "knock_on" for s in decisions.values()),
+        "people_owed": sum(r.state == "draft" for r in remedies),
+        "owed_cents": sum(r.amount_cents for r in remedies if r.state == "draft"),
+        "needs_person": sum(r.state == "needs_person" for r in remedies),
+        "asked": calls.asked,
+        "reused": calls.reused,
+        "seconds": round(time.monotonic() - began, 1),
+        "fdr": DEFAULT.fdr,
+        "waves": max((s.wave for s in settled.values()), default=0),
+    }
+    async with pool.acquire() as con, con.transaction():
+        owner = await con.fetchval(
+            """update recalls set status = 'review', stats = $3, finished_at = now(), lease_until = null
+               where id = $1 and worker = $2 and status = 'running' returning id""",
+            recall_id, worker, stats,
+        )  # fmt: skip
+        if owner is None:  # another worker took over; its result is the same, so ours is not needed
+            return
+        await con.executemany(
+            """insert into remedies(recall_id, subject_id, amount_cents, grp, detail, state)
+               values ($1,$2,$3,$4,$5,$6) on conflict do nothing""",
+            [(recall_id, r.subject_id, r.amount_cents, r.group, {"lines": r.lines}, r.state) for r in remedies],
+        )
+        await event(con, recall_id, "finished", stats)
+    if row["purpose"] == "showcase":
+        await _audit(pool, sampler, row, recall)
+
+
+async def _audit(pool: asyncpg.Pool, sampler: Sampler, row: asyncpg.Record, recall: Recall) -> None:
+    rebuilt = await audit.rebuild(pool, recall.world)
+    result = await audit.random_check(
+        pool, recall.world, recall.correction, sampler, recall.settled, size=30, seed=row["id"]
+    )  # fmt: skip
+    result["rebuilt"] = {"steps": rebuilt.steps, "exact": rebuilt.exact}
+    await pool.execute("update recalls set stats = stats || $2 where id = $1", row["id"], {"audit": result})
+
+
+async def handle(pool: asyncpg.Pool, model: Model, row: asyncpg.Record, worker: str) -> None:
+    work = asyncio.create_task(run(pool, model, row, worker))
+    keep = asyncio.create_task(_keep(pool, row["id"], worker))
+    done, _ = await asyncio.wait({work, keep}, return_when=asyncio.FIRST_COMPLETED)
+    for task in {work, keep} - done:
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError, Exception):
+            await task
+    error = next(iter(done)).exception()
+    if error is None:
+        return
+    if isinstance(error, Killed):
+        await event(pool, row["id"], "worker_died", {"worker": worker})
+        return  # no clean-up on purpose: the lease has to run out, as after a real crash
+    # Budget and provider problems are told to the visitor; anything else is retried twice.
+    known = {"BudgetSpent": "budget", "ModelDown": "provider"}.get(type(error).__name__)
+    if known or row["attempts"] >= 3:
+        await pool.execute(
+            "update recalls set status = 'failed', error = $2, lease_until = null where id = $1",
+            row["id"],
+            known or "internal",
+        )
+        await event(pool, row["id"], "failed", {"why": known or "internal"})
+    else:
+        await pool.execute("update recalls set lease_until = now() where id = $1", row["id"])
+    if not isinstance(error, BudgetSpent | ModelDown):
+        print(stable({"recall": row["id"], "error": type(error).__name__, "text": str(error)[:300]}), flush=True)
+
+
+async def slot(pool: asyncpg.Pool, model: Model, name: str) -> None:
+    while True:
+        try:
+            row = await claim(pool, name)
+            if row is None:
+                await asyncio.sleep(0.4)
+                continue
+            await handle(pool, model, row, name)
+        except (asyncpg.PostgresError, asyncpg.InterfaceError, OSError) as error:
+            print(stable({"slot": name, "error": type(error).__name__}), flush=True)
+            await asyncio.sleep(2)
+
+
+async def pay(pool: asyncpg.Pool, name: str) -> None:
+    bank = Bank(pool)
+    while True:
+        try:
+            if not await deliver(pool, bank, name):
+                await asyncio.sleep(0.7)
+        except (asyncpg.PostgresError, asyncpg.InterfaceError, OSError) as error:
+            print(stable({"slot": name, "error": type(error).__name__}), flush=True)
+            await asyncio.sleep(2)
+
+
+async def main() -> None:
+    pool = await db.connect(size=int(os.environ.get("DB_POOL", "24")))
+    await db.migrate(pool)
+    model = AzureModel(pool)
+    host = uuid.uuid4().hex[:4]
+    print(stable({"worker": host, "slots": SLOTS}), flush=True)
+    await asyncio.gather(*(slot(pool, model, f"{host}-{i}") for i in range(SLOTS)), pay(pool, f"{host}-pay"))
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

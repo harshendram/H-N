@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+node_modules/
+web/dist/
+infra/cdk.out/
+infra/node_modules/
+*.zip
+data/raw/
+.DS_Store

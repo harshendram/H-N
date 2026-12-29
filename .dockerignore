@@ -1,0 +1,7 @@
+**
+!amends
+!worlds
+!data
+!pyproject.toml
+!uv.lock
+**/__pycache__

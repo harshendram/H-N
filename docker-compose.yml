@@ -1,0 +1,8 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: amends, POSTGRES_PASSWORD: amends, POSTGRES_DB: amends }
+    ports: ["127.0.0.1:15432:5432"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U amends"], interval: 2s, retries: 20 }
+    volumes: ["amends-db:/var/lib/postgresql/data"]
+volumes: { amends-db: {} }

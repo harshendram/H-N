@@ -1,0 +1,126 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { api, count, money, type Decision, type World } from "./api";
+import { Diff } from "./Diff";
+import { Evidence } from "./Evidence";
+import { Field, Legend, markOf, type Mark } from "./Field";
+import { PersonPanel } from "./PersonPanel";
+import { RemedyList } from "./Remedy";
+import { Start } from "./Start";
+import { useRecall } from "./useRecall";
+
+// The address holds the state, so a recall can be reloaded or shared: #/airline/<recall id>
+function useRoute(): [string, string | null, (page: string, recall?: string | null) => void] {
+  const read = () => location.hash.replace(/^#\/?/, "").split("/");
+  const [parts, setParts] = useState(read);
+  useEffect(() => {
+    const on = () => setParts(read());
+    addEventListener("hashchange", on);
+    return () => removeEventListener("hashchange", on);
+  }, []);
+  const go = useCallback((page: string, recall?: string | null) => { location.hash = `/${page}${recall ? `/${recall}` : ""}`; }, []);
+  return [parts[0] || "airline", parts[1] || null, go];
+}
+
+export function App() {
+  const [page, recall, go] = useRoute();
+  const [worlds, setWorlds] = useState<World[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { api.worlds().then(setWorlds, (e) => setError(e.message)); }, []);
+  const world = worlds.find((w) => w.name === page);
+  return (
+    <>
+      <header className="top">
+        <a className="brand" href="#/airline">Amends</a>
+        <nav aria-label="Pages">
+          {worlds.map((w) => <a key={w.name} href={`#/${w.name}`} aria-current={page === w.name ? "page" : undefined}>{SHORT[w.name] ?? w.title}</a>)}
+          <a href="#/evidence" aria-current={page === "evidence" ? "page" : undefined}>Evidence</a>
+        </nav>
+      </header>
+      <main>
+        {error && <p className="error" role="alert">{error}</p>}
+        {page === "evidence" ? <Evidence /> : world && <Desk key={world.name} world={world} recall={recall} go={go} />}
+      </main>
+      <footer className="foot">
+        <p>The airline, its passengers and all payments are invented. Flights, delays and causes come from the US Department of Transportation, July 2024. Vulnerability records come from the US National Vulnerability Database. This product uses the NVD API but is not endorsed or certified by the NVD.</p>
+      </footer>
+    </>
+  );
+}
+
+const SHORT: Record<string, string> = { airline: "Claims desk", patchdesk: "Patch desk" };
+const INTRO: Record<string, string> = {
+  airline: "Four AI agents decided these airline claims in July. One of the documents they relied on was wrong. Who was harmed, and what are they owed?",
+  patchdesk: "AI agents decided which security holes to fix first. Then the official severity scores were corrected. Which decisions no longer hold?",
+};
+
+function Desk({ world, recall, go }: { world: World; recall: string | null; go: (p: string, r?: string | null) => void }) {
+  const [decisions, setDecisions] = useState<Decision[]>([]);
+  const [who, setWho] = useState<string | null>(null);
+  const live = useRecall(recall);
+  useEffect(() => { api.decisions(world.name).then(setDecisions, () => setDecisions([])); }, [world.name]);
+  useEffect(() => { if (recall) document.getElementById("result")?.scrollIntoView({ block: "start" }); }, [recall]);
+
+  const counts = useMemo(() => {
+    const c: Record<Mark, number> = { waiting: 0, same: 0, direct: 0, knock_on: 0, person: 0 };
+    for (const d of decisions) c[markOf(live.settled.get(d[0]))]++;
+    return c;
+  }, [decisions, live.settled]);
+  const r = live.recall, stats = r?.stats;
+  const running = r?.status === "queued" || r?.status === "running";
+
+  return (
+    <>
+      <section className="lead">
+        <h1>When a fact turns out to be wrong, find every AI decision it spoiled. Then make it right.</h1>
+        <p>{INTRO[world.name]}</p>
+      </section>
+      <div id="result" className="board">
+        <div className="boardhead">
+          <h2>{r ? r.title : `${count(world.decisions, "decision")} about ${count(world.people, "person", "people")}`}</h2>
+          {r && <button onClick={() => go(world.name)}>Start over</button>}
+        </div>
+        {r && <Diff before={r.source.before} after={r.source.after} />}
+        <Field decisions={decisions} settled={live.settled} inScope={Boolean(r)} chosen={who} onPick={setWho} />
+        {r && <Legend counts={counts} />}
+        {r && (
+          <div className="status" role="status">
+            {live.error && <p className="error">{live.error}</p>}
+            {r.status === "failed" ? <p className="error">{FAILED[r.error ?? ""] ?? FAILED.internal}</p>
+              : r.status === "queued" ? <p>{r.ahead ? `Waiting for ${count(r.ahead, "other recall")}.` : "Waiting for a worker."}</p>
+              : !live.done ? <p>Wave {live.wave || 1}. Asked the model {count(live.asked, "new question")}, reused {count(live.reused, "stored answer")}.</p>
+              : stats?.seconds !== undefined && (
+                <p>Finished in {stats.seconds} seconds with {count(stats.asked!, "new question")} and {count(stats.reused!, "stored answer")}.
+                  {r.people ? ` Tried on ${count(r.people, "person", "people")}.` : ""} At most about {Math.round(stats.fdr! * 100)}% of the changed decisions should be there by chance.</p>)}
+            {running && <button className="kill" onClick={() => api.kill(r.id)}>Kill the worker</button>}
+            {live.log.length > 1 && <ul className="log">{live.log.map((l, i) => <li key={i}>{l}</li>)}</ul>}
+          </div>
+        )}
+      </div>
+      {!r && !recall && <Start world={world} onStart={(id) => go(world.name, id)} />}
+      {r?.status === "review" && live.done && (
+        <section className="results">
+          <h2>{stats?.owed_cents ? <>{count(stats.people_owed!, "person is", "people are")} owed {money(stats.owed_cents)}</>
+            : counts.direct + counts.knock_on ? `${count(counts.direct + counts.knock_on, "decision")} would have been different` : "Nothing to put right"}</h2>
+          {stats?.audit && <AuditNote audit={stats.audit} />}
+          <RemedyList recall={r.id} open={r.purpose === "visitor"} onPick={setWho} />
+        </section>
+      )}
+      {who && r && <PersonPanel recall={r.id} who={who} onClose={() => setWho(null)} />}
+    </>
+  );
+}
+
+const FAILED: Record<string, string> = {
+  budget: "Today's model budget is used up. The ready-made corrections still work, because their answers are stored.",
+  provider: "The model provider is not answering right now. Please try again in a few minutes.",
+  internal: "This recall failed. Please start it again.",
+};
+
+function AuditNote({ audit }: { audit: NonNullable<NonNullable<import("./api").Stats["audit"]>> }) {
+  return (
+    <p className="quiet">
+      Checked again: {audit.checked} of {audit.pile} decisions that we called unaffected, picked at random. Missed: {audit.missed.length}.
+      With 95% confidence, at most {(audit.upper_share * 100).toFixed(1)}% of them were missed.
+    </p>
+  );
+}

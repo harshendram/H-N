@@ -1,0 +1,460 @@
+"""The HTTP API. It reads the ledger, queues recalls and records approvals. It never calls the engine itself."""
+
+import json
+import time
+import uuid
+from collections import defaultdict, deque
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime
+from typing import Annotated, Any
+
+import asyncpg
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.middleware.gzip import GZipMiddleware
+from pydantic import BaseModel, Field
+
+from amends import config, db, ledger
+from amends.agents import helpers
+from amends.recall import payments
+from amends.recall.remedy import seal
+from amends.runtime.budget import BudgetSpent
+from amends.runtime.model import AzureModel, ModelDown, ModelRefused
+from worlds.registry import CORRECTIONS, EDITABLE, WORLDS
+
+MAX_BODY = 4000  # characters in an edited source
+DEFAULT_PEOPLE, MAX_PEOPLE = 40, 80  # how many people a visitor's own edit is tried on
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.pool = await db.connect(size=12)
+    await db.migrate(app.state.pool)
+    app.state.model = AzureModel(app.state.pool, attempts=3)
+    yield
+    await app.state.model.close()
+    await app.state.pool.close()
+
+
+app = FastAPI(title="Amends", lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json")
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+
+_seen: dict[tuple[str, str], deque[float]] = defaultdict(deque)
+
+
+def limit(name: str, times: int, seconds: int):
+    """At most `times` calls per visitor. Enough to stop a loop; the daily budget is the real limit."""
+
+    def check(request: Request) -> None:
+        # The load balancer appends the address it saw, so the last entries are the ones we can trust.
+        chain = [x.strip() for x in request.headers.get("x-forwarded-for", "").split(",") if x.strip()]
+        who = chain[-2] if len(chain) >= 2 else (chain[-1] if chain else request.client.host if request.client else "?")
+        calls, now = _seen[name, who], time.monotonic()
+        while calls and calls[0] < now - seconds:
+            calls.popleft()
+        if len(calls) >= times:
+            raise HTTPException(429, "Too many requests from this address. Please wait a few minutes.")
+        calls.append(now)
+        if len(_seen) > 20_000:
+            _seen.clear()
+
+    return Depends(check)
+
+
+def pool_of(request: Request) -> asyncpg.Pool:
+    return request.app.state.pool
+
+
+Pool = Annotated[asyncpg.Pool, Depends(pool_of)]
+
+
+def world_of(name: str):
+    if name not in WORLDS:
+        raise HTTPException(404, "Unknown world")
+    return WORLDS[name]
+
+
+@app.get("/api/health")
+async def health(pool: Pool) -> dict[str, Any]:
+    waiting = await pool.fetchval("select count(*) from recalls where status = 'queued'")
+    return {"ok": True, "queued": waiting, "at": datetime.now(UTC).isoformat()}
+
+
+@app.get("/api/budget")
+async def budget_left(pool: Pool) -> dict[str, Any]:
+    used = await pool.fetchval(
+        "select coalesce(sum(usd), 0)::float from spend where purpose = 'visitor' and day = current_date"
+    )
+    left = max(0.0, 1 - used / config.BUDGET_VISITOR_DAY_USD)
+    return {"left_share": round(left, 3), "open": left > 0}
+
+
+@app.get("/api/worlds")
+async def worlds(pool: Pool) -> list[dict[str, Any]]:
+    rows = await pool.fetch(
+        """select world, count(*) filter (where outcome is not null) as decisions, count(distinct subject_id) as people,
+                  count(*) as steps, min(occurred_at) as first, max(occurred_at) as last from steps group by world"""
+    )
+    facts = {r["world"]: dict(r) for r in rows}
+    return [
+        {
+            "name": w.name, "title": w.title, **facts.get(w.name, {}),
+            "corrections": [{"key": k, "title": c["title"], "story": c["story"], "edits": len(c["edits"]),
+                             "find": c["edits"][0][2], "replace": c["edits"][0][3]}
+                            for k, c in CORRECTIONS[w.name].items()],
+        }
+        for w in WORLDS.values()
+    ]  # fmt: skip
+
+
+@app.get("/api/worlds/{name}/decisions")
+async def decisions(name: str, pool: Pool) -> list[list[Any]]:
+    """One short row per decision, in time order: step, case, person, day, amount, label."""
+    world = world_of(name)
+    rows = await pool.fetch(
+        """select id, case_id, subject_id, occurred_at, outcome from steps
+           where world = $1 and outcome is not null order by occurred_at, id""",
+        name,
+    )
+    return [
+        [r["id"], r["case_id"], r["subject_id"], r["occurred_at"].strftime("%Y-%m-%d"), world.cents(r["outcome"]),
+         world.label(r["outcome"])]
+        for r in rows
+    ]  # fmt: skip
+
+
+@app.get("/api/worlds/{name}/sources")
+async def sources(name: str, pool: Pool) -> list[dict[str, Any]]:
+    world_of(name)
+    rows = await pool.fetch(
+        """select s.id, s.version, s.kind, s.title, s.body,
+                  (select count(*) from reads r where r.world = s.world and r.kind = 'source' and r.ref_id = s.id
+                     and r.ref_version = s.version) as readers
+           from sources s where s.world = $1 and s.kind = any($2) order by s.kind desc, s.id, s.version""",
+        name, list(EDITABLE[name]),
+    )  # fmt: skip
+    return [dict(r) for r in rows]
+
+
+class NewRecall(BaseModel):
+    world: str
+    preset: str | None = None  # one of the ready-made corrections, on everybody
+    source_id: str | None = None  # or the visitor's own edit, on a random group of people
+    version: int = 1
+    body: str | None = Field(default=None, max_length=MAX_BODY)
+    people: int = Field(default=DEFAULT_PEOPLE, ge=5, le=MAX_PEOPLE)
+
+
+async def _own_edit(pool: asyncpg.Pool, ask: NewRecall) -> tuple[str, dict[str, Any], list[str]]:
+    row = await pool.fetchrow(
+        "select title, kind, body, params from sources where world = $1 and id = $2 and version = $3",
+        ask.world, ask.source_id, ask.version,
+    )  # fmt: skip
+    if row is None or row["kind"] not in EDITABLE[ask.world]:
+        raise HTTPException(404, "That source cannot be edited")
+    body = (ask.body or "").strip()
+    if not body or body == row["body"]:
+        raise HTTPException(422, "Change the text first")
+    correction = {
+        "edits": [{"source_id": ask.source_id, "version": ask.version, "body": body, "params": row["params"]}]
+    }
+    # People who have at least one decision that read this source, picked at random but the same way every time.
+    people = await pool.fetch(
+        """select subject_id from (
+             select distinct s.subject_id from reads r join steps s on s.world = r.world and s.id = r.step_id
+             where r.world = $1 and r.kind = 'source' and r.ref_id = $2 and r.ref_version = $3) x
+           order by md5(subject_id || 'visitor') limit $4""",
+        ask.world, ask.source_id, ask.version, ask.people,
+    )  # fmt: skip
+    return f"Your edit: {row['title']}", correction, [p["subject_id"] for p in people]
+
+
+@app.post("/api/recalls", dependencies=[limit("recall", 12, 600)])
+async def start(ask: NewRecall, pool: Pool) -> dict[str, str]:
+    world_of(ask.world)
+    subjects = None
+    if ask.preset:
+        c = CORRECTIONS[ask.world].get(ask.preset)
+        if c is None:
+            raise HTTPException(404, "Unknown correction")
+        title, correction = c["title"], await preset(pool, ask.world, c)
+    else:
+        title, correction, subjects = await _own_edit(pool, ask)
+    if await pool.fetchval("select count(*) from recalls where status in ('queued', 'running')") >= 30:
+        raise HTTPException(503, "Many recalls are waiting. Please try again in a minute.")
+    recall_id = uuid.uuid4().hex[:12]
+    await pool.execute(
+        "insert into recalls(id, world, title, correction, subjects) values ($1,$2,$3,$4,$5)",
+        recall_id, ask.world, title, correction, subjects,
+    )  # fmt: skip
+    return {"id": recall_id}
+
+
+async def preset(pool: Any, world: str, c: dict[str, Any]) -> dict[str, Any]:
+    """A ready-made correction as full source texts."""
+    edits = []
+    for source_id, version, find, replace in c["edits"]:
+        row = await pool.fetchrow(
+            "select body, params from sources where world = $1 and id = $2 and version = $3", world, source_id, version
+        )
+        if row is None or row["body"].count(find) != 1:
+            raise ValueError(f"the correction of {source_id} does not fit the ledger")
+        body = row["body"].replace(find, replace)
+        edits.append({"source_id": source_id, "version": version, "body": body, "params": row["params"]})
+    return {"edits": edits}
+
+
+async def first_edit(pool: Any, row: asyncpg.Record) -> dict[str, Any]:
+    """The first corrected source, before and after, for people to read."""
+    edit = row["correction"]["edits"][0]
+    old = await pool.fetchrow(
+        "select title, body from sources where world = $1 and id = $2 and version = $3",
+        row["world"], edit["source_id"], edit["version"],
+    )  # fmt: skip
+    return {"id": edit["source_id"], "title": old["title"], "before": old["body"], "after": edit["body"],
+            "edits": len(row["correction"]["edits"])}  # fmt: skip
+
+
+async def recall_of(pool: asyncpg.Pool, recall_id: str) -> asyncpg.Record:
+    row = await pool.fetchrow("select * from recalls where id = $1", recall_id)
+    if row is None:
+        raise HTTPException(404, "Unknown recall")
+    return row
+
+
+@app.get("/api/recalls/{recall_id}")
+async def progress(recall_id: str, pool: Pool, after: int = 0) -> dict[str, Any]:
+    """The state of a recall and every event since the last one the caller saw."""
+    row = await recall_of(pool, recall_id)
+    events = await pool.fetch(
+        "select seq, kind, data, at from recall_events where recall_id = $1 and seq > $2 order by seq limit 500",
+        recall_id, after,
+    )  # fmt: skip
+    ahead = 0
+    if row["status"] == "queued":
+        ahead = await pool.fetchval(
+            "select count(*) from recalls where status in ('queued', 'running') and created_at < $1", row["created_at"]
+        )
+    source = await first_edit(pool, row)
+    return {
+        "id": recall_id, "world": row["world"], "title": row["title"], "status": row["status"], "stats": row["stats"],
+        "error": row["error"], "attempts": row["attempts"], "ahead": ahead, "purpose": row["purpose"],
+        "people": len(row["subjects"]) if row["subjects"] else None,
+        "source": source,
+        "events": [{"seq": e["seq"], "kind": e["kind"], **e["data"]} for e in events],
+    }  # fmt: skip
+
+
+@app.get("/api/recalls/{recall_id}/remedies")
+async def remedies(recall_id: str, pool: Pool) -> dict[str, Any]:
+    row = await recall_of(pool, recall_id)
+    rows = await pool.fetch(
+        """select r.subject_id, s.name, r.amount_cents, r.grp, r.state, r.detail from remedies r
+           join subjects s on s.world = $2 and s.id = r.subject_id where r.recall_id = $1 order by r.subject_id""",
+        recall_id, row["world"],
+    )  # fmt: skip
+    groups: dict[str, dict[str, Any]] = {}
+    for r in rows:
+        g = groups.setdefault(r["grp"], {"group": r["grp"], "people": [], "total_cents": 0, "states": defaultdict(int)})
+        g["people"].append(
+            {"id": r["subject_id"], "name": r["name"], "cents": r["amount_cents"], "state": r["state"],
+             "cases": [x["case"] for x in r["detail"]["lines"]]}
+        )  # fmt: skip
+        g["total_cents"] += r["amount_cents"]
+        g["states"][r["state"]] += 1
+    for g in groups.values():
+        g["seal"] = seal((p["id"], p["cents"]) for p in g["people"] if p["state"] == "draft")
+    transfers = await pool.fetchrow(
+        """select count(*) as paid, coalesce(sum(amount_cents), 0) as cents,
+                  count(*) - count(distinct subject_id) as twice,
+                  (select coalesce(sum(attempts), 0) from outbox where recall_id = $1) as sent
+           from bank_transfers where key like $1 || '/%'""",
+        recall_id,
+    )
+    return {"groups": list(groups.values()), "bank": dict(transfers)}
+
+
+class Approval(BaseModel):
+    group: str
+    seal: str
+
+
+@app.post("/api/recalls/{recall_id}/approve", dependencies=[limit("approve", 40, 600)])
+async def approve(recall_id: str, ask: Approval, pool: Pool) -> dict[str, int]:
+    row = await recall_of(pool, recall_id)
+    if row["status"] != "review" or row["purpose"] != "visitor":
+        raise HTTPException(409, "This recall is not open for approval")
+    try:
+        return {"approved": await payments.approve(pool, recall_id, ask.group, ask.seal)}
+    except payments.Stale:
+        raise HTTPException(409, "The list changed since you looked at it. Please check it again.") from None
+
+
+@app.post("/api/recalls/{recall_id}/kill", dependencies=[limit("kill", 10, 600)])
+async def kill(recall_id: str, pool: Pool) -> dict[str, bool]:
+    """Stop the worker that runs this recall, without letting it clean up."""
+    done = await pool.execute(
+        "update recalls set killed = true where id = $1 and status = 'running' and purpose = 'visitor'", recall_id
+    )
+    return {"killed": done.endswith(" 1")}
+
+
+@app.get("/api/recalls/{recall_id}/people/{subject_id}")
+async def person(recall_id: str, subject_id: str, pool: Pool) -> dict[str, Any]:
+    """Everything about one person: what was read, what was decided, and what each world says."""
+    row = await recall_of(pool, recall_id)
+    world = world_of(row["world"])
+    name = await pool.fetchval("select name from subjects where world = $1 and id = $2", world.name, subject_id)
+    if name is None:
+        raise HTTPException(404, "Unknown person")
+    rows = await pool.fetch(
+        """select s.id, s.case_id, s.agent, s.occurred_at, s.output, s.outcome, r.verdict, r.via, r.wave,
+                  r.passed_on as new_passed_on, r.outcome as new_outcome, r.evidence
+           from steps s left join recall_steps r on r.recall_id = $1 and r.step_id = s.id
+           where s.world = $2 and s.subject_id = $3 order by s.occurred_at, s.id""",
+        recall_id, world.name, subject_id,
+    )  # fmt: skip
+    ids = [r["id"] for r in rows]
+    reads = await ledger.reads_of(pool, world.name, ids)
+    wanted = await ledger.sources_for(pool, world.name, [x for rs in reads.values() for x in rs])
+
+    def named(key: str) -> str:
+        value = json.loads(key)
+        return world.label(value) if isinstance(value, dict) and _is_outcome(world, value) else _short(value)
+
+    steps = []
+    for r in rows:
+        evidence = r["evidence"] or {}
+        shown = {"p": evidence.get("p"), "why": evidence.get("why"), "clear": evidence.get("clear")}
+        for side in ("corrected", "control"):
+            if side in evidence:
+                counts = sorted(evidence[side].items(), key=lambda kv: -kv[1])
+                shown[side] = [{"label": named(k), "n": n, "same": k == evidence["recorded"]} for k, n in counts]
+        steps.append({
+            "id": r["id"], "case": r["case_id"], "agent": r["agent"], "at": r["occurred_at"].isoformat(),
+            "output": r["output"], "label": world.label(r["outcome"]) if r["outcome"] else None,
+            "new_label": world.label(r["new_outcome"]) if r["new_outcome"] else None,
+            "new_passed_on": r["new_passed_on"] if r["verdict"] in ("changed", "carried") else None,
+            "verdict": r["verdict"], "via": r["via"], "wave": r["wave"], "evidence": shown,
+            "reads": [{"kind": x.kind, "ref": x.ref_id, "slot": x.slot, "version": x.ref_version,
+                       "title": wanted[x.ref_id, x.ref_version].title if x.kind == "source" else x.ref_id}
+                      for x in reads[r["id"]]],
+        })  # fmt: skip
+    texts = {s.id: s.body for s in wanted.values() if s.kind in ("message", "flight", "record", "advisory")}
+    remedy = await pool.fetchrow(
+        "select amount_cents, grp, state, detail from remedies where recall_id = $1 and subject_id = $2",
+        recall_id,
+        subject_id,
+    )
+    return {"id": subject_id, "name": name, "steps": steps, "texts": texts, "remedy": dict(remedy) if remedy else None}
+
+
+def _is_outcome(world: Any, value: dict[str, Any]) -> bool:
+    try:
+        world.label(value)
+        return True
+    except (KeyError, TypeError):
+        return False
+
+
+def _short(value: Any) -> str:
+    if isinstance(value, dict):
+        return ", ".join(f"{k}: {v}" for k, v in value.items())[:160]
+    return str(value)[:160]
+
+
+# Agents that help the reviewer ------------------------------------------------------------------------
+
+
+async def _ask(app_: FastAPI, key: str, request: Any, check: Any = None) -> dict[str, Any]:
+    """Ask a helper once and remember the answer, so that a second visitor costs nothing."""
+    pool: asyncpg.Pool = app_.state.pool
+    key = f"{key}/{request.hash}"
+    kept = await pool.fetchval("select value from kv where key = $1", key)
+    if kept:
+        return kept
+    why = "no answer"
+    for _ in range(3):
+        try:
+            output = (await app_.state.model.answer(request, purpose="visitor")).output
+            if check:
+                check(output)
+        except helpers.Rejected as error:
+            why = str(error)
+            continue
+        except BudgetSpent:
+            raise HTTPException(503, "Today's model budget is used up. Recorded results still work.") from None
+        except (ModelDown, ModelRefused):
+            raise HTTPException(503, "The model is not answering right now. Please try again.") from None
+        await pool.execute("insert into kv(key, value) values ($1, $2) on conflict do nothing", key, output)
+        return output
+    raise HTTPException(422, why)
+
+
+class Report(BaseModel):
+    text: str = Field(min_length=8, max_length=800)
+
+
+@app.post("/api/worlds/{name}/scope", dependencies=[limit("scope", 10, 600)])
+async def scope(name: str, report: Report, request: Request, pool: Pool) -> dict[str, Any]:
+    """Scoper: from plain words to one exact edit. Nothing runs until the visitor confirms it."""
+    found = await sources(name, pool)
+    result: dict[str, Any] = {}
+
+    def check(output: dict[str, Any]) -> None:
+        result.update(helpers.checked_scope(output, found))
+
+    output = await _ask(request.app, "scope", helpers.scope_request(report.text, found), check)
+    return result or helpers.checked_scope(output, found)
+
+
+@app.get("/api/recalls/{recall_id}/letters/{group}", dependencies=[limit("letter", 40, 600)])
+async def letter(recall_id: str, group: str, request: Request, pool: Pool) -> dict[str, Any]:
+    """Correspondent: one letter for the group, filled in by code for its first person."""
+    row = await recall_of(pool, recall_id)
+    if group not in helpers.HOW:
+        raise HTTPException(404, "No letters for this group")
+    who = await pool.fetchrow(
+        """select s.name, r.amount_cents, r.detail from remedies r join subjects s on s.world = $3 and s.id = r.subject_id
+           where r.recall_id = $1 and r.grp = $2 order by r.subject_id limit 1""",
+        recall_id, group, row["world"],
+    )  # fmt: skip
+    if who is None:
+        raise HTTPException(404, "Nobody is in this group")
+    source = await first_edit(pool, row)
+    ask = helpers.letter_request(world_of(row["world"]).title, row["title"], source["before"], source["after"], group)
+    template = await _ask(request.app, "letter", ask, helpers.checked_letter)
+    cases = [x["case"] for x in who["detail"]["lines"] if x["due"] != x["received"]]
+    return {
+        "template": template,
+        "example": helpers.fill_letter(template, name=who["name"], cents=who["amount_cents"], claims=cases),
+    }
+
+
+@app.get("/api/recalls/{recall_id}/examine/{step_id:path}", dependencies=[limit("examine", 40, 600)])
+async def examine(recall_id: str, step_id: str, request: Request, pool: Pool) -> dict[str, Any]:
+    """Examiner: why could this decision not be settled?"""
+    await recall_of(pool, recall_id)
+    evidence = await pool.fetchval(
+        "select evidence from recall_steps where recall_id = $1 and step_id = $2", recall_id, step_id
+    )
+    if not evidence or "requests" not in evidence:
+        raise HTTPException(404, "There is nothing to examine here")
+    old, new = evidence["requests"]
+    texts = {}
+    for name, key in (("old", old), ("new", new)):
+        rows = await pool.fetch(
+            "select output from samples where request_hash = $1 and pool = 'live' order by idx limit 6", key
+        )
+        texts[name] = [r["output"].get("reason") or _short(r["output"]) for r in rows]
+    question = await pool.fetchval('select "user" from requests where hash = $1', new)
+    return await _ask(request.app, "examine", helpers.examine_request(question, texts["new"], texts["old"]))
+
+
+@app.get("/api/showcase")
+async def showcase(pool: Pool) -> list[dict[str, Any]]:
+    """Finished recalls that were run in full, with their audits."""
+    rows = await pool.fetch(
+        """select distinct on (world, title) id, world, title, stats, finished_at from recalls
+           where purpose = 'showcase' and status = 'review' order by world, title, finished_at desc"""
+    )
+    return [{**dict(r), "finished_at": r["finished_at"].isoformat()} for r in rows]
