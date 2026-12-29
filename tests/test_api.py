@@ -159,3 +159,10 @@ async def test_one_visitor_cannot_use_up_the_day(site):
     last = await site.post("/api/recalls", json={"world": "shop", "source_id": "rule", "body": f"{FIXED} last"})
     assert last.status_code == 429 and "ready-made" in last.json()["detail"]
     assert (await site.post("/api/recalls", json={"world": "shop", "preset": "blue"})).status_code == 200
+
+
+async def test_errors_are_never_kept_by_the_browser(site):
+    """During a deployment, one server may not know the files of the other. The next try must reach the right one."""
+    reply = await site.get("/assets/World-of-another-version.js")
+    assert reply.status_code == 404
+    assert reply.headers["cache-control"] == "no-cache"

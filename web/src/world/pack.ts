@@ -9,8 +9,16 @@ const files = import.meta.glob<string>("./made/*.bin", { query: "?url", import: 
 const small = matchMedia("(max-width: 700px)").matches;
 export const PHONE = small || matchMedia("(pointer: coarse) and (max-width: 1000px)").matches;
 
+/** Starts downloads before the code of the hall has arrived. */
+const early = new Map<string, Promise<Response | null>>();
+export function prepare(...names: string[]) {
+  for (const n of names) early.set(n, fetch(files[`./made/${n}`]!).catch(() => null));
+}
+
 export async function load(name: string, onBytes?: (n: number) => void): Promise<Pack> {
-  const reply = await fetch(files[`./made/${name}`]!);
+  const ahead = await early.get(name);
+  early.delete(name); // a reply can be read only once
+  const reply = ahead?.ok ? ahead : await fetch(files[`./made/${name}`]!);
   if (!reply.ok || !reply.body) throw new Error(`${name}: ${reply.status}`);
   const counted = reply.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
     transform(chunk, out) { onBytes?.(chunk.byteLength); out.enqueue(chunk); },

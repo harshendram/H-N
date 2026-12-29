@@ -10,13 +10,19 @@ import { useRecall } from "./useRecall";
 import type { View } from "./world/stage";
 import { board } from "./world/words";
 
-const World = lazy(() => import("./world/World"));
+/** Loads the code of the hall. If that fails, for example on a bad connection, the visitor gets the plain view. */
+export const hallCode = (): Promise<{ default: typeof import("./world/World").default }> => import("./world/World").catch(() => ({ default: NoHall }));
+const World = lazy(hallCode);
+function NoHall({ onFail }: { onFail: (why: "broken") => void }) {
+  useEffect(() => onFail("broken"), []);
+  return <></>;
+}
 
 const INTRO: Record<string, string> = {
   airline: "Four AI agents decided these airline claims in July. One of the documents they relied on was wrong. Who was harmed, and what are they owed?",
   patchdesk: "AI agents decided which security holes to fix first. Then the official severity scores were corrected. Which decisions no longer hold?",
 };
-const PROMISE = "When a fact turns out to be wrong, find every AI decision it spoiled. Then make it right.";
+export const PROMISE = "When a fact turns out to be wrong, find every AI decision it spoiled. Then make it right.";
 const FAILED: Record<string, string> = {
   budget: "Today's model budget is used up. The ready-made corrections still work, because their answers are stored.",
   provider: "The model provider is not answering right now. Please try again in a few minutes.",
@@ -139,7 +145,7 @@ export function Desk({ world, recall, go, look, top, foot }: Props) {
       <Suspense fallback={<div className="hall" />}>
         <World world={world} decisions={decisions} recall={r?.id ?? null} marks={marks} paid={paid} lines={lines} view={view} free={free} night={look.night} dead={live.dead} attempt={live.attempt}
           busy={Boolean(r) && !live.done} who={who} skip={skip} hold={r && !opened ? 3.4 : 0} onPick={pick} onMoving={setMoving}
-          onFail={(why) => look.setPlain(true, why === "slow" ? "The hall was too slow on this device, so this is the plain view. It shows the same data." : "The hall could not be drawn on this device, so this is the plain view. It shows the same data.")} />
+          onFail={(why) => look.setPlain(true, why === "slow" ? "The hall was too slow on this device, so this is the plain view. It shows the same data." : "The hall could not be opened, so this is the plain view. It shows the same data.")} />
       </Suspense>
       <div className="tools">
         <button onClick={() => look.setNight(!look.night)}>{look.night ? "Morning" : "Night shift"}</button>

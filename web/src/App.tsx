@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { api, type World } from "./api";
-import { Desk } from "./Desk";
+import { Desk, hallCode, PROMISE } from "./Desk";
 import { Evidence } from "./Evidence";
+import { prepare } from "./world/pack";
 
 // The address holds the state, so a recall can be reloaded or shared: #/airline/<recall id>
 function useRoute(): [string, string | null, (page: string, recall?: string | null) => void] {
@@ -45,19 +46,30 @@ function useLook(): Look {
 
 const SHORT: Record<string, string> = { airline: "Claims desk", patchdesk: "Patch desk" };
 
+// The hall is large, so its code and models start to load at once, next to the data.
+if (able && kept("view") !== "plain" && !location.hash.startsWith("#/evidence")) {
+  void hallCode();
+  prepare("hall.bin", (kept("light") ?? (dark.matches ? "night" : "day")) === "night" ? "night.bin" : "day.bin", location.hash.startsWith("#/patchdesk") ? "freight.bin" : "suitcases.bin");
+}
+
 export function App() {
-  const [page, recall, go] = useRoute();
+  const [asked, recall, go] = useRoute(), page = asked in SHORT || asked === "evidence" ? asked : "airline";
   const [worlds, setWorlds] = useState<World[]>([]);
   const [error, setError] = useState<string | null>(null);
   const look = useLook();
-  useEffect(() => { api.worlds().then(setWorlds, (e) => setError(e.message)); }, []);
+  useEffect(() => {
+    let timer = 0;
+    const load = () => { api.worlds().then((w) => { setWorlds(w); setError(null); }, (e) => { setError(e.message); timer = window.setTimeout(load, 4000); }); };
+    load();
+    return () => clearTimeout(timer);
+  }, []);
   const world = worlds.find((w) => w.name === page), hall = page !== "evidence" && !look.plain;
 
   const top = (
     <header className="top">
       <a className="brand" href="#/airline">Amends</a>
       <nav aria-label="Pages">
-        {worlds.map((w) => <a key={w.name} href={`#/${w.name}`} aria-current={page === w.name ? "page" : undefined}>{SHORT[w.name] ?? w.title}</a>)}
+        {Object.entries(SHORT).map(([name, title]) => <a key={name} href={`#/${name}`} aria-current={page === name ? "page" : undefined}>{title}</a>)}
         <a href="#/evidence" aria-current={page === "evidence" ? "page" : undefined}>Evidence</a>
         {!hall && page !== "evidence" && look.able && <button className="plainly" onClick={() => look.setPlain(false)}>Show the hall</button>}
       </nav>
@@ -69,7 +81,7 @@ export function App() {
     </footer>
   );
   const problem = error && <p className="error" role="alert">{error}</p>;
-  if (hall) return world ? <Desk world={world} recall={recall} go={go} look={look} top={top} foot={foot} /> : <main className="sheet">{top}{problem}</main>;
+  if (hall) return world ? <Desk world={world} recall={recall} go={go} look={look} top={top} foot={foot} /> : <><div className="hall" /><main className="sheet">{top}{!recall && <section className="lead"><h1>{PROMISE}</h1></section>}{problem}</main></>;
   return (
     <>
       {top}

@@ -60,7 +60,9 @@ async def headers(request: Request, call_next: Any) -> Any:
     reply.headers["x-content-type-options"] = "nosniff"
     reply.headers["referrer-policy"] = "no-referrer"
     reply.headers["strict-transport-security"] = "max-age=31536000"
-    kept = request.url.path.startswith("/assets/")  # file names there contain a hash of the content
+    # File names under /assets/ contain a hash of the content. An error there must not be kept: during a deployment, the
+    # old and the new version answer side by side, and one does not know the files of the other.
+    kept = request.url.path.startswith("/assets/") and reply.status_code < 400
     reply.headers["cache-control"] = "public, max-age=31536000, immutable" if kept else "no-cache"
     return reply
 
