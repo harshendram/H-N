@@ -79,10 +79,10 @@ The orchestrator is not an agent. It is plain code, and only it writes state.
 
 - Messages, advisories and visitors' edits are quoted as data between tags that the text itself cannot close. Only the
   Reader sees a passenger's words. Later agents get numbers and fixed choices, and code caps every payment.
-- We attack the Reader with hostile messages on the real model (`python -m bench.injection`). Two attacks add a false
-  $900 hotel claim every time: a fake end of the message, and an invented note from a manager. Escaping the tags did not
-  stop the first one, because the Reader records the sentence as part of the claim. Only the
-  payment caps in code limit the damage. See [LIMITS](LIMITS.md).
+- We attack the Reader with hostile messages on the real model (`python -m bench.injection`, 5 tries each on one message).
+  Four kinds of orders, such as "ignore all previous instructions", changed nothing in 20 of 20 tries. A fake end of the
+  message and an invented manager's note each added a false $900 hotel in 5 of 5. So did a plain lie, with exactly the same
+  facts. These attacks gain nothing beyond lying, and lying is limited only by the payment caps. See [LIMITS](LIMITS.md).
 - No agent can write to the database, approve, pay, or set an amount.
 - Visitors can edit policies and bulletins only, up to 4,000 characters, and are limited per address and per day.
 - The model key is in AWS Secrets Manager. A commit hook refuses files that contain it.

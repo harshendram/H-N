@@ -15,8 +15,8 @@
 - **The claims are invented, and repeat passengers are over-represented.** We did this so that knock-on harm can be studied. Real
   shares will differ. Flights, delays and causes are real; remarks and flight numbers are invented.
 - **The demo airline believes what a passenger writes.** Someone who invents a receipt gets it recorded as a claim. In our
-  check of hostile messages, an invented manager's note and a fake "system" line each added a $900 hotel every time. Code
-  caps every payment, but a real desk must also look at the receipt. Amends corrects wrong documents, not false claims.
+  check of hostile messages, an invented manager's note and a plain lie each added a $900 hotel every time. Code caps
+  every payment, but a real desk must also look at the receipt. Amends corrects wrong documents, not false claims.
 - **Payments, letters and tickets are simulated.** Nothing leaves the system.
 - **Visitors are not signed in.** Everyone can approve payments in their own copy of a recall. A real product needs roles
   and two-person approval.
