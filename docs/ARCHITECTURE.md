@@ -77,8 +77,10 @@ The orchestrator is not an agent. It is plain code, and only it writes state.
 
 ## Safety
 
-- Messages, advisories and visitors' edits are placed in the request as data, and the instructions say so. An injected
-  instruction can at worst change the answers in the visitor's own copy of a recall.
+- Messages, advisories and visitors' edits are quoted as data between tags that the text itself cannot close. Only the
+  Reader sees a passenger's words. Later agents get numbers and fixed choices, and code caps every payment.
+- We attack the Reader with hostile messages on the real model (`python -m bench.injection`). The first run found a real
+  hole: a fake closing tag worked every time. That is why the tags are now escaped. See [LIMITS](LIMITS.md) for what is left.
 - No agent can write to the database, approve, pay, or set an amount.
 - Visitors can edit policies and bulletins only, up to 4,000 characters, and are limited per address and per day.
 - The model key is in AWS Secrets Manager. A commit hook refuses files that contain it.

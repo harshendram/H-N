@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from amends import config
-from amends.world import Agent, Slots, Source, World, choice, schema
+from amends.world import Agent, Slots, Source, World, choice, quoted, schema
 
 URGENCY = {"emergency": 3, "this_week": 2, "next_cycle": 1, "accept": 0}
 _WORDS = {
@@ -67,7 +67,7 @@ TRIAGE_SCHEMA = schema(reason={"type": "string"}, action=choice(*URGENCY))
 
 
 def _analyst(slots: Slots) -> tuple[str, str]:
-    return slots["prompt"][0].body, f"<advisory>\n{slots['advisory'][0].body}\n</advisory>"
+    return slots["prompt"][0].body, quoted("advisory", slots["advisory"][0].body)
 
 
 def _facts(o: dict[str, Any], slots: Slots) -> Any:

@@ -4,11 +4,17 @@ A step is a pure function of what it read: `render` turns the reads into one exa
 Because agents get data only through these reads, the recorded graph is complete.
 """
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
 from amends.canonical import digest, stable
+
+
+def quoted(tag: str, text: str) -> str:
+    """Text from outside, between tags that it cannot close itself."""
+    return f"<{tag}>\n{re.sub(rf'<(\s*/?\s*{tag}\b[^>]*)>?', r'[\1]', text, flags=re.IGNORECASE)}\n</{tag}>"
 
 
 @dataclass(frozen=True)

@@ -8,7 +8,7 @@ next adjudicator will read.
 from typing import Any
 
 from amends import config
-from amends.world import Agent, Slots, World, choice, schema
+from amends.world import Agent, Slots, World, choice, quoted, schema
 
 KINDS = ("meals", "hotel", "transport")
 HARDSHIP = ("none", "long_wait_without_help", "vulnerable_traveller", "missed_event", "other")
@@ -38,7 +38,7 @@ READER_SCHEMA = schema(
 
 
 def _read_render(slots: Slots) -> tuple[str, str]:
-    return _prompt(slots), f"Passenger message:\n<message>\n{slots['message'][0].body}\n</message>"
+    return _prompt(slots), f"Passenger message:\n{quoted('message', slots['message'][0].body)}"
 
 
 def _read_pass(output: dict[str, Any], slots: Slots) -> Any:
