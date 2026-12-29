@@ -12,6 +12,7 @@ from typing import Annotated, Any
 import asyncpg
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -60,10 +61,17 @@ async def headers(request: Request, call_next: Any) -> Any:
     return reply
 
 
+@app.exception_handler(asyncpg.DataError)
+@app.exception_handler(UnicodeEncodeError)
+async def unreadable(request: Request, error: Exception) -> JSONResponse:
+    """Text or numbers that no database can store, such as a zero byte."""
+    return JSONResponse({"detail": "This contains characters or numbers that cannot be used here."}, 422)
+
+
 _seen: dict[tuple[str, str], deque[float]] = defaultdict(deque)
 
 
-def limit(name: str, times: int, seconds: int):
+def limit(name: str, times: int, seconds: int, *, what: str = "Please wait a few minutes."):
     """At most `times` calls per visitor. Enough to stop a loop; the daily budget is the real limit."""
 
     def check(request: Request) -> None:
@@ -73,12 +81,18 @@ def limit(name: str, times: int, seconds: int):
         while calls and calls[0] < now - seconds:
             calls.popleft()
         if len(calls) >= times:
-            raise HTTPException(429, "Too many requests from this address. Please wait a few minutes.")
+            raise HTTPException(429, f"Too many requests from this address. {what}")
         calls.append(now)
         if len(_seen) > 20_000:
             _seen.clear()
 
-    return Depends(check)
+    return check
+
+
+# One visitor must not use up the model budget that all visitors share for the day.
+own_edits = limit(
+    "own", 12, 86_400, what="Your own edits are used up for today. The ready-made corrections still work."
+)
 
 
 def pool_of(request: Request) -> asyncpg.Pool:
@@ -190,8 +204,8 @@ async def _own_edit(pool: asyncpg.Pool, ask: NewRecall) -> tuple[str, dict[str, 
     return f"Your edit: {row['title']}", correction, [p["subject_id"] for p in people]
 
 
-@app.post("/api/recalls", dependencies=[limit("recall", 12, 600)])
-async def start(ask: NewRecall, pool: Pool) -> dict[str, str]:
+@app.post("/api/recalls", dependencies=[Depends(limit("recall", 12, 600))])
+async def start(ask: NewRecall, request: Request, pool: Pool) -> dict[str, str]:
     world_of(ask.world)
     subjects = None
     if ask.preset:
@@ -201,6 +215,7 @@ async def start(ask: NewRecall, pool: Pool) -> dict[str, str]:
         title, correction = c["title"], await preset(pool, ask.world, c)
     else:
         title, correction, subjects = await _own_edit(pool, ask)
+        own_edits(request)
     if await pool.fetchval("select count(*) from recalls where status in ('queued', 'running')") >= 30:
         raise HTTPException(503, "Many recalls are waiting. Please try again in a minute.")
     recall_id = uuid.uuid4().hex[:12]
@@ -301,7 +316,7 @@ class Approval(BaseModel):
     crash: bool = False
 
 
-@app.post("/api/recalls/{recall_id}/approve", dependencies=[limit("approve", 40, 600)])
+@app.post("/api/recalls/{recall_id}/approve", dependencies=[Depends(limit("approve", 40, 600))])
 async def approve(recall_id: str, ask: Approval, pool: Pool) -> dict[str, int]:
     row = await recall_of(pool, recall_id)
     if row["status"] != "review" or row["purpose"] != "visitor":
@@ -312,7 +327,7 @@ async def approve(recall_id: str, ask: Approval, pool: Pool) -> dict[str, int]:
         raise HTTPException(409, "The list changed since you looked at it. Please check it again.") from None
 
 
-@app.post("/api/recalls/{recall_id}/kill", dependencies=[limit("kill", 10, 600)])
+@app.post("/api/recalls/{recall_id}/kill", dependencies=[Depends(limit("kill", 10, 600))])
 async def kill(recall_id: str, pool: Pool) -> dict[str, bool]:
     """Stop the worker that runs this recall, without letting it clean up."""
     done = await pool.execute(
@@ -421,7 +436,7 @@ class Report(BaseModel):
     text: str = Field(min_length=8, max_length=800)
 
 
-@app.post("/api/worlds/{name}/scope", dependencies=[limit("scope", 10, 600)])
+@app.post("/api/worlds/{name}/scope", dependencies=[Depends(limit("scope", 10, 600))])
 async def scope(name: str, report: Report, request: Request, pool: Pool) -> dict[str, Any]:
     """Scoper: from plain words to one exact edit. Nothing runs until the visitor confirms it."""
     found = await sources(name, pool)
@@ -434,7 +449,7 @@ async def scope(name: str, report: Report, request: Request, pool: Pool) -> dict
     return result or helpers.checked_scope(output, found)
 
 
-@app.get("/api/recalls/{recall_id}/letters/{group}", dependencies=[limit("letter", 40, 600)])
+@app.get("/api/recalls/{recall_id}/letters/{group}", dependencies=[Depends(limit("letter", 40, 600))])
 async def letter(recall_id: str, group: str, request: Request, pool: Pool) -> dict[str, Any]:
     """Correspondent: one letter for the group, filled in by code for its first person."""
     row = await recall_of(pool, recall_id)
@@ -457,7 +472,7 @@ async def letter(recall_id: str, group: str, request: Request, pool: Pool) -> di
     }
 
 
-@app.get("/api/recalls/{recall_id}/examine/{step_id:path}", dependencies=[limit("examine", 40, 600)])
+@app.get("/api/recalls/{recall_id}/examine/{step_id:path}", dependencies=[Depends(limit("examine", 40, 600))])
 async def examine(recall_id: str, step_id: str, request: Request, pool: Pool) -> dict[str, Any]:
     """Examiner: why could this decision not be settled?"""
     await recall_of(pool, recall_id)

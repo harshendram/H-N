@@ -46,6 +46,16 @@ def totals(recall: dict[str, Any], decisions: set[str]) -> dict[str, Any]:
     }  # fmt: skip
 
 
+def everything(http: httpx.Client, recall_id: str) -> dict[str, Any]:
+    """A recall with all of its events. The API gives at most 500 at a time."""
+    events: list[dict[str, Any]] = []
+    while True:
+        page = http.get(f"/api/recalls/{recall_id}", params={"after": events[-1]["seq"] if events else 0}).json()
+        if not page["events"]:
+            return page | {"events": events}
+        events += page["events"]
+
+
 def main(url: str) -> None:
     out: dict[str, Any] = {}
     with httpx.Client(base_url=url, timeout=30) as http:
@@ -54,7 +64,7 @@ def main(url: str) -> None:
             world = name.split("-")[0]
             if world not in known:
                 known[world] = {d[0] for d in http.get(f"/api/worlds/{world}/decisions").raise_for_status().json()}
-            out[name] = totals(http.get(f"/api/recalls/{recall_id}").raise_for_status().json(), known[world])
+            out[name] = totals(everything(http, recall_id), known[world])
             print(name, out[name])
     OUT.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8", newline="\n")
 

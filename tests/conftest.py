@@ -14,7 +14,7 @@ from amends import db, ledger
 from amends.runtime.model import Answer
 from amends.world import Agent, Read, Request, Source, World, choice, schema
 
-SERVER = os.environ.get("TEST_DATABASE_SERVER", "postgresql://amends:amends@localhost:15432")
+SERVER = os.environ.get("TEST_DATABASE_SERVER", "postgresql://amends:amends@127.0.0.1:15432")
 TEMPLATE = f"amends_test_{hashlib.sha256(db.SCHEMA.read_bytes()).hexdigest()[:10]}"  # a new schema, a new template
 
 

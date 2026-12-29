@@ -132,3 +132,25 @@ async def test_shared_recalls_cannot_be_approved_or_killed(site, pool):
 async def test_answers_carry_safe_headers(site):
     headers = (await site.get("/api/health")).headers
     assert "default-src 'self'" in headers["content-security-policy"] and headers["x-content-type-options"] == "nosniff"
+
+
+async def test_text_that_cannot_be_stored_gets_a_clear_answer(site):
+    ask = {"world": "shop", "source_id": "rule", "body": FIXED + "\x00"}
+    replies = [
+        await site.post("/api/recalls", json=ask),
+        await site.post("/api/recalls", json=ask | {"body": FIXED, "version": 10**12}),
+        await site.post("/api/recalls", content=b'{"world":"shop","source_id":"rule","body":"\\ud800"}'),
+        await site.get("/api/recalls/a%00b"),
+    ]
+    assert [r.status_code for r in replies] == [422] * 4
+
+
+async def test_one_visitor_cannot_use_up_the_day(site):
+    for i in range(12):
+        made = await site.post("/api/recalls", json={"world": "shop", "source_id": "rule", "body": f"{FIXED} {i}"})
+        assert made.status_code == 200, made.text
+        api._seen.pop(("recall", "127.0.0.1"), None)  # only the daily limit is tested here
+        await finish(site, made.json()["id"])
+    last = await site.post("/api/recalls", json={"world": "shop", "source_id": "rule", "body": f"{FIXED} last"})
+    assert last.status_code == 429 and "ready-made" in last.json()["detail"]
+    assert (await site.post("/api/recalls", json={"world": "shop", "preset": "blue"})).status_code == 200

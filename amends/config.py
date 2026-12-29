@@ -21,7 +21,7 @@ if "DB_HOST" in os.environ:  # on AWS the password comes from Secrets Manager
         f"postgresql://amends:{os.environ['DB_PASSWORD']}@{os.environ['DB_HOST']}:5432/amends?sslmode=require"
     )
 else:
-    DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://amends:amends@localhost:15432/amends")
+    DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://amends:amends@127.0.0.1:15432/amends")
 AZURE_BASE_URL = os.environ.get("AZURE_OPENAI_BASE_URL", "").rstrip("/")
 AZURE_API_KEY = os.environ.get("AZURE_OPENAI_API_KEY", "")
 BUDGET_TOTAL_USD = float(os.environ.get("BUDGET_TOTAL_USD", "60"))
