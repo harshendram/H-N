@@ -1,7 +1,8 @@
 import asyncio
 import contextlib
 
-from amends import worker
+from amends import config, worker
+from amends.runtime.model import ModelDown
 from tests.conftest import FIXED, SHOP, ShopModel, fill_shop
 
 
@@ -93,3 +94,27 @@ async def test_finished_results_are_shown_while_others_still_wait(pool, monkeypa
         slot.cancel()
         with contextlib.suppress(asyncio.CancelledError):
             await slot
+
+
+async def test_a_failed_audit_does_not_undo_a_finished_recall(pool, monkeypatch):
+    monkeypatch.setitem(worker.WORLDS, "shop", SHOP)
+    monkeypatch.setattr(worker, "AUDIT_PAUSES", (0, 0))
+    await fill_shop(pool, ShopModel())
+    await pool.execute(
+        "insert into recalls(id, world, purpose, title, correction) values ('r', 'shop', 'showcase', 't', $1)",
+        {"edits": [{"source_id": "rule", "version": 1, "body": FIXED, "params": {}}]},
+    )
+    tries = []
+
+    class NoOpponent(ShopModel):
+        async def answer(self, request, *, purpose):
+            if request.model == config.LARGE:
+                tries.append(1)
+                raise ModelDown("503")
+            return await super().answer(request, purpose=purpose)
+
+    row = await worker.claim(pool, "w")
+    await worker.handle(pool, NoOpponent(), row, "w")
+    after = await pool.fetchrow("select status, error, stats from recalls")
+    assert (after["status"], after["error"], len(tries)) == ("review", None, 2)
+    assert after["stats"]["knock_on"] == 10 and "audit" not in after["stats"]

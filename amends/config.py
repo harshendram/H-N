@@ -31,4 +31,6 @@ MEDIUM = "gpt-5.4-mini"
 LARGE = "gpt-5.4"
 
 # US dollars per million tokens (input, output). Source: OpenAI model page, December 2026.
+# Room for one answer, in tokens. Reasoning counts too, and the large model reads up to 120 decisions at once.
+ROOM = {MEDIUM: 3000, LARGE: 16_000}
 PRICES = {MEDIUM: (0.75, 4.50), LARGE: (2.50, 15.00)}

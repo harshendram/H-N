@@ -25,11 +25,12 @@ from amends.recall.payments import Bank, deliver
 from amends.recall.replay import Sampler
 from amends.recall.verdict import DEFAULT
 from amends.runtime.budget import BudgetSpent
-from amends.runtime.model import AzureModel, Model, ModelDown
+from amends.runtime.model import AzureModel, Model, ModelDown, ModelRefused, NoKey
 from worlds.registry import WORLDS
 
 LEASE = 12.0
 SLOTS = 4  # recalls at the same time
+AUDIT_PAUSES = (20, 60, 0)  # seconds to wait after each failed try
 
 
 class Killed(Exception):
@@ -159,7 +160,14 @@ async def run(pool: asyncpg.Pool, row: asyncpg.Record, worker: str, model: Model
         )
         await event(con, recall_id, "finished", stats)
     if row["purpose"] == "showcase":
-        await check_untouched(pool, model, sampler, row, recall)
+        for wait in AUDIT_PAUSES:
+            try:
+                return await check_untouched(pool, model, sampler, row, recall)
+            except (ModelDown, ModelRefused, BudgetSpent) as error:  # the recall itself is finished and stays so
+                print(
+                    stable({"recall": recall_id, "audit": type(error).__name__, "text": str(error)[:300]}), flush=True
+                )
+                await asyncio.sleep(wait)
 
 
 async def check_untouched(pool: asyncpg.Pool, model: Model, sampler: Sampler, row: Any, recall: Recall) -> None:
@@ -193,14 +201,14 @@ async def handle(pool: asyncpg.Pool, model: Model, row: asyncpg.Record, worker: 
     known = {"BudgetSpent": "budget", "ModelDown": "provider", "NoKey": "no_key"}.get(type(error).__name__)
     if known or row["attempts"] >= 3:
         await pool.execute(
-            "update recalls set status = 'failed', error = $2, lease_until = null where id = $1",
+            "update recalls set status = 'failed', error = $2, lease_until = null where id = $1 and status = 'running'",
             row["id"],
             known or "internal",
         )
         await event(pool, row["id"], "failed", {"why": known or "internal"})
     else:
         await pool.execute("update recalls set lease_until = now() where id = $1", row["id"])
-    if not isinstance(error, BudgetSpent | ModelDown):
+    if not isinstance(error, BudgetSpent | NoKey):
         print(stable({"recall": row["id"], "error": type(error).__name__, "text": str(error)[:300]}), flush=True)
 
 

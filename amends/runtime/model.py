@@ -62,7 +62,7 @@ class AzureModel:
     def __init__(self, pool: asyncpg.Pool, *, attempts: int = 7) -> None:
         self.pool, self.attempts, self.breaker = pool, attempts, Breaker()
         self.http = httpx.AsyncClient(
-            timeout=httpx.Timeout(75, connect=10),
+            timeout=httpx.Timeout(75, connect=10),  # the large model gets longer, see below
             limits=httpx.Limits(max_connections=80, max_keepalive_connections=40),
             headers={"api-key": config.AZURE_API_KEY},
         )
@@ -80,20 +80,25 @@ class AzureModel:
                 {"role": "user", "content": request.user},
             ],
             "reasoning_effort": request.effort,
-            "max_completion_tokens": 3000,
+            "max_completion_tokens": config.ROOM[request.model],
             "response_format": {
                 "type": "json_schema",
                 "json_schema": {"name": "answer", "strict": True, "schema": request.schema},
             },
         }
-        last = "no attempt"
+        patience = 300 if request.model == config.LARGE else 75
+        last, cut_off = "no attempt", 0
         for attempt in range(self.attempts):
             self.breaker.guard()
             await budget.check(self.pool, purpose)
             await limiter.take(self.pool, request.model)
             began = time.monotonic()
             try:
-                reply = await self.http.post(f"{config.AZURE_BASE_URL}/chat/completions", json=body)
+                reply = await self.http.post(
+                    f"{config.AZURE_BASE_URL}/chat/completions",
+                    json=body,
+                    timeout=httpx.Timeout(patience, connect=10),
+                )
             except httpx.HTTPError as error:
                 last = type(error).__name__
                 self.breaker.fail()
@@ -110,6 +115,10 @@ class AzureModel:
                 choice = data["choices"][0]
                 if choice["finish_reason"] == "content_filter" or choice["message"].get("refusal"):
                     raise ModelRefused("the provider's content filter stopped the answer")
+                if choice["finish_reason"] == "length":
+                    cut_off += 1
+                    if cut_off == 2:  # every try is paid for, and a third would hardly be shorter
+                        raise ModelRefused("the answer did not fit into its limit twice")
                 try:
                     output = json.loads(choice["message"]["content"])
                 except (TypeError, ValueError):
