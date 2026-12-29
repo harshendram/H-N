@@ -7,7 +7,7 @@ been different, and makes it right.
 [Results](docs/RESULTS.md) · [For judges](JUDGES.md) · [Architecture](docs/ARCHITECTURE.md) ·
 [What already exists](docs/PRIOR_ART.md) · [Limits](docs/LIMITS.md)
 
-![A finished recall: 315 decisions checked, 116 people owed $12,556.58](docs/recall.png)
+![A finished recall in the baggage hall: 315 decisions checked, 116 people owed $12,556.58](docs/hall.jpg)
 
 ## The problem
 
@@ -35,10 +35,16 @@ Three things make this hard:
 
 ## Try it in two minutes
 
-1. Open the site and choose **The outage bulletin was wrong**. Each dot is one decision.
-2. Click a dot to see the person, both sets of answers, and why the decision counts as changed or not.
-3. Approve a group. Choose the button that also kills the worker, and watch that nobody is paid twice.
+The site is a baggage hall. Each suitcase is one real decision, standing in the lane of the day on which it was made.
+
+1. Choose **The outage bulletin was wrong**. Suitcases that relied on the bulletin roll through two scanners, one for each
+   version of the text, and are sorted: recalled, a person decides, or back to their lane.
+2. Click a suitcase to see the person, both sets of answers, and why the decision counts as changed or not.
+3. Approve a group. Choose the button that also kills the worker, and watch that nobody is paid twice. Paid suitcases leave
+   through the gate.
 4. Choose **Change a rule yourself**, edit a sentence, and see who would have been affected.
+
+**Plain view** shows the same data as flat dots. The site chooses it by itself in browsers without 3D graphics.
 
 The second desk, **Patch desk**, uses the same engine on real corrections of severity scores from the US National Vulnerability
 Database.
@@ -99,7 +105,8 @@ For development: `docker compose up -d db`, `uv sync`, `uv run pytest -n 4`. To 
 | `worlds/` | The two demo desks. The engine does not know about either |
 | `examples/` | A new desk in one file |
 | `bench/` | The benchmark, and the answers of every method |
-| `web/`, `infra/` | Interface (React) and AWS setup (CDK) |
+| `web/`, `infra/` | Interface (React, three.js) and AWS setup (CDK) |
+| `art/` | The baggage hall: every model and its light, made by Python scripts for Blender |
 
 ## What is real and what is not
 
@@ -113,6 +120,6 @@ For development: `docker compose up -d db`, `uv sync`, `uv run pytest -n 4`. To 
 Data: [US Bureau of Transportation Statistics](https://www.transtats.bts.gov/) and the
 [National Vulnerability Database](https://nvd.nist.gov/). This product uses the NVD API but is not endorsed or certified by
 the NVD. Models: `gpt-5.4-mini` and `gpt-5.4` on Azure AI Foundry. Libraries: FastAPI, asyncpg, httpx, Pydantic, Uvicorn,
-React, Vite and AWS CDK. Font: Archivo (SIL Open Font License). Built with the help of AI coding tools.
+React, Vite, three.js and AWS CDK. All 3D models are our own, made with Blender. Font: Archivo (SIL Open Font License). Built with the help of AI coding tools.
 
 MIT License.

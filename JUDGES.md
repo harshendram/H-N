@@ -8,11 +8,12 @@ Site: https://tj9tcc0043.execute-api.us-east-1.amazonaws.com
 
 | Claim | How to check |
 |---|---|
-| A change that spreads to a later decision is followed | Recall **The outage bulletin was wrong** and click the orange dot. This is rare: 1 of 105 later claims changed |
+| A change that spreads to a later decision is followed | Recall **The outage bulletin was wrong** and open the person under **Two decisions changed**. This is rare: 1 of 105 later claims changed |
 | It works on your correction, not only on ours | **Change a rule yourself**. The answers are new, so this takes one or two minutes |
 | A crash changes nothing | Tick **Kill the worker halfway** before you start |
 | Every checked decision can be filed with its evidence | **Download every checked decision** under a finished recall |
 | Nobody is paid twice | Approve with the button that kills the worker. The page then shows orders sent, people paid, and payments made twice |
+| The hall shows real data, not an animation | Its counts are those of `/api/recalls/airline-outage-a320`: 141 suitcases recalled, 11 for a person, 163 back in their lanes |
 | A correction that changes nothing flags almost nobody | Recall **A rewording that changes nothing** |
 
 ## On your machine

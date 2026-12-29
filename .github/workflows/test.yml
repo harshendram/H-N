@@ -22,5 +22,5 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 24 }
-      - run: corepack enable && pnpm install --frozen-lockfile && pnpm build
+      - run: corepack enable && pnpm install --frozen-lockfile && pnpm build && pnpm test
         working-directory: web

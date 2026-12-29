@@ -172,3 +172,67 @@ th, td { text-align: left; padding: 0.5rem 0.8rem 0.5rem 0; border-bottom: 1px s
 @media (max-width: 640px) { .wide { display: none; } th, td { min-width: 5.2rem; } td:first-child, th:first-child { min-width: 9rem; } }
 .results h2:not(:first-child) { margin-top: 1.4rem; }
 .loading { min-height: 14rem; }
+
+/* The hall: the scene fills the window, and one panel holds all text. Its ground has the colour of the page. */
+:root { --ground: light-dark(#dfe4e3, #12181b); }
+.plainly { padding: 0.1rem 0.7rem; }
+.hall { position: fixed; inset: 0; background: var(--ground); }
+.hall canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.9s; touch-action: pan-y; }
+.hall.ready canvas { opacity: 1; }
+.opening { position: absolute; inset: 0; display: grid; place-content: center; gap: 0.7rem; justify-items: center; color: var(--soft); }
+.opening i { width: 12rem; height: 3px; background: linear-gradient(90deg, #2f6b64 calc(var(--done, 0) * 100%), var(--line) 0); }
+.tools { position: fixed; top: 16px; right: 16px; display: flex; gap: 0.5rem; z-index: 2; }
+.tools button { font-size: 0.88rem; padding: 0.35rem 0.8rem; }
+.sheet { position: fixed; z-index: 1; left: 16px; top: 16px; max-height: calc(100dvh - 32px); width: min(416px, calc(36vw - 32px)); min-width: 300px; margin: 0; padding: 1.1rem 1.3rem 1.2rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; background: var(--card); border-radius: 14px; box-shadow: 0 1px 2px rgb(20 40 38 / 0.12), 0 12px 40px rgb(20 40 38 / 0.16); display: grid; gap: 1.1rem; align-content: start; }
+.sheet > * { min-width: 0; }
+.sheet .top, .sheet .foot { margin: 0; max-width: none; }
+.sheet .top { padding: 0; align-items: center; }
+.sheet .top { flex-wrap: nowrap; gap: 0.6rem; }
+.sheet nav { gap: 0.9rem; font-size: 0.9rem; white-space: nowrap; }
+.sheet .lead { padding: 0; gap: 0.6rem; }
+.sheet h1 { font-size: 1.62rem; }
+.sheet h2 { font-size: 1.25rem; }
+.sheet .lead p { font-size: 1rem; }
+.sheet .start, .sheet .results { padding-top: 0; }
+.sheet .foot { padding: 0.9rem 0 0; font-size: 0.78rem; border-top: 1px solid var(--line); }
+.sheet .switch { font-size: 0.95rem; }
+.sheet .run { display: grid; gap: 0.9rem; }
+.sheet .run > .results { border-top: 1px solid var(--line); padding-top: 1.1rem; }
+.sheet .boardhead { align-items: start; }
+.sheet .again { font-size: 0.88rem; padding: 0.3rem 0.7rem; }
+.choices { display: grid; }
+.choices li { border-top: 1px solid var(--line); }
+.choices .open { display: grid; gap: 0.6rem; padding: 0.8rem 0 1rem; justify-items: start; }
+.choice { width: 100%; text-align: left; background: none; border: 0; border-radius: 0; padding: 0.7rem 0; font-weight: 640; display: flex; justify-content: space-between; }
+.choice::after { content: "+"; color: var(--soft); font-weight: 400; }
+.choice:hover { color: var(--direct); }
+.sheet .own, .sheet .group { border: 0; border-radius: 0; padding: 0; background: none; }
+.sheet .group { border-top: 1px solid var(--line); padding-top: 1rem; }
+.sheet .pair { grid-template-columns: 1fr; }
+.sheet .legend.straps { display: grid; grid-template-columns: 1fr; gap: 0.35rem; font-variant-numeric: tabular-nums; }
+.legend.straps li { display: grid; grid-template-columns: 1.4rem 2.6rem 1fr; align-items: baseline; gap: 0.5rem; }
+.legend.straps b { text-align: right; font-size: 1.15rem; line-height: 1.2; }
+.strap { align-self: center; width: 1.4rem; height: 0.5rem; border-radius: 2px; background: #1c78ea; }
+.strap.knock_on { background: #f2641c; }
+.strap.person { background: #fff; box-shadow: 0 0 0 1px var(--soft); }
+.strap.same { background: #51625f; }
+.luggage { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.luggage > div { position: absolute; bottom: 14px; left: 0; translate: -50% 0; width: max-content; max-width: 16rem; background: #fbf7ea; color: #1b2422; border-radius: 6px 6px 10px 10px; padding: 0.55rem 0.8rem 0.6rem; font-size: 0.88rem; line-height: 1.35; border-top: 6px solid #9aa5a2; box-shadow: 0 6px 22px rgb(10 30 28 / 0.28); }
+.luggage > div::after { content: ""; position: absolute; left: 50%; bottom: -14px; width: 1.5px; height: 14px; background: #fbf7ea; }
+.luggage.direct > div { border-color: #1c78ea; }
+.luggage.knock_on > div { border-color: #f2641c; }
+.luggage.person > div { border-color: #1b2422; }
+.luggage.same > div { border-color: #51625f; }
+.luggage time { color: #5c6764; margin-left: 0.4rem; }
+.luggage .mark { font-weight: 640; }
+.luggage .quiet { color: #5c6764; font-size: 0.82rem; }
+.desk .panel { width: min(37.5rem, 36vw); min-width: 340px; box-shadow: 0 0 40px rgb(20 40 38 / 0.25); }
+.desk .panel::backdrop { background: none; }
+@media (max-width: 860px) {
+  .hall { height: 46dvh; bottom: auto; }
+  .tools { position: absolute; top: calc(46dvh - 66px); right: auto; left: 12px; z-index: 0; }
+  .sheet { position: relative; left: 0; top: 0; width: 100%; max-height: none; min-height: 60dvh; margin-top: calc(46dvh - 20px); border-radius: 18px 18px 0 0; box-shadow: 0 -4px 24px rgb(20 40 38 / 0.18); }
+  .desk .panel { width: 100vw; margin: auto 0 0; height: calc(54dvh + 20px); border-radius: 18px 18px 0 0; box-shadow: 0 -4px 24px rgb(20 40 38 / 0.18); }
+  .desk:has(.panel[open]) .hall { z-index: 2; } /* the chosen suitcase stays in view above its evidence */
+  .luggage > div { max-width: 13rem; }
+}

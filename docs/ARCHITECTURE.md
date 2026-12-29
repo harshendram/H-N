@@ -89,6 +89,21 @@ The orchestrator is not an agent. It is plain code, and only it writes state.
 - Visitors can edit policies and bulletins only, up to 4,000 characters, and are limited per address and per day.
 - The model key is in AWS Secrets Manager. A commit hook refuses files that contain it.
 
+## The baggage hall
+
+The interface shows a recall as what it is, a product recall. It draws only what the API reports: a suitcase starts to move
+when its decision is being replayed, and its place at the end is its verdict.
+
+- **Models and light are computed once** (`art/`). Python scripts build every object in Blender, then compute the light from
+  the sky, from lamps, and from floor and walls. The browser adds only the sun and its shadows, because suitcases move.
+- **Small and quick.** The hall adds about 1.3 MB to a visit, code included. Whatever does not move is drawn as one
+  object, and panels hide what lies behind them from the graphics card. When nothing moves, nothing is drawn. On a laptop
+  with integrated graphics (Intel Iris Xe, 1080p), 99% of frames took at most 17 ms during a whole recall.
+- **It adapts.** Slow devices get fewer pixels if that helps, and phones simpler suitcases. Browsers without 3D graphics get
+  the plain view, as does any device below about 18 frames a second. With reduced motion, results appear at once. The panel
+  says everything that the hall shows, as text.
+- **It is tested** (`web/test/`): no two suitcases share a place, each ends where its verdict says, and only approved ones leave.
+
 ## Adding another team of agents
 
 A world is one `World` object: its agents, how each builds a request from what it read, and what an outcome is worth. The

@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { api, ApiError, count, type Source, type World } from "./api";
+import { api, ApiError, count, type Correction, type Source, type World } from "./api";
 import { Diff } from "./Diff";
 
-type Props = { world: World; onStart: (id: string) => void };
+type Props = { world: World; onStart: (id: string) => void; choice?: string; onChoose?: (c: Correction) => void }; // with `onChoose`, only the chosen card is open
 
 /** Choose a ready-made correction, or change a sentence of the rules yourself. */
-export function Start({ world, onStart }: Props) {
+export function Start({ world, onStart, choice, onChoose }: Props) {
   const [mode, setMode] = useState<"ready" | "own">("ready");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -35,9 +35,9 @@ export function Start({ world, onStart }: Props) {
       </label>
       {error && <p className="error" role="alert">{error}</p>}
       {mode === "ready" ? (
-        <ol className="cards">
-          {world.corrections.map((c) => (
-            <li key={c.key}>
+        <ol className={onChoose ? "choices" : "cards"}>
+          {world.corrections.map((c) => onChoose && c.key !== choice ? <li key={c.key}><button className="choice" onClick={() => onChoose(c)}>{c.title}</button></li> : (
+            <li key={c.key} className="open">
               <h3>{c.title}</h3>
               <p>{c.story}</p>
               <Diff before={c.find} after={c.replace} near={60} />

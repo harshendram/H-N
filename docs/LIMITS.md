@@ -29,3 +29,5 @@
 - **Visitors are not signed in.** Everyone can approve payments in their own copy of a recall. A real product needs roles
   and two-person approval.
 - **Amends does not decide who is right.** It applies the corrected document. Whether the correction is right is for people.
+- **The hall is measured on one laptop.** We checked it in Chromium, Firefox and WebKit on Windows. Phone screens were only
+  simulated. A device that cannot draw it gets the plain view with the same data.

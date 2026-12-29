@@ -93,12 +93,12 @@ export const Field = memo(function Field({ decisions, settled, inScope, chosen, 
   );
 });
 
-export function Legend({ counts }: { counts: Record<Mark, number> }) {
+export function Legend({ counts, straps = false }: { counts: Record<Mark, number>; straps?: boolean }) {
   return (
-    <ul className="legend">
+    <ul className={`legend ${straps ? "straps" : ""}`}>
       {(["direct", "knock_on", "person", "same"] as Mark[]).map((m) => (
         <li key={m}>
-          <svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r={m === "person" ? 4 : 5} className={`dot ${m}`} /></svg>
+          {straps ? <i className={`strap ${m}`} aria-hidden="true" /> : <svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r={m === "person" ? 4 : 5} className={`dot ${m}`} /></svg>}
           <b>{counts[m]}</b> {MARK_TEXT[m].toLowerCase()}
         </li>
       ))}
