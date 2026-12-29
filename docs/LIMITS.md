@@ -16,6 +16,10 @@
   people. In the outage recall, 1 of 105 later claims changed, 8 were unclear, and nobody was confirmed worse off. The
   reason is the airline's own policy: the goodwill credit, the only link between claims, does not depend on the cause of a
   delay. We did not change the policy to get a better number. Companies whose decisions depend more on each other may differ.
+  Even the one changed claim is weak evidence: replays of the *original* text also gave the first claim a credit in 4 of 5
+  answers, so the credit that was not given at the time looks like chance and not like an effect of the bulletin.
+- **People still get work.** Amends does not guess when the answers do not settle. After a rewording that changed nothing, it
+  called none of 600 decisions changed, but it still sent 84 of them to a person as unclear.
 - **The claims are invented, and repeat passengers are over-represented.** We did this so that effects on later claims can be studied. Real
   shares will differ. Flights, delays and causes are real; remarks and flight numbers are invented.
 - **The demo airline believes what a passenger writes.** Someone who invents a receipt gets it recorded as a claim. In our

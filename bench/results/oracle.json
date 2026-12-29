@@ -1,0 +1,24 @@
+{
+ "outage": {
+  "recall": "airline-outage-a320",
+  "reached": 315,
+  "agent_broke_policy": 14,
+  "should_change": 138,
+  "found": 136,
+  "to_person": 2,
+  "missed": 0,
+  "wrongly_changed": 4,
+  "amount_right": 133
+ },
+ "meals": {
+  "recall": "airline-meals-9798",
+  "reached": 600,
+  "agent_broke_policy": 27,
+  "should_change": 103,
+  "found": 103,
+  "to_person": 0,
+  "missed": 0,
+  "wrongly_changed": 6,
+  "amount_right": 101
+ }
+}

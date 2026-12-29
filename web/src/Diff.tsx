@@ -18,13 +18,17 @@ export function Diff({ before, after, near = 140 }: Props) {
   return <>{changed.map(([x, y], i) => <Line key={i} before={x} after={y} near={near} />)}</>;
 }
 
+// Cut long text between two words, never inside one.
+const lastPart = (t: string, near: number) => (t.length > near ? `…${t.slice(-near).replace(/^\S*\s+/, "")}` : t);
+const firstPart = (t: string, near: number) => (t.length > near ? `${t.slice(0, near).replace(/\s+\S*$/, "")}…` : t);
+
 function Line({ before, after, near }: Required<Props>) {
   const [head, gone, added, tail] = split(before, after);
   return (
     <p className="diff">
-      {head.length > near ? `…${head.slice(-near)}` : head}
+      {lastPart(head, near)}
       {gone && <del>{gone}</del>}{gone && added && " "}{added && <ins>{added}</ins>}
-      {tail.length > near ? `${tail.slice(0, near)}…` : tail}
+      {firstPart(tail, near)}
     </p>
   );
 }

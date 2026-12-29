@@ -3,5 +3,5 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [react()],
-  server: { port: 5199, proxy: { "/api": "http://127.0.0.1:8199" } },
+  server: { port: 5199, proxy: { "/api": { target: process.env.API ?? "http://127.0.0.1:8199", changeOrigin: true } } },
 });

@@ -4,7 +4,7 @@ import { api, ApiError, count, money, type Group, type GroupName, type Letter, t
 const NAMES: Record<GroupName, [string, string]> = {
   direct: ["Judged on the wrong document", "Pay the difference."],
   knock_on: ["Owed only because of an earlier decision", "Their own claim never touched the wrong document. A search for it would miss them."],
-  both: ["Two decisions changed", "The wrong document changed one decision, and that decision changed the next. The amount is the sum of both."],
+  both: ["Two decisions changed", "The wrong document changed one decision, and that decision changed the next. The amount is the balance of both."],
   needs_person: ["Unclear", "The answers did not settle, so nobody is paid or told anything until a person decides."],
   no_payment: ["Received too much", "They keep it. Amends never takes money back by itself."],
 };
@@ -48,6 +48,7 @@ export function RemedyList({ recall, world, open, onPick }: Props) {
   return (
     <div className="remedies">
       {error && <p className="error" role="alert">{error}</p>}
+      {!open && <p className="quiet">This result is shared by all visitors, so nothing can be approved here. Start over and run your own recall to approve payments.</p>}
       {ORDER.flatMap((name) => data.groups.filter((g) => g.group === name)).map((g) => (
         <GroupCard key={g.group} recall={recall} world={world} group={g} open={open} onApprove={(crash) => approve(g, crash)} onPick={onPick} />
       ))}

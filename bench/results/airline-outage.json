@@ -1,0 +1,3355 @@
+{
+ "world": "airline",
+ "correction": "outage",
+ "recall": "airline-outage-a320",
+ "stats": {
+  "fdr": 0.05,
+  "owed": 1255658,
+  "asked": 160,
+  "waves": 5,
+  "reused": 2575,
+  "seconds": 935.1,
+  "knock_on": 1,
+  "verdicts": {
+   "changed": 141,
+   "unstable": 11,
+   "same_input": 45,
+   "unaffected": 118
+  },
+  "people_owed": 116,
+  "needs_person": 26,
+  "reached_steps": 840,
+  "reached_people": 210,
+  "reached_decisions": 315
+ },
+ "people_reached": 210,
+ "people_checked": 60,
+ "truth_answers_per_world": 10,
+ "rows": [
+  {
+   "step": "c117/adjudicator",
+   "person": "p133",
+   "received": 5000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 20690,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 20690,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 20690
+   },
+   "no_control": {
+    "changed": true,
+    "due": 20690
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c118/adjudicator",
+   "person": "p135",
+   "received": 5000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 6700,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 6700,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 6700
+   },
+   "no_control": {
+    "changed": true,
+    "due": 6700
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c119/adjudicator",
+   "person": "p140",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 29173,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 29173,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 29173
+   },
+   "no_control": {
+    "changed": true,
+    "due": 29173
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c126/adjudicator",
+   "person": "p183",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 36666,
+    "ambiguous": false,
+    "corrected": 0.9,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 36666,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 36666
+   },
+   "no_control": {
+    "changed": true,
+    "due": 36666
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c129/adjudicator",
+   "person": "p191",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 12102,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 12102,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 12102
+   },
+   "no_control": {
+    "changed": true,
+    "due": 12102
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c131/adjudicator",
+   "person": "p196",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 27010,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 27010,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 27010
+   },
+   "no_control": {
+    "changed": true,
+    "due": 27010
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c132/adjudicator",
+   "person": "p198",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 30000,
+    "ambiguous": false,
+    "corrected": 0.9,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 30000,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 30000
+   },
+   "no_control": {
+    "changed": true,
+    "due": 30000
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c135/adjudicator",
+   "person": "p211",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 13000,
+    "ambiguous": false,
+    "corrected": 0.9,
+    "original": 0.9
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 13000,
+    "clear": false
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 8000
+   },
+   "no_control": {
+    "changed": true,
+    "due": 13000
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c138/adjudicator",
+   "person": "p222",
+   "received": 0,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": 0.8,
+    "original": 0.8
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 0
+   },
+   "no_control": {
+    "changed": false,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c139/adjudicator",
+   "person": "p224",
+   "received": 5000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 18162,
+    "ambiguous": false,
+    "corrected": 0.7,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 18162,
+    "clear": false
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 18162
+   },
+   "no_control": {
+    "changed": true,
+    "due": 18162
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c146/adjudicator",
+   "person": "p254",
+   "received": 5000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 6500,
+    "ambiguous": false,
+    "corrected": 0.6,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 26500,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 26500
+   },
+   "no_control": {
+    "changed": true,
+    "due": 26500
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c151/adjudicator",
+   "person": "p269",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 12634,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 12634,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 12634
+   },
+   "no_control": {
+    "changed": true,
+    "due": 12634
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c153/adjudicator",
+   "person": "p273",
+   "received": 0,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 0
+   },
+   "no_control": {
+    "changed": false,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c164/adjudicator",
+   "person": "p136",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 29888,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 29888,
+    "clear": false
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 29888
+   },
+   "no_control": {
+    "changed": true,
+    "due": 29888
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c169/adjudicator",
+   "person": "p166",
+   "received": 5000,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 5000,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 5000,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 5000
+   },
+   "no_control": {
+    "changed": false,
+    "due": 5000
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c175/adjudicator",
+   "person": "p213",
+   "received": 5000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 11546,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 11546,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 11546
+   },
+   "no_control": {
+    "changed": true,
+    "due": 11546
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c176/adjudicator",
+   "person": "p217",
+   "received": 0,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 11760
+   },
+   "no_control": {
+    "changed": false,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c181/adjudicator",
+   "person": "p266",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 12299,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 12299,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 12299
+   },
+   "no_control": {
+    "changed": true,
+    "due": 12299
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c182/adjudicator",
+   "person": "p293",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 10000,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 10000,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 10000
+   },
+   "no_control": {
+    "changed": false,
+    "due": 10000
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c185/adjudicator",
+   "person": "p314",
+   "received": 5000,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 5000,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 5000,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 5000
+   },
+   "no_control": {
+    "changed": false,
+    "due": 5000
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c186/adjudicator",
+   "person": "p114",
+   "received": 5000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 12883,
+    "ambiguous": true,
+    "corrected": 0.7,
+    "original": 0.5
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 12883,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 12883
+   },
+   "no_control": {
+    "changed": true,
+    "due": 12883
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c187/adjudicator",
+   "person": "p115",
+   "received": 0,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 2759,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 2759,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 2759
+   },
+   "no_control": {
+    "changed": true,
+    "due": 2759
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c188/adjudicator",
+   "person": "p119",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 35870,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 35870,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 35870
+   },
+   "no_control": {
+    "changed": true,
+    "due": 35870
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c191/adjudicator",
+   "person": "p129",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 32704,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 32704,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 32704
+   },
+   "no_control": {
+    "changed": true,
+    "due": 32704
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c194/adjudicator",
+   "person": "p147",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 10000,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 0.7
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 10000,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 10000
+   },
+   "no_control": {
+    "changed": false,
+    "due": 10000
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c196/adjudicator",
+   "person": "p151",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 10000,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 10000,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 10000
+   },
+   "no_control": {
+    "changed": false,
+    "due": 10000
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c200/adjudicator",
+   "person": "p182",
+   "received": 0,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 11450,
+    "ambiguous": false,
+    "corrected": 0.8,
+    "original": 0.8
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 11450,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 11450
+   },
+   "no_control": {
+    "changed": true,
+    "due": 11450
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c202/adjudicator",
+   "person": "p193",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 23397,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 0.9
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 23397,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 23397
+   },
+   "no_control": {
+    "changed": true,
+    "due": 23397
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c207/adjudicator",
+   "person": "p219",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 12785,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 12785,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 12785
+   },
+   "no_control": {
+    "changed": true,
+    "due": 12785
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c213/adjudicator",
+   "person": "p253",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 34454,
+    "ambiguous": false,
+    "corrected": 0.6,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 14454,
+    "clear": false
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 14454
+   },
+   "no_control": {
+    "changed": true,
+    "due": 14454
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c221/adjudicator",
+   "person": "p137",
+   "received": 5000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 3000,
+    "ambiguous": false,
+    "corrected": 0.8,
+    "original": 0.8
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 3000,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 3000
+   },
+   "no_control": {
+    "changed": true,
+    "due": 3000
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c234/adjudicator",
+   "person": "p246",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 13000,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 13000,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 13000
+   },
+   "no_control": {
+    "changed": true,
+    "due": 13000
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c235/adjudicator",
+   "person": "p249",
+   "received": 5000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 11339,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 11339,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 11339
+   },
+   "no_control": {
+    "changed": true,
+    "due": 11339
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c236/adjudicator",
+   "person": "p250",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 11284,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 11284,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 11284
+   },
+   "no_control": {
+    "changed": true,
+    "due": 11284
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c240/adjudicator",
+   "person": "p128",
+   "received": 0,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 2607,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 2607,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 2607
+   },
+   "no_control": {
+    "changed": true,
+    "due": 2607
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c241/adjudicator",
+   "person": "p179",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 16386,
+    "ambiguous": false,
+    "corrected": 0.9,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 16386,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 16386
+   },
+   "no_control": {
+    "changed": true,
+    "due": 16386
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c246/adjudicator",
+   "person": "p240",
+   "received": 5000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 14240,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 14240,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 14240
+   },
+   "no_control": {
+    "changed": true,
+    "due": 14240
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c247/adjudicator",
+   "person": "p242",
+   "received": 5000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 54000,
+    "ambiguous": false,
+    "corrected": 0.8,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 54000,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 54000
+   },
+   "no_control": {
+    "changed": true,
+    "due": 54000
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c248/adjudicator",
+   "person": "p276",
+   "received": 5000,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 5000,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 5000,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 5000
+   },
+   "no_control": {
+    "changed": false,
+    "due": 5000
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c250/adjudicator",
+   "person": "p306",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 10000,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 10000,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 10000
+   },
+   "no_control": {
+    "changed": false,
+    "due": 10000
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c254/adjudicator",
+   "person": "p172",
+   "received": 0,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": 0.9,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unstable",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 0
+   },
+   "no_control": {
+    "changed": true,
+    "due": 20000
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c256/adjudicator",
+   "person": "p145",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 13618,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 0.9
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 13618,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 13618
+   },
+   "no_control": {
+    "changed": true,
+    "due": 13618
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c257/adjudicator",
+   "person": "p146",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 11500,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 11500,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 11500
+   },
+   "no_control": {
+    "changed": true,
+    "due": 11500
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c265/adjudicator",
+   "person": "p208",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 13000,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 13000,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 13000
+   },
+   "no_control": {
+    "changed": true,
+    "due": 13000
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c266/adjudicator",
+   "person": "p221",
+   "received": 5000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 6330,
+    "ambiguous": false,
+    "corrected": 0.9,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 6330,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 6330
+   },
+   "no_control": {
+    "changed": true,
+    "due": 6330
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c269/adjudicator",
+   "person": "p264",
+   "received": 5000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 8000,
+    "ambiguous": true,
+    "corrected": 0.8,
+    "original": 0.5
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 8000,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 8000
+   },
+   "no_control": {
+    "changed": true,
+    "due": 8000
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c271/adjudicator",
+   "person": "p270",
+   "received": 5000,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 5000,
+    "ambiguous": false,
+    "corrected": 0.8,
+    "original": 0.7
+   },
+   "amends": {
+    "verdict": "unstable",
+    "due": 5000,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 10000
+   },
+   "no_control": {
+    "changed": true,
+    "due": 10000
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c275/adjudicator",
+   "person": "p288",
+   "received": 5000,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 5000,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 5000,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 5000
+   },
+   "no_control": {
+    "changed": false,
+    "due": 5000
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c277/adjudicator",
+   "person": "p294",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 10000,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 10000,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 10000
+   },
+   "no_control": {
+    "changed": false,
+    "due": 10000
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c282/adjudicator",
+   "person": "p148",
+   "received": 5000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 8776,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 8776,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 8776
+   },
+   "no_control": {
+    "changed": true,
+    "due": 8776
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c291/adjudicator",
+   "person": "p313",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 10000,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 10000,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 10000
+   },
+   "no_control": {
+    "changed": false,
+    "due": 10000
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c295/adjudicator",
+   "person": "p162",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 28157,
+    "ambiguous": false,
+    "corrected": 0.8,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 28157,
+    "clear": false
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 15174
+   },
+   "no_control": {
+    "changed": true,
+    "due": 28157
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c296/adjudicator",
+   "person": "p167",
+   "received": 0,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 1857,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 1857,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 1857
+   },
+   "no_control": {
+    "changed": true,
+    "due": 1857
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c301/adjudicator",
+   "person": "p218",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 11699,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 11699,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 11699
+   },
+   "no_control": {
+    "changed": true,
+    "due": 11699
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c311/adjudicator",
+   "person": "p311",
+   "received": 5000,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 5000,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 5000,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 5000
+   },
+   "no_control": {
+    "changed": false,
+    "due": 5000
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c312/adjudicator",
+   "person": "p113",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 29920,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 29920,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 29920
+   },
+   "no_control": {
+    "changed": true,
+    "due": 29920
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c313/adjudicator",
+   "person": "p150",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 12021,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 12021,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 12021
+   },
+   "no_control": {
+    "changed": true,
+    "due": 12021
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c314/adjudicator",
+   "person": "p262",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 29114,
+    "ambiguous": false,
+    "corrected": 0.8,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 29114,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 29114
+   },
+   "no_control": {
+    "changed": true,
+    "due": 29114
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c317/adjudicator",
+   "person": "p304",
+   "received": 10000,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 10000,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 10000,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 10000
+   },
+   "no_control": {
+    "changed": false,
+    "due": 10000
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c318/adjudicator",
+   "person": "p307",
+   "received": 5000,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 5000,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 5000,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 5000
+   },
+   "no_control": {
+    "changed": false,
+    "due": 5000
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "c327/adjudicator",
+   "person": "p162",
+   "received": 0,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 0
+   },
+   "no_control": {
+    "changed": false,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c349/adjudicator",
+   "person": "p150",
+   "received": 2604,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2604,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2604,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2604
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2604
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c367/adjudicator",
+   "person": "p119",
+   "received": 22885,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 22885,
+    "ambiguous": false,
+    "corrected": 0.9,
+    "original": 0.7
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 22885,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 22885
+   },
+   "no_control": {
+    "changed": false,
+    "due": 22885
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c368/adjudicator",
+   "person": "p133",
+   "received": 542,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 542,
+    "ambiguous": false,
+    "corrected": 0.8,
+    "original": 0.6
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 542,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 542
+   },
+   "no_control": {
+    "changed": false,
+    "due": 542
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c369/adjudicator",
+   "person": "p166",
+   "received": 3000,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 3000,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 3000,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 3000
+   },
+   "no_control": {
+    "changed": false,
+    "due": 3000
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c374/adjudicator",
+   "person": "p218",
+   "received": 1425,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 1425,
+    "ambiguous": false,
+    "corrected": 0.6,
+    "original": 0.8
+   },
+   "amends": {
+    "verdict": "unstable",
+    "due": 1425,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1425
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1425
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c377/adjudicator",
+   "person": "p250",
+   "received": 0,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 0
+   },
+   "no_control": {
+    "changed": false,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c378/adjudicator",
+   "person": "p266",
+   "received": 1483,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 1483,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 1483,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1483
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1483
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c416/adjudicator",
+   "person": "p128",
+   "received": 10000,
+   "via": "knock_on",
+   "truth": {
+    "changed": true,
+    "due": 5000,
+    "ambiguous": true,
+    "corrected": 0.5,
+    "original": 0.6
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 10000,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 5000
+   },
+   "no_control": {
+    "changed": false,
+    "due": 10000
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c418/adjudicator",
+   "person": "p135",
+   "received": 3000,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 3000,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 3000,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 3000
+   },
+   "no_control": {
+    "changed": false,
+    "due": 3000
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c419/adjudicator",
+   "person": "p136",
+   "received": 0,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 0
+   },
+   "no_control": {
+    "changed": false,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c420/adjudicator",
+   "person": "p140",
+   "received": 0,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 0
+   },
+   "no_control": {
+    "changed": false,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c421/adjudicator",
+   "person": "p146",
+   "received": 1065,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 1065,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 1065,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1065
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1065
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c426/adjudicator",
+   "person": "p172",
+   "received": 5000,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 5000,
+    "ambiguous": true,
+    "corrected": 0.4,
+    "original": 0.6
+   },
+   "amends": {
+    "verdict": "unstable",
+    "due": 5000,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 5000
+   },
+   "no_control": {
+    "changed": true,
+    "due": 10000
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c429/adjudicator",
+   "person": "p191",
+   "received": 9447,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 9447,
+    "ambiguous": false,
+    "corrected": 0.8,
+    "original": 0.8
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 9447,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 9447
+   },
+   "no_control": {
+    "changed": false,
+    "due": 9447
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c434/adjudicator",
+   "person": "p217",
+   "received": 14926,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 14926,
+    "ambiguous": false,
+    "corrected": 0.9,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 14926,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 14926
+   },
+   "no_control": {
+    "changed": false,
+    "due": 14926
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c436/adjudicator",
+   "person": "p242",
+   "received": 0,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 0
+   },
+   "no_control": {
+    "changed": false,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c440/adjudicator",
+   "person": "p269",
+   "received": 0,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 0
+   },
+   "no_control": {
+    "changed": false,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c441/adjudicator",
+   "person": "p273",
+   "received": 0,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 0
+   },
+   "no_control": {
+    "changed": false,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c474/adjudicator",
+   "person": "p240",
+   "received": 8624,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 8624,
+    "ambiguous": false,
+    "corrected": 0.7,
+    "original": 0.7
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 8624,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 8624
+   },
+   "no_control": {
+    "changed": false,
+    "due": 8624
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c476/adjudicator",
+   "person": "p264",
+   "received": 0,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 0
+   },
+   "no_control": {
+    "changed": false,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c500/adjudicator",
+   "person": "p145",
+   "received": 0,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 0
+   },
+   "no_control": {
+    "changed": false,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c506/adjudicator",
+   "person": "p208",
+   "received": 2556,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2556,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2556,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2556
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2556
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c508/adjudicator",
+   "person": "p254",
+   "received": 0,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 0
+   },
+   "no_control": {
+    "changed": false,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c530/adjudicator",
+   "person": "p253",
+   "received": 594,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 594,
+    "ambiguous": false,
+    "corrected": 0.9,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 594,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 594
+   },
+   "no_control": {
+    "changed": false,
+    "due": 594
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c531/adjudicator",
+   "person": "p262",
+   "received": 0,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 0
+   },
+   "no_control": {
+    "changed": false,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c546/adjudicator",
+   "person": "p113",
+   "received": 0,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 0
+   },
+   "no_control": {
+    "changed": false,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c548/adjudicator",
+   "person": "p151",
+   "received": 0,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 0
+   },
+   "no_control": {
+    "changed": false,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c549/adjudicator",
+   "person": "p167",
+   "received": 6688,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 6688,
+    "ambiguous": false,
+    "corrected": 0.7,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 6688,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 6688
+   },
+   "no_control": {
+    "changed": false,
+    "due": 6688
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c551/adjudicator",
+   "person": "p183",
+   "received": 1203,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 1203,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 1203,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1203
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1203
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c555/adjudicator",
+   "person": "p193",
+   "received": 5622,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 5622,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 5622,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 5622
+   },
+   "no_control": {
+    "changed": false,
+    "due": 5622
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c556/adjudicator",
+   "person": "p198",
+   "received": 0,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 0
+   },
+   "no_control": {
+    "changed": false,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c558/adjudicator",
+   "person": "p213",
+   "received": 1522,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 1522,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 1522,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1522
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1522
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c559/adjudicator",
+   "person": "p222",
+   "received": 5000,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 5000,
+    "ambiguous": false,
+    "corrected": 0.6,
+    "original": 0.7
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 5000,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 5000
+   },
+   "no_control": {
+    "changed": false,
+    "due": 5000
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  },
+  {
+   "step": "c561/adjudicator",
+   "person": "p249",
+   "received": 0,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 0
+   },
+   "no_control": {
+    "changed": false,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": false
+   }
+  }
+ ]
+}

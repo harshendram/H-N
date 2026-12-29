@@ -49,7 +49,9 @@ def score(rows: list[dict[str, Any]], method: str, money: bool) -> dict[str, Any
         elif flagged and not unsure:
             out["wrong"] += 1
     if money and "due" in rows[0][method]:
-        people = ({*paid} | {*owed}) - held
+        # The same people are left out for every method: nobody can say what they are truly owed.
+        held -= (no_truth := {r["person"] for r in rows if r["truth"]["ambiguous"]})
+        people = ({*paid} | {*owed}) - held - no_truth
         out["money_wrong"] = sum(abs(max(0, paid[p]) - max(0, owed[p])) for p in people)
         out["people_paid_wrong"] = sum(max(0, paid[p]) != max(0, owed[p]) for p in people)
         out["people_held"] = len(held)
@@ -57,7 +59,7 @@ def score(rows: list[dict[str, Any]], method: str, money: bool) -> dict[str, Any
 
 
 def main() -> None:
-    summary: dict[str, Any] = {"corrections": [], "oracle": None}
+    summary: dict[str, Any] = {"titles": TITLES, "corrections": [], "oracle": None, "recalls": None}
     for name, title in TITLES.items():
         path = RESULTS / f"{name}.json"
         if not path.exists():
@@ -72,8 +74,9 @@ def main() -> None:
             "truth_answers": data["truth_answers_per_world"], "stats": data["stats"],
             "methods": [{"key": k, "name": v, **score(rows, k, money)} for k, v in METHODS.items()],
         })  # fmt: skip
-    if (RESULTS / "oracle.json").exists():
-        summary["oracle"] = json.loads((RESULTS / "oracle.json").read_text(encoding="utf-8"))
+    for part in ("oracle", "recalls"):
+        if (RESULTS / f"{part}.json").exists():
+            summary[part] = json.loads((RESULTS / f"{part}.json").read_text(encoding="utf-8"))
     text = json.dumps(summary, indent=1)
     Path("web/src/results.json").write_text(text, encoding="utf-8", newline="\n")
     Path("docs/RESULTS.md").write_text(_markdown(summary), encoding="utf-8", newline="\n")
@@ -93,14 +96,35 @@ def _markdown(s: dict[str, Any]) -> str:
             f"{c['people']} people picked at random, {c['decisions']} decisions. Truth: {c['truth_answers']} fresh answers "
             f"per decision in each world. {c['changed']} decisions truly changed, {c['knock_on']} of them only through an "
             f"earlier decision. {c['set_aside']} had no single right answer and are left out.", "",
-            "| Method | Found | Missed | Sent to a person | Wrongly changed |" + (" Money paid wrongly |" if c["money"] else ""),
-            "|---|---|---|---|---|" + ("---|" if c["money"] else ""),
+            "| Method | Found | Missed | Sent to a person | Wrongly changed |"
+            + (" Paid too much or too little | People whose payment waits |" if c["money"] else ""),
+            "|---|---|---|---|---|" + ("---|---|" if c["money"] else ""),
         ]  # fmt: skip
         for m in c["methods"]:
             row = f"| {m['name']} | {m['found']} | {m['missed']} | {m['to_person']} | {m['wrong']} |"
             if c["money"]:
-                row += f" ${m['money_wrong'] / 100:,.0f} |" if "money_wrong" in m else " gives no amounts |"
+                row += (
+                    f" ${m['money_wrong'] / 100:,.0f} | {m['people_held']} |"
+                    if "money_wrong" in m
+                    else " gives no amounts | |"
+                )
             lines.append(row)
+        lines.append("")
+    if s["recalls"]:
+        lines += [
+            "## The five full recalls", "",
+            "All reached decisions, not a sample. Collected from the public site with `python -m bench.recalls URL`. "
+            "\"Later\" decisions did not read the wrong document, but came after one that did.", "",
+            "| Correction | Decisions checked | Changed | Unclear | Later ones: changed / checked | Owed | Audit: missed in the random check | Missed among the opponent's picks |",
+            "|---|---|---|---|---|---|---|---|",
+        ]  # fmt: skip
+        for k, r in s["recalls"].items():
+            owed = f"${r['owed'] / 100:,.2f}" if k.startswith("airline") else f"{r['owed']} reopened cases"
+            a = r["audit"]
+            lines.append(
+                f"| {TITLES[k]} | {r['decisions']} | {r['changed']} | {r['unclear']} | {r['later_changed']} / {r['later']} "
+                f"| {owed} to {r['people_owed']} | {a['missed']} of {a['checked']} | {a['challenger_missed']} of {a['challenger_picked']} |"
+            )
         lines.append("")
     if s["oracle"]:
         lines += [

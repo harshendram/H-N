@@ -1,1 +1,268 @@
-{"corrections": [], "oracle": null}
+{
+ "titles": {
+  "airline-outage": "Wrong outage bulletin (large effect)",
+  "airline-prompt": "Faulty prompt release (spread out)",
+  "airline-meals": "Typing error in the meal rule (small effect)",
+  "airline-wording": "Rewording that changes nothing",
+  "patchdesk-december": "Real NVD score corrections"
+ },
+ "corrections": [
+  {
+   "key": "airline-outage",
+   "title": "Wrong outage bulletin (large effect)",
+   "money": true,
+   "people": 60,
+   "decisions": 95,
+   "set_aside": 4,
+   "changed": 40,
+   "knock_on": 0,
+   "truth_answers": 10,
+   "stats": {
+    "fdr": 0.05,
+    "owed": 1255658,
+    "asked": 160,
+    "waves": 5,
+    "reused": 2575,
+    "seconds": 935.1,
+    "knock_on": 1,
+    "verdicts": {
+     "changed": 141,
+     "unstable": 11,
+     "same_input": 45,
+     "unaffected": 118
+    },
+    "people_owed": 116,
+    "needs_person": 26,
+    "reached_steps": 840,
+    "reached_people": 210,
+    "reached_decisions": 315
+   },
+   "methods": [
+    {
+     "key": "amends",
+     "name": "Amends",
+     "found": 35,
+     "missed": 0,
+     "to_person": 5,
+     "wrong": 0,
+     "knock_on_found": 0,
+     "money_wrong": 20000,
+     "people_paid_wrong": 1,
+     "people_held": 7
+    },
+    {
+     "key": "rerun_once",
+     "name": "Run everything again once",
+     "found": 40,
+     "missed": 0,
+     "to_person": 0,
+     "wrong": 2,
+     "knock_on_found": 0,
+     "money_wrong": 72743,
+     "people_paid_wrong": 6,
+     "people_held": 0
+    },
+    {
+     "key": "no_control",
+     "name": "Majority of five new runs",
+     "found": 40,
+     "missed": 0,
+     "to_person": 0,
+     "wrong": 2,
+     "knock_on_found": 0,
+     "money_wrong": 45000,
+     "people_paid_wrong": 3,
+     "people_held": 0
+    },
+    {
+     "key": "ask_model",
+     "name": "Ask a model what would change",
+     "found": 40,
+     "missed": 0,
+     "to_person": 0,
+     "wrong": 1,
+     "knock_on_found": 0
+    },
+    {
+     "key": "readers",
+     "name": "Everyone who read the document",
+     "found": 40,
+     "missed": 0,
+     "to_person": 0,
+     "wrong": 18,
+     "knock_on_found": 0
+    },
+    {
+     "key": "time_window",
+     "name": "Everyone decided in that period",
+     "found": 40,
+     "missed": 0,
+     "to_person": 0,
+     "wrong": 18,
+     "knock_on_found": 0
+    }
+   ]
+  }
+ ],
+ "oracle": {
+  "outage": {
+   "recall": "airline-outage-a320",
+   "reached": 315,
+   "agent_broke_policy": 14,
+   "should_change": 138,
+   "found": 136,
+   "to_person": 2,
+   "missed": 0,
+   "wrongly_changed": 4,
+   "amount_right": 133
+  },
+  "meals": {
+   "recall": "airline-meals-9798",
+   "reached": 600,
+   "agent_broke_policy": 27,
+   "should_change": 103,
+   "found": 103,
+   "to_person": 0,
+   "missed": 0,
+   "wrongly_changed": 6,
+   "amount_right": 101
+  }
+ },
+ "recalls": {
+  "airline-outage": {
+   "recall": "airline-outage-a320",
+   "decisions": 315,
+   "changed": 141,
+   "unclear": 11,
+   "same": 163,
+   "later": 105,
+   "later_changed": 1,
+   "later_unclear": 8,
+   "people_owed": 116,
+   "owed": 1255658,
+   "seconds": 935.1,
+   "asked": 160,
+   "reused": 2575,
+   "audit": {
+    "pile": 118,
+    "checked": 30,
+    "missed": 0,
+    "upper_share": 0.09503385285530415,
+    "rebuilt": {
+     "exact": 2400,
+     "steps": 2400
+    },
+    "challenger_picked": 10,
+    "challenger_missed": 0
+   }
+  },
+  "airline-meals": {
+   "recall": "airline-meals-9798",
+   "decisions": 600,
+   "changed": 112,
+   "unclear": 58,
+   "same": 430,
+   "later": 0,
+   "later_changed": 0,
+   "later_unclear": 0,
+   "people_owed": 98,
+   "owed": 360737,
+   "seconds": 4471.6,
+   "asked": 1445,
+   "reused": 3709,
+   "audit": {
+    "pile": 430,
+    "checked": 30,
+    "missed": 0,
+    "upper_share": 0.09503385285530415,
+    "rebuilt": {
+     "exact": 2400,
+     "steps": 2400
+    },
+    "challenger_picked": 2,
+    "challenger_missed": 0
+   }
+  },
+  "airline-wording": {
+   "recall": "airline-wording-2471",
+   "decisions": 600,
+   "changed": 0,
+   "unclear": 84,
+   "same": 516,
+   "later": 0,
+   "later_changed": 0,
+   "later_unclear": 0,
+   "people_owed": 0,
+   "owed": 0,
+   "seconds": 5457.2,
+   "asked": 2252,
+   "reused": 2705,
+   "audit": {
+    "pile": 516,
+    "checked": 30,
+    "missed": 0,
+    "upper_share": 0.09503385285530415,
+    "rebuilt": {
+     "exact": 2400,
+     "steps": 2400
+    },
+    "challenger_picked": 0,
+    "challenger_missed": 0
+   }
+  },
+  "airline-prompt": {
+   "recall": "airline-prompt-a0a3",
+   "decisions": 126,
+   "changed": 0,
+   "unclear": 26,
+   "same": 100,
+   "later": 0,
+   "later_changed": 0,
+   "later_unclear": 0,
+   "people_owed": 0,
+   "owed": 0,
+   "seconds": 301.9,
+   "asked": 1,
+   "reused": 1519,
+   "audit": {
+    "pile": 100,
+    "checked": 30,
+    "missed": 0,
+    "upper_share": 0.09503385285530415,
+    "rebuilt": {
+     "exact": 2400,
+     "steps": 2400
+    },
+    "challenger_picked": 6,
+    "challenger_missed": 0
+   }
+  },
+  "patchdesk-december": {
+   "recall": "patchdesk-december-3a9e",
+   "decisions": 147,
+   "changed": 25,
+   "unclear": 13,
+   "same": 109,
+   "later": 69,
+   "later_changed": 1,
+   "later_unclear": 1,
+   "people_owed": 8,
+   "owed": 10,
+   "seconds": 3621.6,
+   "asked": 321,
+   "reused": 1271,
+   "audit": {
+    "pile": 75,
+    "checked": 30,
+    "missed": 0,
+    "upper_share": 0.09503385285530415,
+    "rebuilt": {
+     "exact": 400,
+     "steps": 400
+    },
+    "challenger_picked": 1,
+    "challenger_missed": 0
+   }
+  }
+ }
+}

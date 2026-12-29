@@ -2,13 +2,22 @@ import { useState } from "react";
 import { count, money } from "./api";
 import data from "./results.json";
 
-type Method = { key: string; name: string; found: number; missed: number; to_person: number; wrong: number; money_wrong?: number; people_paid_wrong?: number };
+type Method = {
+  key: string; name: string; found: number; missed: number; to_person: number; wrong: number;
+  money_wrong?: number; people_paid_wrong?: number; people_held?: number;
+};
 type Result = {
   key: string; title: string; money: boolean; people: number; decisions: number; set_aside: number; changed: number;
   knock_on: number; truth_answers: number; methods: Method[];
 };
 type Oracle = Record<string, { reached: number; should_change: number; found: number; to_person: number; missed: number; wrongly_changed: number; amount_right: number }>;
-const { corrections, oracle } = data as unknown as { corrections: Result[]; oracle: Oracle | null };
+type Totals = {
+  decisions: number; changed: number; unclear: number; same: number; later: number; later_changed: number; people_owed: number; owed: number;
+  audit: { checked: number; missed: number; challenger_picked: number; challenger_missed: number };
+};
+const { titles, corrections, oracle, recalls } = data as unknown as {
+  titles: Record<string, string>; corrections: Result[]; oracle: Oracle | null; recalls: Record<string, Totals> | null;
+};
 
 const BARS = [["found", "found"], ["to_person", "sent to a person"], ["missed", "missed"], ["wrong", "wrongly changed"]] as const;
 
@@ -40,15 +49,31 @@ export function Evidence() {
         <section className="results">
           <h2>A second check, without any model</h2>
           <p>We also coded the airline's expense policy by hand and compared every reached claim with it.</p>
-          <div className="scroll"><table>
-            <thead><tr><th>Correction</th><th>Should change</th><th>Found</th><th>Right amount</th><th>Sent to a person</th><th>Missed</th><th>Wrongly changed</th></tr></thead>
-            <tbody>{Object.entries(oracle).map(([k, o]) => (
-              <tr key={k}><td>{corrections.find((x) => x.key === `airline-${k}`)?.title ?? k}</td><td>{o.should_change}</td><td>{o.found}</td><td>{o.amount_right}</td><td>{o.to_person}</td><td>{o.missed}</td><td>{o.wrongly_changed}</td></tr>
-            ))}</tbody>
-          </table></div>
+          <Table head={["Correction", "Should change", "Found", "Right amount", "Sent to a person", "Missed", "Wrongly changed"]}
+            rows={Object.entries(oracle).map(([k, o]) => [titles[`airline-${k}`] ?? k, o.should_change, o.found, o.amount_right, o.to_person, o.missed, o.wrongly_changed])} />
         </section>
       )}
+      {recalls && <Full recalls={recalls} />}
     </>
+  );
+}
+
+function Full({ recalls }: { recalls: Record<string, Totals> }) {
+  const outage = recalls["airline-outage"];
+  return (
+    <section className="results">
+      <h2>The five full recalls</h2>
+      <Table head={["Correction", "Checked", "Changed", "Unclear", "Owed", "Missed in a random check", "Missed among the opponent's picks"]}
+        rows={Object.entries(recalls).map(([k, r]) => [
+          titles[k] ?? k, r.decisions, r.changed, r.unclear,
+          r.people_owed === 0 ? "nothing" : k.startsWith("airline") ? `${money(r.owed)} to ${r.people_owed} people` : `${count(r.owed, "case")} for ${count(r.people_owed, "team")}`,
+          `${r.audit.missed} of ${r.audit.checked}`, `${r.audit.challenger_missed} of ${r.audit.challenger_picked}`,
+        ])} />
+      {outage && <>
+        <h2>What we expected and did not find</h2>
+        <p>We thought that wrong decisions would often harm the same person's next claim. Amends follows such effects, but in the outage recall only {outage.later_changed} of {outage.later} later claims changed. We report this as it is and did not change the airline's policy to get a better number.</p>
+      </>}
+    </section>
   );
 }
 
@@ -57,7 +82,8 @@ function Chart({ c }: { c: Result }) {
   const left = Math.max(1, ...c.methods.map((m) => m.wrong)), right = Math.max(1, c.changed);
   const share = (n: number) => `${(100 * n) / (left + right)}%`;
   return (
-    <div className="chart">
+    <div className={`chart ${c.money ? "priced" : ""}`}>
+      {c.money && <div className="bar head"><span className="name wide" /><span className="wide" /><span className="cost">Paid too much or too little</span></div>}
       {c.methods.map((m) => (
         <div key={m.key} className={`bar ${m.key === "amends" ? "ours" : ""}`}>
           <span className="name">{m.name}</span>
@@ -71,6 +97,7 @@ function Chart({ c }: { c: Result }) {
               ))}
             </span>
           </div>
+          {c.money && <span className="cost">{m.money_wrong === undefined ? "gives no amounts" : money(m.money_wrong)}</span>}
         </div>
       ))}
     </div>
@@ -79,11 +106,19 @@ function Chart({ c }: { c: Result }) {
 
 function Numbers({ c }: { c: Result }) {
   return (
+    <Table head={["Method", ...BARS.map(([, t]) => t[0]!.toUpperCase() + t.slice(1)), ...(c.money ? ["Paid too much or too little", "People whose payment waits"] : [])]}
+      rows={c.methods.map((m) => [
+        m.name, ...BARS.map(([k]) => m[k]),
+        ...(c.money ? [m.money_wrong === undefined ? "gives no amounts" : money(m.money_wrong), m.people_held ?? "–"] : []),
+      ])} />
+  );
+}
+
+function Table({ head, rows }: { head: string[]; rows: (string | number)[][] }) {
+  return (
     <div className="scroll"><table>
-      <thead><tr><th>Method</th>{BARS.map(([k, t]) => <th key={k}>{t[0]!.toUpperCase() + t.slice(1)}</th>)}{c.money && <th>Money paid wrongly</th>}</tr></thead>
-      <tbody>{c.methods.map((m) => (
-        <tr key={m.key}><td>{m.name}</td>{BARS.map(([k]) => <td key={k}>{m[k]}</td>)}{c.money && <td>{m.money_wrong === undefined ? "gives no amounts" : money(m.money_wrong)}</td>}</tr>
-      ))}</tbody>
+      <thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead>
+      <tbody>{rows.map((r) => <tr key={String(r[0])}>{r.map((v, i) => <td key={i}>{v}</td>)}</tr>)}</tbody>
     </table></div>
   );
 }

@@ -102,7 +102,7 @@ function Desk({ world, recall, go }: { world: World; recall: string | null; go: 
               : r.status === "queued" ? <p>{r.ahead ? `Waiting for ${count(r.ahead, "other recall")}.` : "Waiting for a worker."}</p>
               : !live.done ? <p>Wave {live.wave || 1}. Asked the model {count(Math.max(live.asked, running ? r.asked : 0), "new question")}, reused {count(live.reused, "stored answer")}.</p>
               : stats?.seconds !== undefined && (
-                <p>Finished in {stats.seconds} seconds with {count(stats.asked!, "new question")} and {count(stats.reused!, "stored answer")}.
+                <p>Finished in {took(stats.seconds)} with {count(stats.asked!, "new question")} and {count(stats.reused!, "stored answer")}.
                   {r.people ? ` Tried on ${count(r.people, ...world.who)}.` : ""} At most about {Math.round(stats.fdr! * 100)}% of the changed decisions should be there by chance.</p>)}
             {running && r.purpose === "visitor" && <button className="kill" onClick={() => api.kill(r.id)}>Kill the worker</button>}
             {live.log.length > 1 && <ul className="log">{live.log.map((l, i) => <li key={i}>{l}</li>)}</ul>}
@@ -123,6 +123,8 @@ function Desk({ world, recall, go }: { world: World; recall: string | null; go: 
     </>
   );
 }
+
+const took = (s: number) => (s < 100 ? count(Math.round(s), "second") : count(Math.round(s / 60), "minute"));
 
 const FAILED: Record<string, string> = {
   budget: "Today's model budget is used up. The ready-made corrections still work, because their answers are stored.",

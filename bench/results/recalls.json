@@ -1,0 +1,137 @@
+{
+ "airline-outage": {
+  "recall": "airline-outage-a320",
+  "decisions": 315,
+  "changed": 141,
+  "unclear": 11,
+  "same": 163,
+  "later": 105,
+  "later_changed": 1,
+  "later_unclear": 8,
+  "people_owed": 116,
+  "owed": 1255658,
+  "seconds": 935.1,
+  "asked": 160,
+  "reused": 2575,
+  "audit": {
+   "pile": 118,
+   "checked": 30,
+   "missed": 0,
+   "upper_share": 0.09503385285530415,
+   "rebuilt": {
+    "exact": 2400,
+    "steps": 2400
+   },
+   "challenger_picked": 10,
+   "challenger_missed": 0
+  }
+ },
+ "airline-meals": {
+  "recall": "airline-meals-9798",
+  "decisions": 600,
+  "changed": 112,
+  "unclear": 58,
+  "same": 430,
+  "later": 0,
+  "later_changed": 0,
+  "later_unclear": 0,
+  "people_owed": 98,
+  "owed": 360737,
+  "seconds": 4471.6,
+  "asked": 1445,
+  "reused": 3709,
+  "audit": {
+   "pile": 430,
+   "checked": 30,
+   "missed": 0,
+   "upper_share": 0.09503385285530415,
+   "rebuilt": {
+    "exact": 2400,
+    "steps": 2400
+   },
+   "challenger_picked": 2,
+   "challenger_missed": 0
+  }
+ },
+ "airline-wording": {
+  "recall": "airline-wording-2471",
+  "decisions": 600,
+  "changed": 0,
+  "unclear": 84,
+  "same": 516,
+  "later": 0,
+  "later_changed": 0,
+  "later_unclear": 0,
+  "people_owed": 0,
+  "owed": 0,
+  "seconds": 5457.2,
+  "asked": 2252,
+  "reused": 2705,
+  "audit": {
+   "pile": 516,
+   "checked": 30,
+   "missed": 0,
+   "upper_share": 0.09503385285530415,
+   "rebuilt": {
+    "exact": 2400,
+    "steps": 2400
+   },
+   "challenger_picked": 0,
+   "challenger_missed": 0
+  }
+ },
+ "airline-prompt": {
+  "recall": "airline-prompt-a0a3",
+  "decisions": 126,
+  "changed": 0,
+  "unclear": 26,
+  "same": 100,
+  "later": 0,
+  "later_changed": 0,
+  "later_unclear": 0,
+  "people_owed": 0,
+  "owed": 0,
+  "seconds": 301.9,
+  "asked": 1,
+  "reused": 1519,
+  "audit": {
+   "pile": 100,
+   "checked": 30,
+   "missed": 0,
+   "upper_share": 0.09503385285530415,
+   "rebuilt": {
+    "exact": 2400,
+    "steps": 2400
+   },
+   "challenger_picked": 6,
+   "challenger_missed": 0
+  }
+ },
+ "patchdesk-december": {
+  "recall": "patchdesk-december-3a9e",
+  "decisions": 147,
+  "changed": 25,
+  "unclear": 13,
+  "same": 109,
+  "later": 69,
+  "later_changed": 1,
+  "later_unclear": 1,
+  "people_owed": 8,
+  "owed": 10,
+  "seconds": 3621.6,
+  "asked": 321,
+  "reused": 1271,
+  "audit": {
+   "pile": 75,
+   "checked": 30,
+   "missed": 0,
+   "upper_share": 0.09503385285530415,
+   "rebuilt": {
+    "exact": 400,
+    "steps": 400
+   },
+   "challenger_picked": 1,
+   "challenger_missed": 0
+  }
+ }
+}
