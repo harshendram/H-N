@@ -55,17 +55,23 @@ async def test_noise_does_not_hide_the_wronged(pool):
     assert len(found) >= 0.75 * len(blue)
 
 
-@pytest.mark.parametrize(("crash_after", "dying"), [(1, 0), (7, 0), (40, 0.5), (95, 0.5)])
-async def test_a_crashed_recall_restarts_to_the_same_result(pool, crash_after, dying):
+@pytest.mark.parametrize(("crash_after", "at_once"), [(1, True), (7, True), (40, False), (95, False)])
+async def test_a_crashed_recall_restarts_to_the_same_result(pool, crash_after, at_once):
+    async def something_is_saved():
+        while not await pool.fetchval("select count(*) from samples"):
+            await asyncio.sleep(0.01)
+
     await fill_shop(pool, ShopModel())
     with pytest.raises(asyncio.CancelledError):
-        await recall(pool, ShopModel(noise=0.1, seed=5, crash_after=crash_after, dying=dying))
+        await recall(
+            pool, ShopModel(noise=0.1, seed=5, crash_after=crash_after, dying=None if at_once else something_is_saved)
+        )
     stored = await pool.fetchval("select count(*) from samples")
     model = ShopModel(noise=0.1, seed=6)
     result, sampler = await recall(pool, model)
     # An answer that was still in the air when the worker died is lost. Every stored one is used again.
     assert sampler.count.reused >= stored
-    assert stored > 0 or dying == 0
+    assert stored > 0 or at_once
     again, quiet = await recall(pool, ShopModel(seed=99))
     assert quiet.count.asked == 0
     assert again == result

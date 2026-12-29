@@ -74,7 +74,7 @@ SHOP = World(
 class ShopModel:
     """Follows the shop's rule, except for a share of answers that are wrong at random."""
 
-    def __init__(self, noise: float = 0.0, seed: int = 1, crash_after: int | None = None, dying: float = 0.0) -> None:
+    def __init__(self, noise: float = 0.0, seed: int = 1, crash_after: int | None = None, dying=None) -> None:
         self.noise, self.seed, self.crash_after, self.dying = noise, seed, crash_after, dying
         self.calls = 0
         self.per_request: dict[str, int] = {}
@@ -82,7 +82,8 @@ class ShopModel:
     async def answer(self, request: Request, *, purpose: str) -> Answer:
         self.calls += 1
         if self.crash_after is not None and self.calls > self.crash_after:
-            await asyncio.sleep(self.dying)  # time in which the earlier answers can still be saved
+            if self.dying:
+                await self.dying()  # whatever should still happen before the end
             raise asyncio.CancelledError("the worker was killed")
         n = self.per_request[request.hash] = self.per_request.get(request.hash, 0) + 1
         key = f"{self.seed}/{request.hash}/{n}".encode()
