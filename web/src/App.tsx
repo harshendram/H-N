@@ -92,7 +92,7 @@ function Desk({ world, recall, go }: { world: World; recall: string | null; go: 
               : stats?.seconds !== undefined && (
                 <p>Finished in {stats.seconds} seconds with {count(stats.asked!, "new question")} and {count(stats.reused!, "stored answer")}.
                   {r.people ? ` Tried on ${count(r.people, ...world.who)}.` : ""} At most about {Math.round(stats.fdr! * 100)}% of the changed decisions should be there by chance.</p>)}
-            {running && <button className="kill" onClick={() => api.kill(r.id)}>Kill the worker</button>}
+            {running && r.purpose === "visitor" && <button className="kill" onClick={() => api.kill(r.id)}>Kill the worker</button>}
             {live.log.length > 1 && <ul className="log">{live.log.map((l, i) => <li key={i}>{l}</li>)}</ul>}
           </div>
         )}

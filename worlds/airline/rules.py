@@ -119,7 +119,7 @@ CORRECTIONS = {
     "outage": {
         "title": "The outage bulletin was wrong",
         "story": "Bulletin 0719 told the agents that outage disruptions were outside the airline's control. "
-        "The regulator's view is the opposite.",
+        "That was wrong: the airline could have prevented them.",
         "edits": [
             (
                 "bulletin/it-outage",

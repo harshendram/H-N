@@ -399,6 +399,8 @@ async def _ask(app_: FastAPI, key: str, request: Any, check: Any = None) -> dict
             output = (await app_.state.model.answer(request, purpose="visitor")).output
             if check:
                 check(output)
+        except helpers.NoMatch as error:
+            raise HTTPException(422, str(error)) from None
         except helpers.Rejected as error:
             why = str(error)
             continue

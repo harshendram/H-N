@@ -19,6 +19,10 @@ class Rejected(ValueError):
     """The agent's answer broke a rule that code checks."""
 
 
+class NoMatch(ValueError):
+    """The agent did its job and found nothing to correct. Asking again would not help."""
+
+
 # Scoper ---------------------------------------------------------------------------------------------
 
 
@@ -46,7 +50,7 @@ def scope_request(correction: str, sources: list[dict[str, Any]]) -> Request:
 def checked_scope(answer: dict[str, Any], sources: list[dict[str, Any]]) -> dict[str, Any]:
     source = next((s for s in sources if (s["id"], s["version"]) == (answer["source_id"], answer["version"])), None)
     if source is None:
-        raise Rejected(answer["reason"] or "No matching source was found.")
+        raise NoMatch(answer["reason"] or "No matching document was found.")
     if not answer["find"] or source["body"].count(answer["find"]) != 1:
         raise Rejected("The proposed edit does not match the source text exactly once.")
     if answer["find"] == answer["replace"]:
