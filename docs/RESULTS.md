@@ -2,18 +2,18 @@
 
 Made by `python -m bench.report` from the files in `bench/results`. Do not edit by hand.
 
-## All 3 together
+## All 5 together
 
-249 decisions. Truth: 10 fresh answers per decision in each world. 57 decisions truly changed, 0 of them only through an earlier decision. 8 had no single right answer and are left out.
+456 decisions. Truth: 10 fresh answers per decision in each world. 83 decisions truly changed, 2 of them only through an earlier decision. 25 had no single right answer and are left out.
 
 | Method | Found | Missed | Sent to a person | Wrongly changed | Sent to a person without need | Paid too much or too little | People whose payment waits |
 |---|---|---|---|---|---|---|---|
-| Amends | 48 | 1 | 8 | 0 | 11 | $200 | 18 |
-| Run everything again once | 56 | 1 | 0 | 14 | 0 | $1,218 | 0 |
-| Majority of five new runs | 57 | 0 | 0 | 10 | 0 | $750 | 0 |
-| Ask a model what would change | 54 | 3 | 0 | 4 | 0 | gives no amounts | |
-| Everyone who read the document | 57 | 0 | 0 | 151 | 0 | gives no amounts | |
-| Everyone decided in that period | 57 | 0 | 0 | 151 | 0 | gives no amounts | |
+| Amends | 68 | 2 | 13 | 1 | 24 | $200 | 29 |
+| Run everything again once | 81 | 2 | 0 | 27 | 0 | $1,941 | 0 |
+| Majority of five new runs | 82 | 1 | 0 | 21 | 0 | $1,067 | 0 |
+| Ask a model what would change | 75 | 8 | 0 | 54 | 0 | gives no amounts | |
+| Everyone who read the document | 81 | 2 | 0 | 249 | 0 | gives no amounts | |
+| Everyone decided in that period | 83 | 0 | 0 | 315 | 0 | gives no amounts | |
 
 ## Wrong outage bulletin (large effect)
 
@@ -27,6 +27,19 @@ Made by `python -m bench.report` from the files in `bench/results`. Do not edit 
 | Ask a model what would change | 40 | 0 | 0 | 1 | 0 | gives no amounts | |
 | Everyone who read the document | 40 | 0 | 0 | 18 | 0 | gives no amounts | |
 | Everyone decided in that period | 40 | 0 | 0 | 18 | 0 | gives no amounts | |
+
+## Faulty prompt release (spread out)
+
+60 decisions about 60 people or teams picked at random. Truth: 10 fresh answers per decision in each world. 4 decisions truly changed, 0 of them only through an earlier decision. 6 had no single right answer and are left out.
+
+| Method | Found | Missed | Sent to a person | Wrongly changed | Sent to a person without need | Paid too much or too little | People whose payment waits |
+|---|---|---|---|---|---|---|---|
+| Amends | 0 | 0 | 4 | 0 | 7 | $0 | 11 |
+| Run everything again once | 3 | 1 | 0 | 6 | 0 | $723 | 0 |
+| Majority of five new runs | 4 | 0 | 0 | 5 | 0 | $317 | 0 |
+| Ask a model what would change | 1 | 3 | 0 | 0 | 0 | gives no amounts | |
+| Everyone who read the document | 4 | 0 | 0 | 50 | 0 | gives no amounts | |
+| Everyone decided in that period | 4 | 0 | 0 | 50 | 0 | gives no amounts | |
 
 ## Typing error in the meal rule (small effect)
 
@@ -53,6 +66,19 @@ Made by `python -m bench.report` from the files in `bench/results`. Do not edit 
 | Ask a model what would change | 0 | 1 | 0 | 0 | 0 | gives no amounts | |
 | Everyone who read the document | 1 | 0 | 0 | 74 | 0 | gives no amounts | |
 | Everyone decided in that period | 1 | 0 | 0 | 74 | 0 | gives no amounts | |
+
+## Real NVD score corrections
+
+147 decisions about 36 people or teams picked at random. Truth: 10 fresh answers per decision in each world. 22 decisions truly changed, 2 of them only through an earlier decision. 11 had no single right answer and are left out.
+
+| Method | Found | Missed | Sent to a person | Wrongly changed | Sent to a person without need |
+|---|---|---|---|---|---|
+| Amends | 20 | 1 | 1 | 1 | 6 |
+| Run everything again once | 22 | 0 | 0 | 7 | 0 |
+| Majority of five new runs | 21 | 1 | 0 | 6 | 0 |
+| Ask a model what would change | 20 | 2 | 0 | 50 | 0 |
+| Everyone who read the document | 20 | 2 | 0 | 48 | 0 |
+| Everyone decided in that period | 22 | 0 | 0 | 114 | 0 |
 
 ## The five full recalls
 

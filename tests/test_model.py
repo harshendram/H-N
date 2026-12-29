@@ -2,7 +2,7 @@ import httpx
 import pytest
 
 from amends import config
-from amends.runtime.model import AzureModel, ModelRefused
+from amends.runtime.model import AzureModel, ModelDown, ModelRefused
 from amends.world import Request, schema
 
 
@@ -50,3 +50,11 @@ async def test_the_large_model_gets_more_room(model):
         await model.answer(ask(name), purpose="test")
     small, large = (r.read().decode() for r in model.seen)
     assert '"max_completion_tokens":3000' in small and '"max_completion_tokens":16000' in large
+
+
+@pytest.mark.parametrize("status", [401, 403, 404])
+async def test_a_wrong_key_is_not_taken_for_a_refusal(model, status):
+    model.answers += [httpx.Response(status, text="no access")]
+    with pytest.raises(ModelDown, match=str(status)):
+        await model.answer(ask(config.MEDIUM), purpose="test")
+    assert len(model.seen) == 1

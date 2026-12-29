@@ -22,9 +22,19 @@ group=$(aws ecs describe-task-definition --task-definition "$(out ApiTaskFamily)
   --query 'taskDefinition.containerDefinitions[0].logConfiguration.options."awslogs-group"' --output text)
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
-sleep 5 # the last lines arrive a moment after the task has ended
-aws logs filter-log-events --log-group-name "$group" --log-stream-names "api/main/${task##*/}" \
-  --query 'events[].[message]' --output text > "$log"
+fetch() {
+  aws logs filter-log-events --log-group-name "$group" --log-stream-names "api/main/${task##*/}" \
+    --query 'events[].[message]' --output text > "$log"
+}
+# The last lines arrive some time after the task has ended, so read until nothing new comes.
+seen=-1
+for _ in $(seq 20); do
+  sleep 5
+  fetch
+  now=$(wc -c < "$log")
+  [ "$now" -gt 0 ] && [ "$now" = "$seen" ] && break
+  seen=$now
+done
 grep -v '^PARCEL ' "$log" || true
 if [ -n "$folder" ]; then (cd .. && uv run --no-sync python -m amends.parcel "$folder" < "$log"); fi
 code=$(aws ecs describe-tasks --cluster "$cluster" --tasks "$task" --query 'tasks[0].containers[0].exitCode' --output text)

@@ -131,8 +131,10 @@ class AzureModel:
                 await limiter.pause(self.pool, request.model, wait)
                 await asyncio.sleep(min(wait, 20) * random.uniform(0.6, 1))
                 continue
-            if reply.status_code in (400, 401, 403, 404, 422):
+            if reply.status_code in (400, 422):
                 raise ModelRefused(f"{reply.status_code}: {reply.text[:300]}")
+            if reply.status_code in (401, 403, 404):  # a wrong key or a missing model says nothing about the question
+                raise ModelDown(f"{reply.status_code}: {reply.text[:300]}")
             last = str(reply.status_code)
             self.breaker.fail()
             await asyncio.sleep(min(2**attempt, 20) * random.uniform(0.5, 1))

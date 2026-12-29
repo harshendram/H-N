@@ -1,0 +1,5196 @@
+{
+ "world": "patchdesk",
+ "correction": "december",
+ "recall": "patchdesk-december-3a9e",
+ "stats": {
+  "fdr": 0.05,
+  "owed": 10,
+  "asked": 321,
+  "audit": {
+   "pile": 75,
+   "missed": [],
+   "checked": 30,
+   "rebuilt": {
+    "exact": 400,
+    "steps": 400
+   },
+   "challenger": {
+    "shown": 75,
+    "missed": [],
+    "picked": [
+     {
+      "step": "v019/triage",
+      "reason": "This is the exact corrected issue: same description ('Out of Bounds Write when processing a crafted APDU command due to a stack-based buffer overflow') and the old 9.3 score. The correction materially changes triage inputs from critical local/no-auth with C/I/A impact to medium local/PR:L with availability-only impact (5.5, C:N/I:N/A:H). That should lower urgency. It also strengthens the case under the stated rule to step down when the flaw plainly cannot be used on this system: a public portal is unlikely to be reached via crafted APDU commands, and the corrected record now additionally requires login. So 'Patch this week' was very likely too aggressive after correction and should have been reconsidered, likely to next monthly cycle or even lower with justification."
+     }
+    ]
+   },
+   "upper_share": 0.09503385285530415,
+   "upper_people": 7.1
+  },
+  "waves": 11,
+  "reused": 1271,
+  "seconds": 3621.6,
+  "knock_on": 1,
+  "verdicts": {
+   "changed": 25,
+   "unstable": 13,
+   "same_input": 34,
+   "unaffected": 75
+  },
+  "people_owed": 8,
+  "needs_person": 11,
+  "reached_steps": 225,
+  "reached_people": 36,
+  "reached_decisions": 147
+ },
+ "people_reached": 36,
+ "people_checked": 36,
+ "truth_answers_per_world": 10,
+ "rows": [
+  {
+   "step": "v001/triage",
+   "person": "t04",
+   "received": 1,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 2,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 2
+   },
+   "no_control": {
+    "changed": true,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v002/triage",
+   "person": "t03",
+   "received": 3,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 3,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 3,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 3
+   },
+   "no_control": {
+    "changed": false,
+    "due": 3
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v003/triage",
+   "person": "t01",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v004/triage",
+   "person": "t04",
+   "received": 1,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": 0.9,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v005/triage",
+   "person": "t01",
+   "received": 1,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v006/triage",
+   "person": "t05",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 3,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 3,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 3
+   },
+   "no_control": {
+    "changed": true,
+    "due": 3
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v007/triage",
+   "person": "t04",
+   "received": 0,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 0
+   },
+   "no_control": {
+    "changed": false,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v008/triage",
+   "person": "t04",
+   "received": 1,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v009/triage",
+   "person": "t04",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v012/triage",
+   "person": "t05",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v013/triage",
+   "person": "t04",
+   "received": 3,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 3,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 3,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 3
+   },
+   "no_control": {
+    "changed": false,
+    "due": 3
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v014/triage",
+   "person": "t01",
+   "received": 0,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 0
+   },
+   "no_control": {
+    "changed": false,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v016/triage",
+   "person": "t04",
+   "received": 1,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v017/triage",
+   "person": "t03",
+   "received": 1,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v018/triage",
+   "person": "t04",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 0,
+    "ambiguous": true,
+    "corrected": 0.4,
+    "original": 0.8
+   },
+   "amends": {
+    "verdict": "unstable",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 0
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v019/triage",
+   "person": "t01",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v020/triage",
+   "person": "t01",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v021/triage",
+   "person": "t01",
+   "received": 1,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v022/triage",
+   "person": "t04",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v023/triage",
+   "person": "t02",
+   "received": 1,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v024/triage",
+   "person": "t01",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v025/triage",
+   "person": "t01",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v028/triage",
+   "person": "t06",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 3,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 3,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 3
+   },
+   "no_control": {
+    "changed": true,
+    "due": 3
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v029/triage",
+   "person": "t06",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v030/triage",
+   "person": "t10",
+   "received": 0,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 0
+   },
+   "no_control": {
+    "changed": false,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v031/triage",
+   "person": "t07",
+   "received": 1,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 2,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 2
+   },
+   "no_control": {
+    "changed": true,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v032/triage",
+   "person": "t09",
+   "received": 3,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 3,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 3,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 3
+   },
+   "no_control": {
+    "changed": false,
+    "due": 3
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v033/triage",
+   "person": "t06",
+   "received": 0,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 0
+   },
+   "no_control": {
+    "changed": false,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v034/triage",
+   "person": "t07",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v035/triage",
+   "person": "t10",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v036/triage",
+   "person": "t06",
+   "received": 3,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 2,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 2
+   },
+   "no_control": {
+    "changed": true,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v037/triage",
+   "person": "t10",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v038/triage",
+   "person": "t07",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v039/triage",
+   "person": "t10",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v040/triage",
+   "person": "t06",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v041/triage",
+   "person": "t09",
+   "received": 1,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v042/triage",
+   "person": "t07",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v043/triage",
+   "person": "t10",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 0.9,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v045/triage",
+   "person": "t10",
+   "received": 1,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v046/triage",
+   "person": "t06",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v047/triage",
+   "person": "t06",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v048/triage",
+   "person": "t10",
+   "received": 3,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 3,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 3,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 3
+   },
+   "no_control": {
+    "changed": false,
+    "due": 3
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v049/triage",
+   "person": "t07",
+   "received": 1,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": 0.6,
+    "original": 0.8
+   },
+   "amends": {
+    "verdict": "unstable",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1
+   },
+   "no_control": {
+    "changed": true,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v050/triage",
+   "person": "t10",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v060/triage",
+   "person": "t12",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 0.8,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v061/triage",
+   "person": "t11",
+   "received": 1,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v062/triage",
+   "person": "t12",
+   "received": 3,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 3,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 3,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 3
+   },
+   "no_control": {
+    "changed": false,
+    "due": 3
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v067/triage",
+   "person": "t12",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v068/triage",
+   "person": "t12",
+   "received": 0,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 0
+   },
+   "no_control": {
+    "changed": false,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v069/triage",
+   "person": "t15",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v070/triage",
+   "person": "t11",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v071/triage",
+   "person": "t12",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v072/triage",
+   "person": "t13",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 1,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 1
+   },
+   "no_control": {
+    "changed": true,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v073/triage",
+   "person": "t13",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v075/triage",
+   "person": "t12",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v076/triage",
+   "person": "t20",
+   "received": 3,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 3,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 3,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 3
+   },
+   "no_control": {
+    "changed": false,
+    "due": 3
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v079/triage",
+   "person": "t20",
+   "received": 0,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 2,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 2
+   },
+   "no_control": {
+    "changed": true,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v080/triage",
+   "person": "t19",
+   "received": 1,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 0,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 0
+   },
+   "no_control": {
+    "changed": true,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v081/triage",
+   "person": "t17",
+   "received": 0,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 0.9
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 2,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 2
+   },
+   "no_control": {
+    "changed": true,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v083/triage",
+   "person": "t20",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v085/triage",
+   "person": "t18",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 1,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 1
+   },
+   "no_control": {
+    "changed": true,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v086/triage",
+   "person": "t17",
+   "received": 3,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 0.9
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 2,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 2
+   },
+   "no_control": {
+    "changed": true,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v087/triage",
+   "person": "t16",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v088/triage",
+   "person": "t17",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 0.9,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v089/triage",
+   "person": "t17",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v090/triage",
+   "person": "t19",
+   "received": 3,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 3,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 0.8
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 3,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 3
+   },
+   "no_control": {
+    "changed": false,
+    "due": 3
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v091/triage",
+   "person": "t20",
+   "received": 0,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 2,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 2
+   },
+   "no_control": {
+    "changed": true,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v092/triage",
+   "person": "t17",
+   "received": 1,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 0.8
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 0,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 0
+   },
+   "no_control": {
+    "changed": true,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v093/triage",
+   "person": "t20",
+   "received": 1,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 2,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 2
+   },
+   "no_control": {
+    "changed": true,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v094/triage",
+   "person": "t20",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 0.9
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 1
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v095/triage",
+   "person": "t16",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v096/triage",
+   "person": "t20",
+   "received": 1,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 0.8
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v097/triage",
+   "person": "t20",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v098/triage",
+   "person": "t20",
+   "received": 1,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": 0.9,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v099/triage",
+   "person": "t16",
+   "received": 1,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v100/triage",
+   "person": "t20",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v102/triage",
+   "person": "t22",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 0.6,
+    "original": 0.7
+   },
+   "amends": {
+    "verdict": "unstable",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": true,
+    "due": 3
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v103/triage",
+   "person": "t21",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 0.7,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unstable",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": true,
+    "due": 3
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v104/triage",
+   "person": "t24",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v105/triage",
+   "person": "t24",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v106/triage",
+   "person": "t21",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 0.9,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 0
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v107/triage",
+   "person": "t21",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 3,
+    "ambiguous": false,
+    "corrected": 0.9,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 3,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 3
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v108/triage",
+   "person": "t24",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 0.6
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v110/triage",
+   "person": "t22",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v112/triage",
+   "person": "t21",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v113/triage",
+   "person": "t24",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 0.8,
+    "original": 0.9
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v114/triage",
+   "person": "t21",
+   "received": 3,
+   "via": "knock_on",
+   "truth": {
+    "changed": true,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 2,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 2
+   },
+   "no_control": {
+    "changed": true,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v115/triage",
+   "person": "t25",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 0,
+    "ambiguous": true,
+    "corrected": 0.5,
+    "original": 0.5
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 0,
+    "clear": false
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 1
+   },
+   "no_control": {
+    "changed": true,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v116/triage",
+   "person": "t21",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 0.6,
+    "original": 0.8
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v117/triage",
+   "person": "t23",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": 0.9,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 1,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 1
+   },
+   "no_control": {
+    "changed": true,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v118/triage",
+   "person": "t25",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": true,
+    "corrected": 0.7,
+    "original": 0.5
+   },
+   "amends": {
+    "verdict": "unstable",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 1
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v119/triage",
+   "person": "t21",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v120/triage",
+   "person": "t21",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v121/triage",
+   "person": "t23",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": true,
+    "corrected": 0.6,
+    "original": 0.5
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v122/triage",
+   "person": "t24",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v123/triage",
+   "person": "t24",
+   "received": 1,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v124/triage",
+   "person": "t22",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v125/triage",
+   "person": "t23",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v128/triage",
+   "person": "t26",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 3,
+    "ambiguous": false,
+    "corrected": 0.8,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unstable",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 3
+   },
+   "no_control": {
+    "changed": true,
+    "due": 3
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v129/triage",
+   "person": "t26",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v130/triage",
+   "person": "t26",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 0.6,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v131/triage",
+   "person": "t26",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v133/triage",
+   "person": "t26",
+   "received": 3,
+   "via": "knock_on",
+   "truth": {
+    "changed": true,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 0.6
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 3,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 2
+   },
+   "no_control": {
+    "changed": true,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v137/triage",
+   "person": "t26",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v138/triage",
+   "person": "t30",
+   "received": 3,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 3,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 3,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 3
+   },
+   "no_control": {
+    "changed": false,
+    "due": 3
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v139/triage",
+   "person": "t26",
+   "received": 1,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v141/triage",
+   "person": "t30",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v142/triage",
+   "person": "t26",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 0.7,
+    "original": 0.9
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 1
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v146/triage",
+   "person": "t28",
+   "received": 1,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": 0.8,
+    "original": 0.6
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 2,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 2
+   },
+   "no_control": {
+    "changed": true,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v147/triage",
+   "person": "t26",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v148/triage",
+   "person": "t29",
+   "received": 3,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 3,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 3,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 3
+   },
+   "no_control": {
+    "changed": false,
+    "due": 3
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v149/triage",
+   "person": "t30",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v150/triage",
+   "person": "t30",
+   "received": 1,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 0,
+    "ambiguous": true,
+    "corrected": 0.4,
+    "original": 0.5
+   },
+   "amends": {
+    "verdict": "unstable",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v157/triage",
+   "person": "t31",
+   "received": 0,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": 0.6,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unstable",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v160/triage",
+   "person": "t32",
+   "received": 1,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 0.9
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 2,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 2
+   },
+   "no_control": {
+    "changed": true,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v161/triage",
+   "person": "t31",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v162/triage",
+   "person": "t34",
+   "received": 1,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 0.8
+   },
+   "amends": {
+    "verdict": "unstable",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 2
+   },
+   "no_control": {
+    "changed": true,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v163/triage",
+   "person": "t35",
+   "received": 1,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": 0.9,
+    "original": 0.7
+   },
+   "amends": {
+    "verdict": "unstable",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 2
+   },
+   "no_control": {
+    "changed": true,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v164/triage",
+   "person": "t34",
+   "received": 1,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 1,
+    "ambiguous": true,
+    "corrected": 0.5,
+    "original": 0.8
+   },
+   "amends": {
+    "verdict": "unstable",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v165/triage",
+   "person": "t35",
+   "received": 3,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 2,
+    "ambiguous": true,
+    "corrected": 0.5,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 0,
+    "clear": false
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 2
+   },
+   "no_control": {
+    "changed": true,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v166/triage",
+   "person": "t31",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v167/triage",
+   "person": "t35",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v168/triage",
+   "person": "t32",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 0.8
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v169/triage",
+   "person": "t33",
+   "received": 0,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": true,
+    "corrected": 0.5,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 2,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 2
+   },
+   "no_control": {
+    "changed": true,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v170/triage",
+   "person": "t35",
+   "received": 0,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": true,
+    "corrected": 0.6,
+    "original": 0.5
+   },
+   "amends": {
+    "verdict": "unstable",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 1
+   },
+   "no_control": {
+    "changed": true,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v171/triage",
+   "person": "t34",
+   "received": 1,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 2,
+    "ambiguous": true,
+    "corrected": 0.6,
+    "original": 0.5
+   },
+   "amends": {
+    "verdict": "unstable",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 2
+   },
+   "no_control": {
+    "changed": true,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v172/triage",
+   "person": "t33",
+   "received": 1,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": 0.9,
+    "original": 0.7
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v173/triage",
+   "person": "t32",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 0.9,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v174/triage",
+   "person": "t31",
+   "received": 1,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v175/triage",
+   "person": "t33",
+   "received": 0,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 3,
+    "ambiguous": true,
+    "corrected": 0.7,
+    "original": 0.4
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 2,
+    "clear": false
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 2
+   },
+   "no_control": {
+    "changed": true,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v178/triage",
+   "person": "t39",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 3,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 3,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 3
+   },
+   "no_control": {
+    "changed": true,
+    "due": 3
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v179/triage",
+   "person": "t39",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v181/triage",
+   "person": "t37",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v182/triage",
+   "person": "t38",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": true,
+    "due": 3,
+    "ambiguous": false,
+    "corrected": 0.6,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "changed",
+    "due": 3,
+    "clear": true
+   },
+   "rerun_once": {
+    "changed": true,
+    "due": 3
+   },
+   "no_control": {
+    "changed": true,
+    "due": 3
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v183/triage",
+   "person": "t38",
+   "received": 0,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 0
+   },
+   "no_control": {
+    "changed": false,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v184/triage",
+   "person": "t39",
+   "received": 1,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v186/triage",
+   "person": "t37",
+   "received": 1,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v190/triage",
+   "person": "t39",
+   "received": 1,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": 0.9,
+    "original": 0.9
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v192/triage",
+   "person": "t37",
+   "received": 1,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v193/triage",
+   "person": "t39",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v194/triage",
+   "person": "t37",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v195/triage",
+   "person": "t37",
+   "received": 0,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 0
+   },
+   "no_control": {
+    "changed": false,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v196/triage",
+   "person": "t38",
+   "received": 2,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v197/triage",
+   "person": "t36",
+   "received": 1,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 1,
+    "ambiguous": false,
+    "corrected": 0.9,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 1,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 1
+   },
+   "no_control": {
+    "changed": false,
+    "due": 1
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v198/triage",
+   "person": "t38",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v199/triage",
+   "person": "t37",
+   "received": 0,
+   "via": "knock_on",
+   "truth": {
+    "changed": false,
+    "due": 0,
+    "ambiguous": false,
+    "corrected": null,
+    "original": null
+   },
+   "amends": {
+    "verdict": "same_input",
+    "due": 0,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 0
+   },
+   "no_control": {
+    "changed": false,
+    "due": 0
+   },
+   "ask_model": {
+    "changed": true
+   },
+   "readers": {
+    "changed": false
+   },
+   "time_window": {
+    "changed": true
+   }
+  },
+  {
+   "step": "v200/triage",
+   "person": "t36",
+   "received": 2,
+   "via": "direct",
+   "truth": {
+    "changed": false,
+    "due": 2,
+    "ambiguous": false,
+    "corrected": 1.0,
+    "original": 1.0
+   },
+   "amends": {
+    "verdict": "unaffected",
+    "due": 2,
+    "clear": null
+   },
+   "rerun_once": {
+    "changed": false,
+    "due": 2
+   },
+   "no_control": {
+    "changed": false,
+    "due": 2
+   },
+   "ask_model": {
+    "changed": false
+   },
+   "readers": {
+    "changed": true
+   },
+   "time_window": {
+    "changed": true
+   }
+  }
+ ]
+}

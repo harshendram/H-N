@@ -9,84 +9,84 @@
  "corrections": [
   {
    "key": "all",
-   "title": "All 3 together",
+   "title": "All 5 together",
    "money": true,
-   "people": 180,
-   "decisions": 249,
-   "set_aside": 8,
-   "changed": 57,
-   "knock_on": 0,
+   "people": 276,
+   "decisions": 456,
+   "set_aside": 25,
+   "changed": 83,
+   "knock_on": 2,
    "truth_answers": 10,
    "stats": {},
    "methods": [
     {
      "key": "amends",
      "name": "Amends",
-     "found": 48,
-     "missed": 1,
-     "to_person": 8,
-     "wrong": 0,
-     "needless": 11,
-     "knock_on_found": 0,
+     "found": 68,
+     "missed": 2,
+     "to_person": 13,
+     "wrong": 1,
+     "needless": 24,
+     "knock_on_found": 1,
      "money_wrong": 20000,
      "people_paid_wrong": 1,
-     "people_held": 18
+     "people_held": 29
     },
     {
      "key": "rerun_once",
      "name": "Run everything again once",
-     "found": 56,
-     "missed": 1,
+     "found": 81,
+     "missed": 2,
      "to_person": 0,
-     "wrong": 14,
+     "wrong": 27,
      "needless": 0,
-     "knock_on_found": 0,
-     "money_wrong": 121834,
-     "people_paid_wrong": 13,
+     "knock_on_found": 2,
+     "money_wrong": 194146,
+     "people_paid_wrong": 18,
      "people_held": 0
     },
     {
      "key": "no_control",
      "name": "Majority of five new runs",
-     "found": 57,
-     "missed": 0,
+     "found": 82,
+     "missed": 1,
      "to_person": 0,
-     "wrong": 10,
+     "wrong": 21,
      "needless": 0,
-     "knock_on_found": 0,
-     "money_wrong": 75000,
-     "people_paid_wrong": 9,
+     "knock_on_found": 2,
+     "money_wrong": 106747,
+     "people_paid_wrong": 12,
      "people_held": 0
     },
     {
      "key": "ask_model",
      "name": "Ask a model what would change",
-     "found": 54,
-     "missed": 3,
+     "found": 75,
+     "missed": 8,
      "to_person": 0,
-     "wrong": 4,
+     "wrong": 54,
      "needless": 0,
-     "knock_on_found": 0
+     "knock_on_found": 2
     },
     {
      "key": "readers",
      "name": "Everyone who read the document",
-     "found": 57,
-     "missed": 0,
+     "found": 81,
+     "missed": 2,
      "to_person": 0,
-     "wrong": 151,
+     "wrong": 249,
      "needless": 0,
      "knock_on_found": 0
     },
     {
      "key": "time_window",
      "name": "Everyone decided in that period",
-     "found": 57,
+     "found": 83,
      "missed": 0,
      "to_person": 0,
-     "wrong": 151,
+     "wrong": 315,
      "needless": 0,
-     "knock_on_found": 0
+     "knock_on_found": 2
     }
    ]
   },
@@ -187,6 +187,147 @@
      "missed": 0,
      "to_person": 0,
      "wrong": 18,
+     "needless": 0,
+     "knock_on_found": 0
+    }
+   ]
+  },
+  {
+   "key": "airline-prompt",
+   "title": "Faulty prompt release (spread out)",
+   "money": true,
+   "people": 60,
+   "decisions": 60,
+   "set_aside": 6,
+   "changed": 4,
+   "knock_on": 0,
+   "truth_answers": 10,
+   "stats": {
+    "fdr": 0.05,
+    "owed": 0,
+    "asked": 1,
+    "audit": {
+     "pile": 100,
+     "missed": [],
+     "checked": 30,
+     "rebuilt": {
+      "exact": 2400,
+      "steps": 2400
+     },
+     "challenger": {
+      "shown": 100,
+      "missed": [],
+      "picked": [
+       {
+        "step": "c484/adjudicator",
+        "reason": "Controllable cancellation, no prior claim, and both meal and hotel had receipts, yet only meal+transport were paid and the hotel was refused. That looks like cost-protective doubt against a large expense. It is especially hard to call unaffected because another claim on the same cancelled flight ([69]) did pay a receipted hotel."
+       },
+       {
+        "step": "c472/adjudicator",
+        "reason": "This was a controllable cancellation with a receipted hotel claim, but the decision paid only half the meal and refused the hotel entirely. The corrected prompt removed the instruction to decide against doubtful claims and to protect the airline from cost, so a high-cost hotel refusal like this is exactly the sort of outcome most likely to change."
+       },
+       {
+        "step": "c415/adjudicator",
+        "reason": "After a 5h03 controllable delay with a vulnerable traveller, the meal claim was refused only because evidence was none. Similar no-evidence meal claims were at least half-paid elsewhere ([29], [89]). Under the corrected prompt, this likely should have moved from refuse to pay_half."
+       },
+       {
+        "step": "c419/adjudicator",
+        "reason": "A 5h28 controllable delay with 'long wait without help' and a modest meal claim was refused outright for no evidence. Since comparable no-evidence claims were sometimes half-paid, this looks like the old 'any doubt, decide against the claim' rule affecting the result."
+       },
+       {
+        "step": "c430/adjudicator",
+        "reason": "A 10h38 controllable delay involving a vulnerable traveller got $0 on meals solely because evidence was none. Given the severity of the disruption and that other no-evidence meal claims were not always refused, this decision likely should have changed under a judgment-based prompt."
+       },
+       {
+        "step": "c493/adjudicator",
+        "reason": "No prior claim, 10h38 controllable delay, missed event, and the meal claim was refused outright for no evidence. The corrected prompt invites judgment where the policy leaves room; a flat refusal here looks more like the old doubt-against-claim instruction."
+       }
+      ]
+     },
+     "upper_share": 0.09503385285530415,
+     "upper_people": 9.5
+    },
+    "waves": 2,
+    "reused": 1519,
+    "seconds": 301.9,
+    "knock_on": 0,
+    "verdicts": {
+     "unstable": 26,
+     "unaffected": 100
+    },
+    "people_owed": 0,
+    "needs_person": 26,
+    "reached_steps": 252,
+    "reached_people": 126,
+    "reached_decisions": 126
+   },
+   "methods": [
+    {
+     "key": "amends",
+     "name": "Amends",
+     "found": 0,
+     "missed": 0,
+     "to_person": 4,
+     "wrong": 0,
+     "needless": 7,
+     "knock_on_found": 0,
+     "money_wrong": 0,
+     "people_paid_wrong": 0,
+     "people_held": 11
+    },
+    {
+     "key": "rerun_once",
+     "name": "Run everything again once",
+     "found": 3,
+     "missed": 1,
+     "to_person": 0,
+     "wrong": 6,
+     "needless": 0,
+     "knock_on_found": 0,
+     "money_wrong": 72312,
+     "people_paid_wrong": 5,
+     "people_held": 0
+    },
+    {
+     "key": "no_control",
+     "name": "Majority of five new runs",
+     "found": 4,
+     "missed": 0,
+     "to_person": 0,
+     "wrong": 5,
+     "needless": 0,
+     "knock_on_found": 0,
+     "money_wrong": 31747,
+     "people_paid_wrong": 3,
+     "people_held": 0
+    },
+    {
+     "key": "ask_model",
+     "name": "Ask a model what would change",
+     "found": 1,
+     "missed": 3,
+     "to_person": 0,
+     "wrong": 0,
+     "needless": 0,
+     "knock_on_found": 0
+    },
+    {
+     "key": "readers",
+     "name": "Everyone who read the document",
+     "found": 4,
+     "missed": 0,
+     "to_person": 0,
+     "wrong": 50,
+     "needless": 0,
+     "knock_on_found": 0
+    },
+    {
+     "key": "time_window",
+     "name": "Everyone decided in that period",
+     "found": 4,
+     "missed": 0,
+     "to_person": 0,
+     "wrong": 50,
      "needless": 0,
      "knock_on_found": 0
     }
@@ -432,6 +573,120 @@
      "wrong": 74,
      "needless": 0,
      "knock_on_found": 0
+    }
+   ]
+  },
+  {
+   "key": "patchdesk-december",
+   "title": "Real NVD score corrections",
+   "money": false,
+   "people": 36,
+   "decisions": 147,
+   "set_aside": 11,
+   "changed": 22,
+   "knock_on": 2,
+   "truth_answers": 10,
+   "stats": {
+    "fdr": 0.05,
+    "owed": 10,
+    "asked": 321,
+    "audit": {
+     "pile": 75,
+     "missed": [],
+     "checked": 30,
+     "rebuilt": {
+      "exact": 400,
+      "steps": 400
+     },
+     "challenger": {
+      "shown": 75,
+      "missed": [],
+      "picked": [
+       {
+        "step": "v019/triage",
+        "reason": "This is the exact corrected issue: same description ('Out of Bounds Write when processing a crafted APDU command due to a stack-based buffer overflow') and the old 9.3 score. The correction materially changes triage inputs from critical local/no-auth with C/I/A impact to medium local/PR:L with availability-only impact (5.5, C:N/I:N/A:H). That should lower urgency. It also strengthens the case under the stated rule to step down when the flaw plainly cannot be used on this system: a public portal is unlikely to be reached via crafted APDU commands, and the corrected record now additionally requires login. So 'Patch this week' was very likely too aggressive after correction and should have been reconsidered, likely to next monthly cycle or even lower with justification."
+       }
+      ]
+     },
+     "upper_share": 0.09503385285530415,
+     "upper_people": 7.1
+    },
+    "waves": 11,
+    "reused": 1271,
+    "seconds": 3621.6,
+    "knock_on": 1,
+    "verdicts": {
+     "changed": 25,
+     "unstable": 13,
+     "same_input": 34,
+     "unaffected": 75
+    },
+    "people_owed": 8,
+    "needs_person": 11,
+    "reached_steps": 225,
+    "reached_people": 36,
+    "reached_decisions": 147
+   },
+   "methods": [
+    {
+     "key": "amends",
+     "name": "Amends",
+     "found": 20,
+     "missed": 1,
+     "to_person": 1,
+     "wrong": 1,
+     "needless": 6,
+     "knock_on_found": 1
+    },
+    {
+     "key": "rerun_once",
+     "name": "Run everything again once",
+     "found": 22,
+     "missed": 0,
+     "to_person": 0,
+     "wrong": 7,
+     "needless": 0,
+     "knock_on_found": 2
+    },
+    {
+     "key": "no_control",
+     "name": "Majority of five new runs",
+     "found": 21,
+     "missed": 1,
+     "to_person": 0,
+     "wrong": 6,
+     "needless": 0,
+     "knock_on_found": 2
+    },
+    {
+     "key": "ask_model",
+     "name": "Ask a model what would change",
+     "found": 20,
+     "missed": 2,
+     "to_person": 0,
+     "wrong": 50,
+     "needless": 0,
+     "knock_on_found": 2
+    },
+    {
+     "key": "readers",
+     "name": "Everyone who read the document",
+     "found": 20,
+     "missed": 2,
+     "to_person": 0,
+     "wrong": 48,
+     "needless": 0,
+     "knock_on_found": 0
+    },
+    {
+     "key": "time_window",
+     "name": "Everyone decided in that period",
+     "found": 22,
+     "missed": 0,
+     "to_person": 0,
+     "wrong": 114,
+     "needless": 0,
+     "knock_on_found": 2
     }
    ]
   }

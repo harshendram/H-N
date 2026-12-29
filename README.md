@@ -43,6 +43,25 @@ Three things make this hard:
 The second desk, **Patch desk**, uses the same engine on real corrections of severity scores from the US National Vulnerability
 Database.
 
+## Does it work?
+
+Five corrections, 456 decisions. For each one we know the truth: ten fresh model answers in each world. 83 decisions truly
+changed. Every method was given the same decisions ([all tables](docs/RESULTS.md)).
+
+| Method | Found | Missed | Sent to a person | Wrongly changed | Sent to a person without need |
+|---|---|---|---|---|---|
+| **Amends** | 68 | 2 | 13 | **1** | 24 |
+| Run everything again once | 81 | 2 | 0 | 27 | 0 |
+| Majority of five new runs | 82 | 1 | 0 | 21 | 0 |
+| Ask a model what would change | 75 | 8 | 0 | 54 | 0 |
+| Everyone who read the document | 81 | 2 | 0 | 249 | 0 |
+
+- **What you gain:** almost no false alarms. After a rewording that changes nothing, a single re-run still changes 9 of 78
+  decisions. Amends changes none.
+- **What it costs:** a person has to look at 37 of the 456 decisions, and 24 of those looks were not needed.
+- **Where it is weak:** the faulty prompt release. Four decisions truly changed. Amends confirmed none of them by itself and
+  sent all four to a person.
+
 ## Use it for your own agents
 
 A team of agents has to do one thing: get its data through a `Desk`, which records what each decision was based on.

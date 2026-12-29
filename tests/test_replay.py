@@ -4,6 +4,7 @@ import contextlib
 import pytest
 
 from amends.recall.replay import Sampler
+from amends.runtime.model import ModelRefused
 from amends.world import Request
 from tests.conftest import SHOP, ShopModel
 
@@ -37,3 +38,19 @@ async def test_a_crash_loses_no_more_answers_than_can_be_asked_at_once(pool, die
         await work
     lost = model.calls - await pool.fetchval("select count(*) from samples")
     assert model.calls >= dies_after and lost <= 5
+
+
+async def test_a_refusal_is_stored_like_an_answer(pool):
+    """Otherwise a later recall asks again, may get an answer, and reaches another result."""
+    agent = SHOP.agents["judge"]
+    request = Request(agent.model, agent.effort, "judge", "pay for red\nclaim red\nfile empty", agent.schema)
+
+    class Shy(ShopModel):
+        async def answer(self, request, *, purpose):
+            self.calls += 1
+            raise ModelRefused("not this one")
+
+    for model in (Shy(), ShopModel()):
+        with pytest.raises(ModelRefused, match="not this one"):
+            await Sampler(pool, model, purpose="test").take(agent, {}, request, 2)
+    assert model.calls == 0
