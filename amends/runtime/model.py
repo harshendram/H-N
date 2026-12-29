@@ -91,7 +91,7 @@ class AzureModel:
         for attempt in range(self.attempts):
             self.breaker.guard()
             await budget.check(self.pool, purpose)
-            await limiter.take(self.pool, request.model)
+            await limiter.take(self.pool, request.model, visitor=purpose == "visitor")
             began = time.monotonic()
             try:
                 reply = await self.http.post(

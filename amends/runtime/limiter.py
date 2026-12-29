@@ -6,21 +6,22 @@ import random
 import asyncpg
 
 START_PER_MINUTE = 90.0
+KEPT_FOR_VISITORS = 3.0  # requests that background work must leave, so that a waiting visitor always goes first
 
 _TAKE = """
 update limiter set
   tokens = least(per_minute / 6, tokens + extract(epoch from clock_timestamp() - updated_at) * per_minute / 60) - 1,
   updated_at = clock_timestamp()
 where model = $1
-  and least(per_minute / 6, tokens + extract(epoch from clock_timestamp() - updated_at) * per_minute / 60) >= 1
+  and least(per_minute / 6, tokens + extract(epoch from clock_timestamp() - updated_at) * per_minute / 60) >= 1 + $2
 returning tokens
 """
 
 
-async def take(pool: asyncpg.Pool, model: str) -> None:
+async def take(pool: asyncpg.Pool, model: str, *, visitor: bool = True) -> None:
     """Wait for permission to send one request."""
     while True:
-        if await pool.fetchval(_TAKE, model) is not None:
+        if await pool.fetchval(_TAKE, model, 0.0 if visitor else KEPT_FOR_VISITORS) is not None:
             return
         rate = await pool.fetchval("select per_minute from limiter where model = $1", model)
         if rate is None:

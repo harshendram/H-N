@@ -68,7 +68,8 @@ The orchestrator is not an agent. It is plain code, and only it writes state.
 | Problem | What happens |
 |---|---|
 | The worker dies | Its lease ends after 12 seconds and another worker starts the recall again |
-| A visitor presses "Kill the worker" | One of the worker's four slots stops at once and cleans up nothing, so the recall is in the same state as after a real crash. The program itself lives on, because other visitors are using it |
+| A visitor presses "Kill the worker" | One of the worker's four slots stops at once and cleans up nothing, so the recall is in the same state as after a real crash. The program itself lives on, because other visitors are using it. We also stopped the whole container on AWS during a recall (`scripts/kill_worker.py`): the second attempt gave the same people and amounts |
+| Background work and visitors want the model at the same time | Visitors go first: background work always leaves the last three requests of the shared limit to them |
 | A payment order is sent twice | The bank accepts each key once |
 | The provider answers "too many requests" | Every worker pauses for the time the provider asks for. The shared limiter follows the limit the provider reports |
 | The provider is down | A circuit breaker stops new calls; the visitor is told |
