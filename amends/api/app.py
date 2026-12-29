@@ -163,6 +163,7 @@ class NewRecall(BaseModel):
     version: int = 1
     body: str | None = Field(default=None, max_length=MAX_BODY)
     people: int = Field(default=DEFAULT_PEOPLE, ge=5, le=MAX_PEOPLE)
+    crash: bool = False  # kill the worker halfway, to show what happens then
 
 
 async def _own_edit(pool: asyncpg.Pool, ask: NewRecall) -> tuple[str, dict[str, Any], list[str]]:
@@ -204,8 +205,8 @@ async def start(ask: NewRecall, pool: Pool) -> dict[str, str]:
         raise HTTPException(503, "Many recalls are waiting. Please try again in a minute.")
     recall_id = uuid.uuid4().hex[:12]
     await pool.execute(
-        "insert into recalls(id, world, title, correction, subjects) values ($1,$2,$3,$4,$5)",
-        recall_id, ask.world, title, correction, subjects,
+        "insert into recalls(id, world, title, correction, subjects, crash) values ($1,$2,$3,$4,$5,$6)",
+        recall_id, ask.world, title, correction, subjects, ask.crash,
     )  # fmt: skip
     return {"id": recall_id}
 
@@ -297,6 +298,7 @@ async def remedies(recall_id: str, pool: Pool) -> dict[str, Any]:
 class Approval(BaseModel):
     group: str
     seal: str
+    crash: bool = False
 
 
 @app.post("/api/recalls/{recall_id}/approve", dependencies=[limit("approve", 40, 600)])
@@ -305,7 +307,7 @@ async def approve(recall_id: str, ask: Approval, pool: Pool) -> dict[str, int]:
     if row["status"] != "review" or row["purpose"] != "visitor":
         raise HTTPException(409, "This recall is not open for approval")
     try:
-        return {"approved": await payments.approve(pool, recall_id, ask.group, ask.seal)}
+        return {"approved": await payments.approve(pool, recall_id, ask.group, ask.seal, crash=ask.crash)}
     except payments.Stale:
         raise HTTPException(409, "The list changed since you looked at it. Please check it again.") from None
 

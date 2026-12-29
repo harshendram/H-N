@@ -8,7 +8,17 @@ export function split(before: string, after: string): [string, string, string, s
   return [a.slice(0, i).join(""), a.slice(i, a.length - j).join(""), b.slice(i, b.length - j).join(""), a.slice(a.length - j).join("")];
 }
 
-export function Diff({ before, after, near = 140 }: { before: string; after: string; near?: number }) {
+type Props = { before: string; after: string; near?: number };
+
+export function Diff({ before, after, near = 140 }: Props) {
+  const a = before.split("\n"), b = after.split("\n");
+  // If whole lines still match up, show each changed line by itself. Otherwise show the text as one piece.
+  if (a.length !== b.length) return <Line before={before} after={after} near={near} />;
+  const changed = a.map((line, i) => [line, b[i]!] as const).filter(([x, y]) => x !== y);
+  return <>{changed.map(([x, y], i) => <Line key={i} before={x} after={y} near={near} />)}</>;
+}
+
+function Line({ before, after, near }: Required<Props>) {
   const [head, gone, added, tail] = split(before, after);
   return (
     <p className="diff">

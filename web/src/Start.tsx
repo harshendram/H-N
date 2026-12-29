@@ -9,12 +9,13 @@ export function Start({ world, onStart }: Props) {
   const [mode, setMode] = useState<"ready" | "own">("ready");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [crash, setCrash] = useState(false);
 
   const start = async (key: string, ask: Omit<Parameters<typeof api.start>[0], "world">) => {
     setBusy(key);
     setError(null);
     try {
-      onStart((await api.start({ world: world.name, ...ask })).id);
+      onStart((await api.start({ world: world.name, crash, ...ask })).id);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Something went wrong.");
     } finally {
@@ -28,6 +29,10 @@ export function Start({ world, onStart }: Props) {
         <button role="tab" aria-selected={mode === "ready"} onClick={() => setMode("ready")}>Pick a known mistake</button>
         <button role="tab" aria-selected={mode === "own"} onClick={() => setMode("own")}>Change a rule yourself</button>
       </div>
+      <label className="tick-box">
+        <input type="checkbox" checked={crash} onChange={(e) => setCrash(e.target.checked)} />
+        Kill the worker halfway, to see whether the result survives
+      </label>
       {error && <p className="error" role="alert">{error}</p>}
       {mode === "ready" ? (
         <ol className="cards">
@@ -66,7 +71,12 @@ function Own({ world, busy, onError, start }: OwnProps) {
   const source = sources[at];
 
   useEffect(() => {
-    api.sources(world.name).then((s) => { setSources(s); setAt(0); setText(s[0]?.body ?? ""); }, (e) => onError(e.message));
+    api.sources(world.name).then((s) => {
+      const first = Math.max(0, s.findIndex((x) => x.id === "policy/expenses"));
+      setSources(s);
+      setAt(first);
+      setText(s[first]?.body ?? "");
+    }, (e) => onError(e.message));
   }, [world.name, onError]);
 
   const pick = (i: number) => { setAt(i); setText(sources[i]?.body ?? ""); setReason(null); };

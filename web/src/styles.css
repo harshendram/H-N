@@ -5,7 +5,7 @@
   --ink: light-dark(#14181d, #eceff2);
   --soft: light-dark(#59626d, #a0a9b3);
   --line: light-dark(#d9dee4, #2e353d);
-  --idle: light-dark(#dde2e8, #2b323a);
+  --idle: light-dark(#dde2e8, #323a43);
   --same: light-dark(#a9b2bd, #5b6570);
   --direct: light-dark(#257de0, #338ced);
   --knock: light-dark(#f47230, #e76624);
@@ -81,7 +81,7 @@ figcaption { color: var(--soft); font-size: 0.9rem; min-height: 1.5em; margin-to
 .switch { display: inline-flex; gap: 1.4rem; border-bottom: 1px solid var(--line); }
 .switch button { background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 0.5rem 0; color: var(--soft); font-weight: 640; }
 .switch button[aria-selected="true"] { color: var(--ink); border-color: var(--ink); }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr)); gap: 1rem; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 25rem), 1fr)); gap: 1rem; }
 .cards li, .own, .group { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 1.2rem; }
 .cards li { display: grid; gap: 0.6rem; align-content: start; grid-template-rows: auto auto 1fr auto; }
 .cards .go { justify-self: start; }
@@ -155,3 +155,5 @@ th, td { text-align: left; padding: 0.5rem 0.8rem 0.5rem 0; border-bottom: 1px s
 .side .found em, .side .to_person em { color: #fff; font-weight: 640; }
 @media (max-width: 640px) { .bar { grid-template-columns: 1fr; gap: 0.2rem; } }
 .audit ul { list-style: disc; padding: 0.6rem 0 0 1.2rem; display: grid; gap: 0.4rem; }
+.tick-box { display: flex; gap: 0.6rem; align-items: center; font-weight: 400; margin: 0; }
+.tick-box input { width: 1.1rem; height: 1.1rem; accent-color: var(--direct); }

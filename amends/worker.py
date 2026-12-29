@@ -88,6 +88,8 @@ async def run(pool: asyncpg.Pool, row: asyncpg.Record, worker: str, model: Model
             await flush()
 
     async def flush() -> None:
+        if row["crash"] and row["attempts"] == 1 and waiting and max(s.wave for s in waiting) >= 2:
+            raise Killed
         done = [waiting.pop() for _ in range(len(waiting))]
         if not done:
             return
@@ -200,12 +202,20 @@ async def slot(pool: asyncpg.Pool, model: Model, name: str) -> None:
             await asyncio.sleep(2)
 
 
+async def _die_if_asked(stage: str, order: Any) -> None:
+    """The worst moment to die: the bank has paid, and we have not noted it down."""
+    if stage == "transferred" and order["crash"] and order["attempts"] == 1:
+        raise Killed
+
+
 async def pay(pool: asyncpg.Pool, name: str) -> None:
     bank = Bank(pool)
     while True:
         try:
-            if not await deliver(pool, bank, name):
+            if not await deliver(pool, bank, name, hook=_die_if_asked):
                 await asyncio.sleep(0.7)
+        except Killed:
+            continue  # nothing was cleaned up; the orders wait until their lease runs out
         except (asyncpg.PostgresError, asyncpg.InterfaceError, OSError) as error:
             print(stable({"slot": name, "error": type(error).__name__}), flush=True)
             await asyncio.sleep(2)

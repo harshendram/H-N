@@ -71,7 +71,7 @@ async def test_everyone_is_paid_once_however_workers_die(pool, seed, monkeypatch
     await approve(pool, "r1", "direct", seen)
     rng, deaths = random.Random(seed), 0
 
-    async def maybe_die(_):
+    async def maybe_die(stage, order):
         if rng.random() < 0.12:
             raise ConnectionError("worker died")
 

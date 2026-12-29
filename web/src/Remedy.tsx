@@ -31,10 +31,10 @@ export function RemedyList({ recall, world, open, onPick }: Props) {
     return () => clearInterval(t);
   }, [waiting, load]);
 
-  const approve = async (g: Group) => {
+  const approve = async (g: Group, crash: boolean) => {
     setError(null);
     try {
-      await api.approve(recall, g.group, g.seal);
+      await api.approve(recall, g.group, g.seal, crash);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Something went wrong.");
     }
@@ -49,7 +49,7 @@ export function RemedyList({ recall, world, open, onPick }: Props) {
     <div className="remedies">
       {error && <p className="error" role="alert">{error}</p>}
       {ORDER.flatMap((name) => data.groups.filter((g) => g.group === name)).map((g) => (
-        <GroupCard key={g.group} recall={recall} world={world} group={g} open={open} onApprove={() => approve(g)} onPick={onPick} />
+        <GroupCard key={g.group} recall={recall} world={world} group={g} open={open} onApprove={(crash) => approve(g, crash)} onPick={onPick} />
       ))}
       {data.bank.paid > 0 && (
         <p className="bank" role="status">
@@ -63,7 +63,7 @@ export function RemedyList({ recall, world, open, onPick }: Props) {
 }
 
 function GroupCard({ recall, world, group: g, open, onApprove, onPick }: {
-  recall: string; world: World; group: Group; open: boolean; onApprove: () => void; onPick: (p: string) => void;
+  recall: string; world: World; group: Group; open: boolean; onApprove: (crash: boolean) => Promise<void>; onPick: (p: string) => void;
 }) {
   const [letter, setLetter] = useState<Letter | string | null>(null);
   const [all, setAll] = useState(false);
@@ -73,6 +73,7 @@ function GroupCard({ recall, world, group: g, open, onApprove, onPick }: {
   const [title, text] = (world.money ? undefined : TICKETS[g.group]) ?? NAMES[g.group];
   const worth = (n: number) => (world.money ? money(n) : count(n, "case"));
   const shown = all ? g.people : g.people.slice(0, 8);
+  const go = async (crash: boolean) => { setBusy(true); await onApprove(crash); setBusy(false); };
   const read = async () => {
     setLetter("Writing…");
     try { setLetter(await api.letter(recall, g.group)); } catch (e) { setLetter((e as Error).message); }
@@ -93,9 +94,11 @@ function GroupCard({ recall, world, group: g, open, onApprove, onPick }: {
       {payable && (
         <div className="row">
           {draft > 0
-            ? <button className="go" disabled={!open || busy} onClick={async () => { setBusy(true); await onApprove(); setBusy(false); }}>
-                {world.money ? `Approve ${count(draft, "payment")}` : `Reopen for ${count(draft, ...world.who)}`}</button>
-            : <p className="paid">{paid === g.people.length ? `Done for ${count(paid, ...world.who)}` : `Working… ${paid} of ${g.people.length}`}</p>}
+            ? <>
+                <button className="go" disabled={!open || busy} onClick={() => go(false)}>{world.money ? `Approve ${count(draft, "payment")}` : `Reopen for ${count(draft, ...world.who)}`}</button>
+                <button disabled={!open || busy} onClick={() => go(true)}>Approve, and kill the worker while it {world.money ? "pays" : "works"}</button>
+              </>
+            : <p className="paid">{paid === g.people.length ? `Done for ${count(paid, ...world.who)}` : `Working… ${paid} of ${g.people.length}. If a worker has died, its orders are sent again after 8 seconds.`}</p>}
           {world.money && letter === null && <button onClick={read}>Read the letter</button>}
         </div>
       )}

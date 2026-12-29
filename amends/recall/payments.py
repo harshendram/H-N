@@ -13,14 +13,14 @@ import asyncpg
 from amends.recall.remedy import seal
 
 LEASE = 8.0  # seconds
-Hook = Callable[[str], Awaitable[None]]
+Hook = Callable[[str, Any], Awaitable[None]]
 
 
 class Stale(Exception):
     """The list changed after the person looked at it."""
 
 
-async def approve(pool: asyncpg.Pool, recall_id: str, group: str, seen: str) -> int:
+async def approve(pool: asyncpg.Pool, recall_id: str, group: str, seen: str, *, crash: bool = False) -> int:
     async with pool.acquire() as con, con.transaction():
         rows = await con.fetch(
             """select subject_id, amount from remedies
@@ -35,8 +35,8 @@ async def approve(pool: asyncpg.Pool, recall_id: str, group: str, seen: str) -> 
             group,
         )
         await con.executemany(
-            "insert into outbox(key, recall_id, subject_id, amount) values ($1,$2,$3,$4)",
-            [(f"{recall_id}/{r['subject_id']}", recall_id, r["subject_id"], r["amount"]) for r in rows],
+            "insert into outbox(key, recall_id, subject_id, amount, crash) values ($1,$2,$3,$4,$5)",
+            [(f"{recall_id}/{r['subject_id']}", recall_id, r["subject_id"], r["amount"], crash) for r in rows],
         )
     return len(rows)
 
@@ -55,7 +55,7 @@ class Bank:
         return done.endswith(" 1")
 
 
-async def _nothing(_: str) -> None:
+async def _nothing(stage: str, order: Any) -> None:
     pass
 
 
@@ -68,11 +68,11 @@ async def deliver(pool: asyncpg.Pool, bank: Any, worker: str, *, batch: int = 20
            returning *""",
         worker, LEASE, batch,
     )  # fmt: skip
-    await hook("claimed")
+    await hook("claimed", None)
 
     async def send(r: Any) -> None:
         await bank.transfer(r["key"], r["subject_id"], r["amount"])
-        await hook("transferred")
+        await hook("transferred", r)
         async with pool.acquire() as con, con.transaction():
             await con.execute("update outbox set state = 'sent' where key = $1", r["key"])
             await con.execute(
@@ -80,7 +80,7 @@ async def deliver(pool: asyncpg.Pool, bank: Any, worker: str, *, batch: int = 20
                 r["recall_id"],
                 r["subject_id"],
             )
-        await hook("marked")
+        await hook("marked", r)
 
     await asyncio.gather(*(send(r) for r in rows))
     return len(rows)

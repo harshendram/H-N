@@ -70,11 +70,11 @@ export const api = {
   decisions: (w: string) => call<Decision[]>(`/worlds/${w}/decisions`),
   sources: (w: string) => call<Source[]>(`/worlds/${w}/sources`),
   scope: (w: string, text: string) => call<Scope>(`/worlds/${w}/scope`, { text }),
-  start: (ask: { world: string; preset?: string; source_id?: string; version?: number; body?: string; people?: number }) =>
+  start: (ask: { world: string; preset?: string; source_id?: string; version?: number; body?: string; people?: number; crash?: boolean }) =>
     call<{ id: string }>("/recalls", ask),
   recall: (id: string, after: number) => call<Recall>(`/recalls/${id}?after=${after}`),
   remedies: (id: string) => call<Remedies>(`/recalls/${id}/remedies`),
-  approve: (id: string, group: string, seal: string) => call<{ approved: number }>(`/recalls/${id}/approve`, { group, seal }),
+  approve: (id: string, group: string, seal: string, crash: boolean) => call<{ approved: number }>(`/recalls/${id}/approve`, { group, seal, crash }),
   kill: (id: string) => call<{ killed: boolean }>(`/recalls/${id}/kill`, {}),
   person: (id: string, who: string) => call<Person>(`/recalls/${id}/people/${who}`),
   letter: (id: string, group: string) => call<Letter>(`/recalls/${id}/letters/${group}`),

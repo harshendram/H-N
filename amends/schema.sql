@@ -96,6 +96,7 @@ create table if not exists recalls (
   error        text,
   worker       text,
   killed       boolean not null default false,
+  crash        boolean not null default false,    -- the visitor asked for the worker to die halfway
   lease_until  timestamptz,
   attempts     int not null default 0,
   asked        int not null default 0,            -- new answers bought so far, for the progress line
@@ -145,7 +146,8 @@ create table if not exists outbox (
   state        text not null default 'pending',   -- pending, sent
   worker       text,
   lease_until  timestamptz,
-  attempts     int not null default 0
+  attempts     int not null default 0,
+  crash        boolean not null default false     -- die after the bank has paid, before we note it down
 );
 
 -- The simulated bank. It has its own table and accepts each key once.
@@ -175,3 +177,5 @@ create table if not exists kv (key text primary key, value jsonb not null, at ti
 
 -- Columns added after the first release.
 alter table recalls add column if not exists asked int not null default 0;
+alter table recalls add column if not exists crash boolean not null default false;
+alter table outbox add column if not exists crash boolean not null default false;

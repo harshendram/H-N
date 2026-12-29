@@ -6,6 +6,7 @@ import pytest
 
 from amends import worker
 from amends.api import app as api
+from amends.recall import payments
 from tests.conftest import FIXED, RULE, SHOP, ShopModel, fill_shop
 
 
@@ -68,6 +69,23 @@ async def test_the_whole_visitor_path(site, pool):
             break
         await asyncio.sleep(0.05)
     assert (bank["paid"], bank["amount"], bank["twice"]) == (10, 10_000, 0)
+
+
+async def test_crashes_on_request_change_nothing_for_the_people(site, monkeypatch):
+    monkeypatch.setattr(worker, "LEASE", 1.0)
+    monkeypatch.setattr(payments, "LEASE", 0.5)
+    made = (await site.post("/api/recalls", json={"world": "shop", "preset": "blue", "crash": True})).json()
+    state = await finish(site, made["id"])
+    assert state["attempts"] == 2 and state["stats"]["knock_on"] == 10
+    (group,) = (await site.get(f"/api/recalls/{made['id']}/remedies")).json()["groups"]
+    ask = {"group": "both", "seal": group["seal"], "crash": True}
+    assert (await site.post(f"/api/recalls/{made['id']}/approve", json=ask)).json() == {"approved": 10}
+    for _ in range(200):
+        data = (await site.get(f"/api/recalls/{made['id']}/remedies")).json()
+        if data["groups"][0]["states"].get("paid") == 10:
+            break
+        await asyncio.sleep(0.05)
+    assert data["bank"] == {"paid": 10, "amount": 10_000, "twice": 0, "sent": 20}
 
 
 async def test_a_visitors_own_edit_runs_on_a_few_whole_people(site):
