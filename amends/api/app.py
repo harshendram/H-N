@@ -410,14 +410,14 @@ async def report(recall_id: str, pool: Pool) -> Response:
     out = io.StringIO()
     table = csv.writer(out)
     owed = f"owed to this {world.who[0]} in total ({'US dollars' if world.money else 'cases to reopen'})"
-    table.writerow(["case", world.who[0], "decided", "decision", "verdict", "cause", "corrected decision",
+    table.writerow(["case", world.who[0], "decided", "decision", "reached through", "verdict", "corrected decision",
                     "answers with the corrected text", "answers with the original text", "p", "remedy", owed])  # fmt: skip
     for r in rows:
         evidence = r["evidence"] or {}
         amount = (r["amount"] / 100 if world.money else r["amount"]) if r["state"] else ""
         table.writerow([
-            r["case_id"], r["name"], r["occurred_at"].strftime("%Y-%m-%d"), world.label(r["outcome"]), r["verdict"],
-            {"direct": "wrong document", "knock_on": "earlier decision"}[r["via"]],
+            r["case_id"], r["name"], r["occurred_at"].strftime("%Y-%m-%d"), world.label(r["outcome"]),
+            {"direct": "the wrong document", "knock_on": "an earlier decision"}[r["via"]], r["verdict"],
             world.label(r["new"]) if r["new"] else "", answers(evidence, "corrected"), answers(evidence, "control"),
             f"{evidence['p']:.4f}" if evidence.get("p") is not None else "", r["state"] or "none", amount,
         ])  # fmt: skip

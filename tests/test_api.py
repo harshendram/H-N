@@ -55,7 +55,7 @@ async def test_the_whole_visitor_path(site, pool):
     lines = (await site.get(f"/api/recalls/{made['id']}/report.csv")).text.splitlines()
     assert len(lines) == 1 + state["stats"]["reached_decisions"]
     (first,) = (x for x in lines if x.startswith("p01a,"))
-    assert "changed,wrong document,$10,8 x $10,8 x $50," in first and first.endswith("draft,10.0")
+    assert "$50,the wrong document,changed,$10,8 x $10,8 x $50," in first and first.endswith("draft,10.0")
 
     person = (await site.get(f"/api/recalls/{made['id']}/people/p01")).json()
     second = next(s for s in person["steps"] if s["id"] == "p01b/judge")
