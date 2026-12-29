@@ -3,8 +3,8 @@ import { api, ApiError, count, money, type Group, type GroupName, type Letter, t
 
 const NAMES: Record<GroupName, [string, string]> = {
   direct: ["Judged on the wrong document", "Pay the difference."],
-  knock_on: ["Harmed only by an earlier wrong decision", "Their own claim never touched the wrong document. A search for it would miss them."],
-  both: ["Harmed twice", "The wrong document spoiled one decision, and that decision spoiled the next."],
+  knock_on: ["Owed only because of an earlier decision", "Their own claim never touched the wrong document. A search for it would miss them."],
+  both: ["Two decisions changed", "The wrong document changed one decision, and that decision changed the next. The amount is the sum of both."],
   needs_person: ["Unclear", "The answers did not settle, so nobody is paid or told anything until a person decides."],
   no_payment: ["Received too much", "They keep it. Amends never takes money back by itself."],
 };

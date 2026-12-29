@@ -16,9 +16,10 @@ Three things make this hard:
 
 1. **Asking again is not enough.** A language model can answer the same question differently. A simple re-run flags people
    whose case never changed.
-2. **Harm travels.** A passenger is wrongly refused and gets a small consolation credit. The airline allows one credit a
-   year, so her next, unrelated claim pays less. That second decision never read the wrong bulletin.
-3. **People need a remedy, not a report.** One correct amount each, approved by a person and paid once.
+2. **People need a remedy, not a report.** One correct amount each, approved by a person and paid once.
+3. **Decisions build on each other.** The airline gives one goodwill credit a year. If the first claim is decided
+   differently, the next one may change too, although it never read the wrong bulletin. This turned out to be rare: in
+   our outage recall, 1 of 105 later claims changed, and nobody was confirmed worse off because of it.
 
 ## What Amends does
 
@@ -33,7 +34,7 @@ Three things make this hard:
 ## Try it in two minutes
 
 1. Open the site and choose **The outage bulletin was wrong**. Each dot is one decision.
-2. Click a dot to see the person, the evidence and the harm that travelled.
+2. Click a dot to see the person, both sets of answers, and why the decision counts as changed or not.
 3. Approve a group. Choose the button that also kills the worker, and watch that nobody is paid twice.
 4. Choose **Change a rule yourself**, edit a sentence, and see who would have been affected.
 

@@ -96,7 +96,7 @@ def invent(seed: int = 719) -> tuple[list[dict], list[dict]]:
         claim(who, outage[i % len(outage)])
     for _ in range(45):
         claim(person(), rng.choice(other))
-    # People who fly again a week later. Over-represented on purpose: they are how harm travels.
+    # People who fly again a week later. Over-represented on purpose: only they can show an effect on later claims.
     for who in rng.sample(outage_people, 105):
         claim(who, rng.choice(late), repeat=True)
     for who in rng.sample(early_people, 25):

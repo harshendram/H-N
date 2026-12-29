@@ -12,7 +12,11 @@
   version could lead a later decision elsewhere.
 - **The descriptions in the patch desk are today's.** The scores, vectors and dates are historic. The public record does
   not make old descriptions easy to restore.
-- **The claims are invented, and repeat passengers are over-represented.** We did this so that knock-on harm can be studied. Real
+- **Changes that spread were rare in our airline data.** We expected wrong decisions to harm later claims by the same
+  people. In the outage recall, 1 of 105 later claims changed, 8 were unclear, and nobody was confirmed worse off. The
+  reason is the airline's own policy: the goodwill credit, the only link between claims, does not depend on the cause of a
+  delay. We did not change the policy to get a better number. Companies whose decisions depend more on each other may differ.
+- **The claims are invented, and repeat passengers are over-represented.** We did this so that effects on later claims can be studied. Real
   shares will differ. Flights, delays and causes are real; remarks and flight numbers are invented.
 - **The demo airline believes what a passenger writes.** Someone who invents a receipt gets it recorded as a claim. In our
   check of hostile messages, an invented manager's note and a plain lie each added a $900 hotel every time. Code caps

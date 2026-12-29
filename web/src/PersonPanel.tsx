@@ -51,7 +51,7 @@ function Case({ n, id, person, recall, world }: { n: number; id: string; person:
     <section className="case">
       <h3>{world.money ? (n === 0 ? "Claim" : "Later claim") : "Vulnerability"} {id}<time>{new Date(steps[0]!.at).toLocaleDateString("en-US", { day: "numeric", month: "long", timeZone: "UTC" })}</time></h3>
       {decision?.via === "knock_on" && decision.verdict === "changed" && (
-        <p className="spread">{world.money ? "This claim never read the wrong document. It was spoiled by the note from an earlier one." : "This score was never wrong. The decision was spoiled by an earlier one in the team's log."}</p>
+        <p className="spread">{world.money ? "This claim never read the wrong document. It changed because an earlier claim was decided differently." : "This score was never wrong. The decision changed because of an earlier one in the team's log."}</p>
       )}
       {texts.map((t) => <details key={t}><summary>{TEXTS[t.split("/")[0]!] ?? "The record"}</summary><p className="pre">{person.texts[t]}</p></details>)}
       <ol>{steps.map((s) => <Step key={s.id} s={s} recall={recall} />)}</ol>

@@ -11,7 +11,7 @@ export const MARK_TEXT: Record<Mark, string> = {
   waiting: "Not affected or not checked yet",
   same: "Checked, same result",
   direct: "Would have been different",
-  knock_on: "Harmed by an earlier wrong decision",
+  knock_on: "Changed by an earlier decision",
   person: "Unclear, a person decides",
 };
 
@@ -61,7 +61,7 @@ type Props = {
   onPick: (person: string) => void;
 };
 
-/** Every decision is a dot, placed on the day it was made. Harm travels forward in time. */
+/** Every decision is a dot, placed on the day it was made. Changes can only spread forward in time. */
 export const Field = memo(function Field({ decisions, settled, inScope, chosen, onPick }: Props) {
   const phone = usePhone();
   const { dots, ticks, month, width, height } = useMemo(() => layout(decisions, phone), [decisions, phone]);

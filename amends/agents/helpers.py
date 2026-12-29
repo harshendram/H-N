@@ -105,8 +105,8 @@ def examine_request(question: str, corrected: list[str], original: list[str]) ->
 
 HOW = {
     "direct": "A decision about the person used the wrong document.",
-    "knock_on": "The wrong document affected an earlier decision, and that decision then spoiled a later, separate one.",
-    "both": "A decision used the wrong document, and that decision then spoiled a later, separate one as well.",
+    "knock_on": "The wrong document affected an earlier decision, and that decision then changed a later, separate one.",
+    "both": "A decision used the wrong document, and that decision then changed a later, separate one as well.",
 }
 _SLOTS = ("{name}", "{amount}", "{claims}")
 

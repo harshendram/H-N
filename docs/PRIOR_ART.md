@@ -25,7 +25,7 @@ We found no system that combines these four things:
 
 1. the past decisions of many people at once,
 2. replays that are controlled for the model's own randomness,
-3. harm that travelled to later, unrelated decisions,
+3. changes that spread to later, separate decisions (rare in our own data, see [LIMITS](LIMITS.md)),
 4. one remedy per person.
 
 We searched papers, products and 283 public repositories of this hackathon in December 2026. A search can miss things.

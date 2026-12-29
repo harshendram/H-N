@@ -8,7 +8,7 @@ Site: https://tj9tcc0043.execute-api.us-east-1.amazonaws.com
 
 | Claim | How to check |
 |---|---|
-| Harm that travelled is found | Recall **The outage bulletin was wrong** and click an orange dot. The panel shows the earlier decision that caused it |
+| A change that spreads to a later decision is followed | Recall **The outage bulletin was wrong** and click the orange dot. This is rare: 1 of 105 later claims changed |
 | It works on your correction, not only on ours | **Change a rule yourself**. The answers are new, so this takes about a minute |
 | A crash changes nothing | Tick **Kill the worker halfway** before you start |
 | Nobody is paid twice | Approve with the button that kills the worker. The page then shows orders sent, people paid, and payments made twice |
