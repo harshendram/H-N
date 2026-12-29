@@ -5,8 +5,13 @@ from typing import Any
 from amends.world import World
 from worlds.airline import rules as airline_rules
 from worlds.airline.desk import WORLD as AIRLINE
+from worlds.patchdesk import rules as patch_rules
+from worlds.patchdesk.desk import WORLD as PATCHDESK
 
-WORLDS: dict[str, World] = {AIRLINE.name: AIRLINE}
-CORRECTIONS: dict[str, dict[str, dict[str, Any]]] = {AIRLINE.name: airline_rules.CORRECTIONS}
+WORLDS: dict[str, World] = {w.name: w for w in (AIRLINE, PATCHDESK)}
+CORRECTIONS: dict[str, dict[str, dict[str, Any]]] = {
+    AIRLINE.name: airline_rules.CORRECTIONS,
+    PATCHDESK.name: patch_rules.CORRECTIONS,
+}
 # What visitors may edit. Messages and prompts are left out: they belong to other people.
-EDITABLE = {"airline": ("policy", "bulletin")}
+EDITABLE = {"airline": ("policy", "bulletin"), "patchdesk": ("policy",)}

@@ -178,6 +178,6 @@ WORLD = World(
             ),
         )
     },
-    cents=lambda outcome: outcome["expenses"] + outcome["goodwill"],
+    amount=lambda outcome: outcome["expenses"] + outcome["goodwill"],
     label=_label,
 )

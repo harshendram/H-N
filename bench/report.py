@@ -1,0 +1,123 @@
+"""Rebuild every published table from the committed result files. Asks no model and needs no database.
+
+python -m bench.report
+"""
+
+import json
+from collections import defaultdict
+from pathlib import Path
+from typing import Any
+
+RESULTS = Path("bench/results")
+METHODS = {
+    "amends": "Amends",
+    "rerun_once": "Run everything again once",
+    "no_control": "Majority of five new runs",
+    "ask_model": "Ask a model what would change",
+    "readers": "Everyone who read the document",
+    "time_window": "Everyone decided in that period",
+}
+TITLES = {
+    "airline-outage": "Wrong outage bulletin (large effect)",
+    "airline-prompt": "Faulty prompt release (spread out)",
+    "airline-meals": "Typing error in the meal rule (small effect)",
+    "airline-wording": "Rewording that changes nothing",
+    "patchdesk-december": "Real NVD score corrections",
+}
+
+
+def score(rows: list[dict[str, Any]], method: str, money: bool) -> dict[str, Any]:
+    out: dict[str, Any] = {"found": 0, "missed": 0, "to_person": 0, "wrong": 0, "knock_on_found": 0}
+    paid: dict[str, int] = defaultdict(int)
+    owed: dict[str, int] = defaultdict(int)
+    held: set[str] = set()
+    for r in rows:
+        truth, m = r["truth"], r[method]
+        flagged = m["verdict"] == "changed" if method == "amends" else m["changed"]
+        unsure = method == "amends" and (m["verdict"] in ("unstable", "cannot_replay") or (flagged and not m["clear"]))
+        if truth["changed"]:
+            owed[r["person"]] += truth["due"] - r["received"]
+        if unsure:
+            held.add(r["person"])
+        elif flagged and "due" in m:
+            paid[r["person"]] += m["due"] - r["received"]
+        if truth["ambiguous"]:
+            continue
+        if truth["changed"]:
+            out["to_person" if unsure else "found" if flagged else "missed"] += 1
+            out["knock_on_found"] += flagged and not unsure and r["via"] == "knock_on"
+        elif flagged and not unsure:
+            out["wrong"] += 1
+    if money and "due" in rows[0][method]:
+        people = ({*paid} | {*owed}) - held
+        out["money_wrong"] = sum(abs(max(0, paid[p]) - max(0, owed[p])) for p in people)
+        out["people_paid_wrong"] = sum(max(0, paid[p]) != max(0, owed[p]) for p in people)
+        out["people_held"] = len(held)
+    return out
+
+
+def main() -> None:
+    summary: dict[str, Any] = {"corrections": [], "oracle": None}
+    for name, title in TITLES.items():
+        path = RESULTS / f"{name}.json"
+        if not path.exists():
+            continue
+        data = json.loads(path.read_text(encoding="utf-8"))
+        rows, money = data["rows"], data["world"] == "airline"
+        clear = [r for r in rows if not r["truth"]["ambiguous"]]
+        summary["corrections"].append({
+            "key": name, "title": title, "money": money, "people": data["people_checked"], "decisions": len(rows),
+            "set_aside": len(rows) - len(clear), "changed": sum(r["truth"]["changed"] for r in clear),
+            "knock_on": sum(r["truth"]["changed"] and r["via"] == "knock_on" for r in clear),
+            "truth_answers": data["truth_answers_per_world"], "stats": data["stats"],
+            "methods": [{"key": k, "name": v, **score(rows, k, money)} for k, v in METHODS.items()],
+        })  # fmt: skip
+    if (RESULTS / "oracle.json").exists():
+        summary["oracle"] = json.loads((RESULTS / "oracle.json").read_text(encoding="utf-8"))
+    text = json.dumps(summary, indent=1)
+    Path("web/src/results.json").write_text(text, encoding="utf-8", newline="\n")
+    Path("docs/RESULTS.md").write_text(_markdown(summary), encoding="utf-8", newline="\n")
+    print(_markdown(summary))
+
+
+def _markdown(s: dict[str, Any]) -> str:
+    lines = [
+        "# Results",
+        "",
+        "Made by `python -m bench.report` from the files in `bench/results`. Do not edit by hand.",
+        "",
+    ]
+    for c in s["corrections"]:
+        lines += [
+            f"## {c['title']}", "",
+            f"{c['people']} people picked at random, {c['decisions']} decisions. Truth: {c['truth_answers']} fresh answers "
+            f"per decision in each world. {c['changed']} decisions truly changed, {c['knock_on']} of them only through an "
+            f"earlier decision. {c['set_aside']} had no single right answer and are left out.", "",
+            "| Method | Found | Missed | Sent to a person | Wrongly changed |" + (" Money paid wrongly |" if c["money"] else ""),
+            "|---|---|---|---|---|" + ("---|" if c["money"] else ""),
+        ]  # fmt: skip
+        for m in c["methods"]:
+            row = f"| {m['name']} | {m['found']} | {m['missed']} | {m['to_person']} | {m['wrong']} |"
+            if c["money"]:
+                row += f" ${m['money_wrong'] / 100:,.0f} |" if "money_wrong" in m else " gives no amounts |"
+            lines.append(row)
+        lines.append("")
+    if s["oracle"]:
+        lines += [
+            "## Check against the written policy", "",
+            "Every reached claim, compared with the policy coded by hand (expenses only, no model). Claims where the desk had "
+            "already broken the policy by itself are left out.", "",
+            "| Correction | Should change | Found | Right amount | Sent to a person | Missed | Wrongly changed |",
+            "|---|---|---|---|---|---|---|",
+        ]  # fmt: skip
+        for k, o in s["oracle"].items():
+            lines.append(
+                f"| {TITLES[f'airline-{k}']} | {o['should_change']} | {o['found']} | {o['amount_right']} | {o['to_person']} "
+                f"| {o['missed']} | {o['wrongly_changed']} |"
+            )
+        lines.append("")
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    main()

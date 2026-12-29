@@ -80,10 +80,14 @@ class World:
     name: str
     title: str
     agents: dict[str, Agent]
-    # Money for one outcome, in cents. Zero for worlds without payments.
-    cents: Callable[[dict[str, Any]], int]
+    # What one outcome is worth to the person: cents of money, or how urgently their case was handled.
+    amount: Callable[[dict[str, Any]], int]
     # Short label for an outcome, shown in the interface.
     label: Callable[[dict[str, Any]], str]
+    # True if the remedy is a payment. Otherwise it is a reopened case, and amounts are never added up.
+    money: bool = True
+    # What the affected are called, one and many.
+    who: tuple[str, str] = ("person", "people")
 
 
 def schema(**properties: Any) -> dict[str, Any]:

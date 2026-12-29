@@ -43,12 +43,12 @@ async def test_a_killed_worker_is_replaced_and_no_answer_is_bought_twice(pool, m
     kinds = [r["kind"] for r in await pool.fetch("select kind from recall_events order by seq")]
     assert row["attempts"] == 2 and "worker_died" in kinds
     assert row["stats"]["verdicts"]["changed"] == 20 and row["stats"]["knock_on"] == 10
-    assert row["stats"]["owed_cents"] == 10 * (1000 - 5000 + 5000)
+    assert row["stats"]["owed"] == 10 * (1000 - 5000 + 5000)
     # Every stored answer was bought once, apart from calls that were in the air when the worker died.
     assert model.calls <= await pool.fetchval("select count(*) from samples") + 48
 
 
-async def _fast_keep(pool, recall_id, name):
+async def _fast_keep(pool, recall_id, name, asked):
     while True:
         await asyncio.sleep(0.05)
         row = await pool.fetchrow(

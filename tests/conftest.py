@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import os
 import random
+import uuid
 from datetime import UTC, datetime, timedelta
 
 import asyncpg
@@ -13,24 +14,37 @@ from amends import db, ledger
 from amends.runtime.model import Answer
 from amends.world import Agent, Read, Request, Source, World, choice, schema
 
-TEST_DB = os.environ.get("TEST_DATABASE_URL", "postgresql://amends:amends@localhost:15432/amends_test")
+SERVER = os.environ.get("TEST_DATABASE_SERVER", "postgresql://amends:amends@localhost:15432")
+TEMPLATE = f"amends_test_{hashlib.sha256(db.SCHEMA.read_bytes()).hexdigest()[:10]}"  # a new schema, a new template
+
+
+async def _template(admin: asyncpg.Connection) -> None:
+    """An empty database with the schema. The first test that needs it makes it."""
+    await admin.execute("select pg_advisory_lock(815)")
+    try:
+        if not await admin.fetchval("select 1 from pg_database where datname = $1", TEMPLATE):
+            await admin.execute(f"create database {TEMPLATE}_new")
+            con = await asyncpg.connect(f"{SERVER}/{TEMPLATE}_new")
+            await con.execute(db.SCHEMA.read_text(encoding="utf-8"))
+            await con.close()
+            await admin.execute(f"alter database {TEMPLATE}_new rename to {TEMPLATE}")
+    finally:
+        await admin.execute("select pg_advisory_unlock(815)")
 
 
 @pytest.fixture
 async def pool():
-    base, name = TEST_DB.rsplit("/", 1)
-    name = f"{name}_{os.environ.get('PYTEST_XDIST_WORKER', 'main')}"
-    admin = await asyncpg.connect(f"{base}/postgres")
-    if not await admin.fetchval("select 1 from pg_database where datname = $1", name):
-        await admin.execute(f'create database "{name}"')
-    await admin.execute(f'alter database "{name}" set synchronous_commit = off')  # faster; tests need no durability
-    await admin.close()
-    pool = await db.connect(f"{base}/{name}", size=8)
-    async with pool.acquire() as con:
-        await con.execute("drop schema public cascade; create schema public")
-    await db.migrate(pool)
+    """A private database for each test, so that tests can run side by side."""
+    name = f"amends_run_{uuid.uuid4().hex[:12]}"
+    admin = await asyncpg.connect(f"{SERVER}/postgres")
+    await _template(admin)
+    await admin.execute(f"create database {name} template {TEMPLATE}")
+    await admin.execute(f"alter database {name} set synchronous_commit = off")
+    pool = await db.connect(f"{SERVER}/{name}", size=8)
     yield pool
     await pool.close()
+    await admin.execute(f"drop database {name} with (force)")
+    await admin.close()
 
 
 def _judge(slots):
@@ -52,7 +66,7 @@ SHOP = World(
         ),
         "note": Agent("note", "gpt-5.4-mini", "none", schema(note={"type": "string"}), _note, lambda o, s: o, tested=False),
     },
-    cents=lambda o: o["cents"],
+    amount=lambda o: o["cents"],
     label=lambda o: f"${o['cents'] / 100:.0f}",
 )  # fmt: skip
 

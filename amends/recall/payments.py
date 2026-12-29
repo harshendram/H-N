@@ -23,11 +23,11 @@ class Stale(Exception):
 async def approve(pool: asyncpg.Pool, recall_id: str, group: str, seen: str) -> int:
     async with pool.acquire() as con, con.transaction():
         rows = await con.fetch(
-            """select subject_id, amount_cents from remedies
+            """select subject_id, amount from remedies
                where recall_id = $1 and grp = $2 and state = 'draft' order by subject_id for update""",
             recall_id, group,
         )  # fmt: skip
-        if seal((r["subject_id"], r["amount_cents"]) for r in rows) != seen or not rows:
+        if seal((r["subject_id"], r["amount"]) for r in rows) != seen or not rows:
             raise Stale
         await con.execute(
             "update remedies set state = 'approved' where recall_id = $1 and grp = $2 and state = 'draft'",
@@ -35,8 +35,8 @@ async def approve(pool: asyncpg.Pool, recall_id: str, group: str, seen: str) -> 
             group,
         )
         await con.executemany(
-            "insert into outbox(key, recall_id, subject_id, amount_cents) values ($1,$2,$3,$4)",
-            [(f"{recall_id}/{r['subject_id']}", recall_id, r["subject_id"], r["amount_cents"]) for r in rows],
+            "insert into outbox(key, recall_id, subject_id, amount) values ($1,$2,$3,$4)",
+            [(f"{recall_id}/{r['subject_id']}", recall_id, r["subject_id"], r["amount"]) for r in rows],
         )
     return len(rows)
 
@@ -49,7 +49,7 @@ class Bank:
 
     async def transfer(self, key: str, subject_id: str, cents: int) -> bool:
         done = await self.pool.execute(
-            "insert into bank_transfers(key, subject_id, amount_cents) values ($1,$2,$3) on conflict do nothing",
+            "insert into bank_transfers(key, subject_id, amount) values ($1,$2,$3) on conflict do nothing",
             key, subject_id, cents,
         )  # fmt: skip
         return done.endswith(" 1")
@@ -71,7 +71,7 @@ async def deliver(pool: asyncpg.Pool, bank: Any, worker: str, *, batch: int = 20
     await hook("claimed")
 
     async def send(r: Any) -> None:
-        await bank.transfer(r["key"], r["subject_id"], r["amount_cents"])
+        await bank.transfer(r["key"], r["subject_id"], r["amount"])
         await hook("transferred")
         async with pool.acquire() as con, con.transaction():
             await con.execute("update outbox set state = 'sent' where key = $1", r["key"])

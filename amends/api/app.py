@@ -6,11 +6,13 @@ import uuid
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Annotated, Any
 
 import asyncpg
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from amends import config, db, ledger
@@ -38,6 +40,26 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Amends", lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json")
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
+SITE = Path(__file__).resolve().parents[2] / "web" / "dist"
+_CSP = (
+    "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
+    "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+)
+
+
+@app.middleware("http")
+async def headers(request: Request, call_next: Any) -> Any:
+    reply = await call_next(request)
+    if not request.url.path.startswith("/api/docs"):  # the API explorer loads its scripts from a CDN
+        reply.headers["content-security-policy"] = _CSP
+    reply.headers["x-content-type-options"] = "nosniff"
+    reply.headers["referrer-policy"] = "no-referrer"
+    reply.headers["strict-transport-security"] = "max-age=31536000"
+    kept = request.url.path.startswith("/assets/")  # file names there contain a hash of the content
+    reply.headers["cache-control"] = "public, max-age=31536000, immutable" if kept else "no-cache"
+    return reply
+
+
 _seen: dict[tuple[str, str], deque[float]] = defaultdict(deque)
 
 
@@ -45,9 +67,8 @@ def limit(name: str, times: int, seconds: int):
     """At most `times` calls per visitor. Enough to stop a loop; the daily budget is the real limit."""
 
     def check(request: Request) -> None:
-        # The load balancer appends the address it saw, so the last entries are the ones we can trust.
-        chain = [x.strip() for x in request.headers.get("x-forwarded-for", "").split(",") if x.strip()]
-        who = chain[-2] if len(chain) >= 2 else (chain[-1] if chain else request.client.host if request.client else "?")
+        # On AWS the gateway sets this header itself, so a visitor cannot choose it.
+        who = request.headers.get("x-visitor") or (request.client.host if request.client else "?")
         calls, now = _seen[name, who], time.monotonic()
         while calls and calls[0] < now - seconds:
             calls.popleft()
@@ -97,7 +118,7 @@ async def worlds(pool: Pool) -> list[dict[str, Any]]:
     facts = {r["world"]: dict(r) for r in rows}
     return [
         {
-            "name": w.name, "title": w.title, **facts.get(w.name, {}),
+            "name": w.name, "title": w.title, "money": w.money, "who": w.who, **facts.get(w.name, {}),
             "corrections": [{"key": k, "title": c["title"], "story": c["story"], "edits": len(c["edits"]),
                              "find": c["edits"][0][2], "replace": c["edits"][0][3]}
                             for k, c in CORRECTIONS[w.name].items()],
@@ -116,7 +137,7 @@ async def decisions(name: str, pool: Pool) -> list[list[Any]]:
         name,
     )
     return [
-        [r["id"], r["case_id"], r["subject_id"], r["occurred_at"].strftime("%Y-%m-%d"), world.cents(r["outcome"]),
+        [r["id"], r["case_id"], r["subject_id"], r["occurred_at"].strftime("%Y-%m-%d"), world.amount(r["outcome"]),
          world.label(r["outcome"])]
         for r in rows
     ]  # fmt: skip
@@ -237,7 +258,7 @@ async def progress(recall_id: str, pool: Pool, after: int = 0) -> dict[str, Any]
     source = await first_edit(pool, row)
     return {
         "id": recall_id, "world": row["world"], "title": row["title"], "status": row["status"], "stats": row["stats"],
-        "error": row["error"], "attempts": row["attempts"], "ahead": ahead, "purpose": row["purpose"],
+        "error": row["error"], "attempts": row["attempts"], "ahead": ahead, "asked": row["asked"], "purpose": row["purpose"],
         "people": len(row["subjects"]) if row["subjects"] else None,
         "source": source,
         "events": [{"seq": e["seq"], "kind": e["kind"], **e["data"]} for e in events],
@@ -248,23 +269,23 @@ async def progress(recall_id: str, pool: Pool, after: int = 0) -> dict[str, Any]
 async def remedies(recall_id: str, pool: Pool) -> dict[str, Any]:
     row = await recall_of(pool, recall_id)
     rows = await pool.fetch(
-        """select r.subject_id, s.name, r.amount_cents, r.grp, r.state, r.detail from remedies r
+        """select r.subject_id, s.name, r.amount, r.grp, r.state, r.detail from remedies r
            join subjects s on s.world = $2 and s.id = r.subject_id where r.recall_id = $1 order by r.subject_id""",
         recall_id, row["world"],
     )  # fmt: skip
     groups: dict[str, dict[str, Any]] = {}
     for r in rows:
-        g = groups.setdefault(r["grp"], {"group": r["grp"], "people": [], "total_cents": 0, "states": defaultdict(int)})
+        g = groups.setdefault(r["grp"], {"group": r["grp"], "people": [], "total": 0, "states": defaultdict(int)})
         g["people"].append(
-            {"id": r["subject_id"], "name": r["name"], "cents": r["amount_cents"], "state": r["state"],
+            {"id": r["subject_id"], "name": r["name"], "amount": r["amount"], "state": r["state"],
              "cases": [x["case"] for x in r["detail"]["lines"]]}
         )  # fmt: skip
-        g["total_cents"] += r["amount_cents"]
+        g["total"] += r["amount"]
         g["states"][r["state"]] += 1
     for g in groups.values():
-        g["seal"] = seal((p["id"], p["cents"]) for p in g["people"] if p["state"] == "draft")
+        g["seal"] = seal((p["id"], p["amount"]) for p in g["people"] if p["state"] == "draft")
     transfers = await pool.fetchrow(
-        """select count(*) as paid, coalesce(sum(amount_cents), 0) as cents,
+        """select count(*) as paid, coalesce(sum(amount), 0) as amount,
                   count(*) - count(distinct subject_id) as twice,
                   (select coalesce(sum(attempts), 0) from outbox where recall_id = $1) as sent
            from bank_transfers where key like $1 || '/%'""",
@@ -341,7 +362,7 @@ async def person(recall_id: str, subject_id: str, pool: Pool) -> dict[str, Any]:
         })  # fmt: skip
     texts = {s.id: s.body for s in wanted.values() if s.kind in ("message", "flight", "record", "advisory")}
     remedy = await pool.fetchrow(
-        "select amount_cents, grp, state, detail from remedies where recall_id = $1 and subject_id = $2",
+        "select amount, grp, state, detail from remedies where recall_id = $1 and subject_id = $2",
         recall_id,
         subject_id,
     )
@@ -414,7 +435,7 @@ async def letter(recall_id: str, group: str, request: Request, pool: Pool) -> di
     if group not in helpers.HOW:
         raise HTTPException(404, "No letters for this group")
     who = await pool.fetchrow(
-        """select s.name, r.amount_cents, r.detail from remedies r join subjects s on s.world = $3 and s.id = r.subject_id
+        """select s.name, r.amount, r.detail from remedies r join subjects s on s.world = $3 and s.id = r.subject_id
            where r.recall_id = $1 and r.grp = $2 order by r.subject_id limit 1""",
         recall_id, group, row["world"],
     )  # fmt: skip
@@ -426,7 +447,7 @@ async def letter(recall_id: str, group: str, request: Request, pool: Pool) -> di
     cases = [x["case"] for x in who["detail"]["lines"] if x["due"] != x["received"]]
     return {
         "template": template,
-        "example": helpers.fill_letter(template, name=who["name"], cents=who["amount_cents"], claims=cases),
+        "example": helpers.fill_letter(template, name=who["name"], cents=who["amount"], claims=cases),
     }
 
 
@@ -458,3 +479,7 @@ async def showcase(pool: Pool) -> list[dict[str, Any]]:
            where purpose = 'showcase' and status = 'review' order by world, title, finished_at desc"""
     )
     return [{**dict(r), "finished_at": r["finished_at"].isoformat()} for r in rows]
+
+
+if SITE.exists():  # last, so that it never hides an API route
+    app.mount("/", StaticFiles(directory=SITE, html=True))

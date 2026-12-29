@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, count, money, type Decision, type World } from "./api";
+import { api, count, money, type Audit, type Decision, type World } from "./api";
 import { Diff } from "./Diff";
 import { Evidence } from "./Evidence";
 import { Field, Legend, markOf, type Mark } from "./Field";
@@ -76,10 +76,11 @@ function Desk({ world, recall, go }: { world: World; recall: string | null; go: 
       </section>
       <div id="result" className="board">
         <div className="boardhead">
-          <h2>{r ? r.title : `${count(world.decisions, "decision")} about ${count(world.people, "person", "people")}`}</h2>
+          <h2>{r ? r.title : `${count(world.decisions, "decision")} about ${count(world.people, ...world.who)}`}</h2>
           {r && <button onClick={() => go(world.name)}>Start over</button>}
         </div>
         {r && <Diff before={r.source.before} after={r.source.after} />}
+        {r && r.source.edits > 1 && <p className="quiet">This is one of {r.source.edits} corrected documents in this recall.</p>}
         <Field decisions={decisions} settled={live.settled} inScope={Boolean(r)} chosen={who} onPick={setWho} />
         {r && <Legend counts={counts} />}
         {r && (
@@ -87,10 +88,10 @@ function Desk({ world, recall, go }: { world: World; recall: string | null; go: 
             {live.error && <p className="error">{live.error}</p>}
             {r.status === "failed" ? <p className="error">{FAILED[r.error ?? ""] ?? FAILED.internal}</p>
               : r.status === "queued" ? <p>{r.ahead ? `Waiting for ${count(r.ahead, "other recall")}.` : "Waiting for a worker."}</p>
-              : !live.done ? <p>Wave {live.wave || 1}. Asked the model {count(live.asked, "new question")}, reused {count(live.reused, "stored answer")}.</p>
+              : !live.done ? <p>Wave {live.wave || 1}. Asked the model {count(Math.max(live.asked, running ? r.asked : 0), "new question")}, reused {count(live.reused, "stored answer")}.</p>
               : stats?.seconds !== undefined && (
                 <p>Finished in {stats.seconds} seconds with {count(stats.asked!, "new question")} and {count(stats.reused!, "stored answer")}.
-                  {r.people ? ` Tried on ${count(r.people, "person", "people")}.` : ""} At most about {Math.round(stats.fdr! * 100)}% of the changed decisions should be there by chance.</p>)}
+                  {r.people ? ` Tried on ${count(r.people, ...world.who)}.` : ""} At most about {Math.round(stats.fdr! * 100)}% of the changed decisions should be there by chance.</p>)}
             {running && <button className="kill" onClick={() => api.kill(r.id)}>Kill the worker</button>}
             {live.log.length > 1 && <ul className="log">{live.log.map((l, i) => <li key={i}>{l}</li>)}</ul>}
           </div>
@@ -99,13 +100,14 @@ function Desk({ world, recall, go }: { world: World; recall: string | null; go: 
       {!r && !recall && <Start world={world} onStart={(id) => go(world.name, id)} />}
       {r?.status === "review" && live.done && (
         <section className="results">
-          <h2>{stats?.owed_cents ? <>{count(stats.people_owed!, "person is", "people are")} owed {money(stats.owed_cents)}</>
+          <h2>{stats?.owed && world.money ? <>{count(stats.people_owed!, "person is", "people are")} owed {money(stats.owed)}</>
+            : stats?.owed ? <>{count(stats.owed, "case")} must be reopened for {count(stats.people_owed!, ...world.who)}</>
             : counts.direct + counts.knock_on ? `${count(counts.direct + counts.knock_on, "decision")} would have been different` : "Nothing to put right"}</h2>
           {stats?.audit && <AuditNote audit={stats.audit} />}
-          <RemedyList recall={r.id} open={r.purpose === "visitor"} onPick={setWho} />
+          <RemedyList recall={r.id} world={world} open={r.purpose === "visitor"} onPick={setWho} />
         </section>
       )}
-      {who && r && <PersonPanel recall={r.id} who={who} onClose={() => setWho(null)} />}
+      {who && r && <PersonPanel recall={r.id} world={world} who={who} onClose={() => setWho(null)} />}
     </>
   );
 }
@@ -116,11 +118,16 @@ const FAILED: Record<string, string> = {
   internal: "This recall failed. Please start it again.",
 };
 
-function AuditNote({ audit }: { audit: NonNullable<NonNullable<import("./api").Stats["audit"]>> }) {
+function AuditNote({ audit: a }: { audit: Audit }) {
+  const people = a.challenger?.picked.length ?? 0;
   return (
-    <p className="quiet">
-      Checked again: {audit.checked} of {audit.pile} decisions that we called unaffected, picked at random. Missed: {audit.missed.length}.
-      With 95% confidence, at most {(audit.upper_share * 100).toFixed(1)}% of them were missed.
-    </p>
+    <details className="audit">
+      <summary>How do we know that nobody was missed?</summary>
+      <ul>
+        <li><b>The record is complete.</b> We rebuilt {a.rebuilt.exact.toLocaleString("en-US")} of {a.rebuilt.steps.toLocaleString("en-US")} recorded model requests from the graph, letter for letter. Nothing reached an agent that the graph does not show.</li>
+        <li><b>A random check.</b> {a.checked} of the {a.pile} decisions that we called unaffected were replayed in full. Missed: {a.missed.length}. With 95% confidence, at most {(a.upper_share * 100).toFixed(1)}% of them were missed.</li>
+        {a.challenger && <li><b>An opponent.</b> A stronger model argued against the result and named {count(people, "decision")} to check again. Replaying them found {a.challenger.missed.length} that we had missed.</li>}
+      </ul>
+    </details>
   );
 }

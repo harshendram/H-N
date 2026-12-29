@@ -1,14 +1,12 @@
 import * as cdk from "aws-cdk-lib";
-import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
-import * as origins from "aws-cdk-lib/aws-cloudfront-origins";
+import * as gateway from "aws-cdk-lib/aws-apigatewayv2";
+import { HttpAlbIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
 import * as ec2 from "aws-cdk-lib/aws-ec2";
 import { Platform } from "aws-cdk-lib/aws-ecr-assets";
 import * as ecs from "aws-cdk-lib/aws-ecs";
 import * as elb from "aws-cdk-lib/aws-elasticloadbalancingv2";
 import * as logs from "aws-cdk-lib/aws-logs";
 import * as rds from "aws-cdk-lib/aws-rds";
-import * as s3 from "aws-cdk-lib/aws-s3";
-import * as deploy from "aws-cdk-lib/aws-s3-deployment";
 import * as secrets from "aws-cdk-lib/aws-secretsmanager";
 
 const app = new cdk.App();
@@ -45,7 +43,7 @@ const database = new rds.DatabaseInstance(stack, "Database", {
 const cluster = new ecs.Cluster(stack, "Cluster", { vpc });
 const image = ecs.ContainerImage.fromAsset("..", {
   platform: Platform.LINUX_AMD64,
-  exclude: ["web", "infra", ".venv", ".git", "bench", "tests", "docs"],
+  exclude: ["infra", ".venv", ".git", "tests", "docs", "web/node_modules", "web/dist"],
 });
 const model = secrets.Secret.fromSecretNameV2(stack, "Model", "amends/azure");
 const login = database.secret!;
@@ -105,62 +103,31 @@ listener.addTargets("Api", {
   deregistrationDelay: cdk.Duration.seconds(10),
   healthCheck: { path: "/api/health", interval: cdk.Duration.seconds(15), healthyThresholdCount: 2 },
 });
-// Only CloudFront reaches the load balancer, over a private link into the VPC.
-balancer.connections.allowFrom(ec2.Peer.prefixList("pl-3b927c52"), ec2.Port.tcp(80), "CloudFront");
 
-const site = new s3.Bucket(stack, "Site", {
-  blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
-  encryption: s3.BucketEncryption.S3_MANAGED,
-  enforceSSL: true,
-  removalPolicy: cdk.RemovalPolicy.DESTROY,
-  autoDeleteObjects: true,
+// The only way in: a public HTTPS address, joined to the private load balancer by a VPC link.
+const door = new ec2.SecurityGroup(stack, "Door", { vpc, description: "API Gateway VPC link" });
+balancer.connections.allowFrom(door, ec2.Port.tcp(80), "API Gateway");
+const link = new gateway.VpcLink(stack, "Link", {
+  vpc,
+  subnets: { subnetType: ec2.SubnetType.PRIVATE_ISOLATED },
+  securityGroups: [door],
 });
-const headers = new cloudfront.ResponseHeadersPolicy(stack, "Headers", {
-  securityHeadersBehavior: {
-    contentSecurityPolicy: {
-      contentSecurityPolicy:
-        "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
-      override: true,
-    },
-    contentTypeOptions: { override: true },
-    frameOptions: { frameOption: cloudfront.HeadersFrameOption.DENY, override: true },
-    referrerPolicy: { referrerPolicy: cloudfront.HeadersReferrerPolicy.NO_REFERRER, override: true },
-    strictTransportSecurity: { accessControlMaxAge: cdk.Duration.days(365), override: true },
-  },
+const http = new gateway.HttpApi(stack, "Http", {
+  apiName: "amends",
+  defaultIntegration: new HttpAlbIntegration("Tasks", listener, {
+    vpcLink: link,
+    // Visitors cannot fake this header, because the gateway always overwrites it.
+    parameterMapping: new gateway.ParameterMapping().overwriteHeader(
+      "x-visitor",
+      gateway.MappingValue.contextVariable("identity.sourceIp"),
+    ),
+  }),
 });
-const cdn = new cloudfront.Distribution(stack, "Cdn", {
-  comment: "Amends",
-  defaultRootObject: "index.html",
-  priceClass: cloudfront.PriceClass.PRICE_CLASS_ALL,
-  defaultBehavior: {
-    origin: origins.S3BucketOrigin.withOriginAccessControl(site),
-    viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-    responseHeadersPolicy: headers,
-  },
-  additionalBehaviors: {
-    "/api/*": {
-      origin: origins.VpcOrigin.withApplicationLoadBalancer(balancer, {
-        protocolPolicy: cloudfront.OriginProtocolPolicy.HTTP_ONLY,
-        readTimeout: cdk.Duration.seconds(60),
-      }),
-      allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
-      cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
-      originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
-      viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-      responseHeadersPolicy: headers,
-      compress: true,
-    },
-  },
-});
-new deploy.BucketDeployment(stack, "Upload", {
-  sources: [deploy.Source.asset("../web/dist")],
-  destinationBucket: site,
-  distribution: cdn,
-  distributionPaths: ["/index.html"],
-});
+const stage = http.defaultStage!.node.defaultChild as gateway.CfnStage;
+stage.defaultRouteSettings = { throttlingBurstLimit: 200, throttlingRateLimit: 100 };
 
-new cdk.CfnOutput(stack, "Url", { value: `https://${cdn.distributionDomainName}` });
+new cdk.CfnOutput(stack, "Url", { value: http.apiEndpoint });
 new cdk.CfnOutput(stack, "ClusterName", { value: cluster.clusterName });
 new cdk.CfnOutput(stack, "TaskSubnets", { value: vpc.publicSubnets.map((s) => s.subnetId).join(",") });
 new cdk.CfnOutput(stack, "ApiGroup", { value: api.connections.securityGroups[0]!.securityGroupId });
-new cdk.CfnOutput(stack, "ApiTask", { value: api.taskDefinition.family });
+new cdk.CfnOutput(stack, "ApiTaskFamily", { value: api.taskDefinition.family });

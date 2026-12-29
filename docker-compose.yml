@@ -1,3 +1,14 @@
+# docker compose up          only the database, for development
+# docker compose --profile demo up --build     the whole product on http://localhost:8000
+#
+# The demo loads the stored decisions and answers, so every ready-made recall runs without a model key.
+# With a key in .env, "Change a rule yourself" works as well.
+x-app: &app
+  build: .
+  profiles: [demo]
+  env_file: [{ path: .env, required: false }]
+  environment: { DATABASE_URL: "postgresql://amends:amends@db:5432/amends" }
+
 services:
   db:
     image: postgres:16-alpine
@@ -5,4 +16,17 @@ services:
     ports: ["127.0.0.1:15432:5432"]
     healthcheck: { test: ["CMD-SHELL", "pg_isready -U amends"], interval: 2s, retries: 20 }
     volumes: ["amends-db:/var/lib/postgresql/data"]
+  load:
+    <<: *app
+    command: ["python", "-m", "amends.snapshot", "load"]
+    depends_on: { db: { condition: service_healthy } }
+  app:
+    <<: *app
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on: { load: { condition: service_completed_successfully } }
+  worker:
+    <<: *app
+    command: ["python", "-m", "amends.worker"]
+    depends_on: { load: { condition: service_completed_successfully } }
+
 volumes: { amends-db: {} }

@@ -98,6 +98,7 @@ create table if not exists recalls (
   killed       boolean not null default false,
   lease_until  timestamptz,
   attempts     int not null default 0,
+  asked        int not null default 0,            -- new answers bought so far, for the progress line
   created_at   timestamptz not null default now(),
   finished_at  timestamptz
 );
@@ -128,7 +129,7 @@ create table if not exists recall_events (
 create table if not exists remedies (
   recall_id    text not null references recalls(id) on delete cascade,
   subject_id   text not null,
-  amount_cents int  not null,
+  amount int  not null,
   grp          text not null,
   detail       jsonb not null,
   state        text not null default 'draft',     -- draft, approved, paid, no_payment, needs_person
@@ -140,7 +141,7 @@ create table if not exists outbox (
   key          text primary key,
   recall_id    text not null references recalls(id) on delete cascade,
   subject_id   text not null,
-  amount_cents int not null check (amount_cents > 0),
+  amount int not null check (amount > 0),
   state        text not null default 'pending',   -- pending, sent
   worker       text,
   lease_until  timestamptz,
@@ -151,7 +152,7 @@ create table if not exists outbox (
 create table if not exists bank_transfers (
   key          text primary key,
   subject_id   text not null,
-  amount_cents int not null,
+  amount int not null,
   at           timestamptz not null default now()
 );
 
@@ -171,3 +172,6 @@ create table if not exists limiter (
 );
 
 create table if not exists kv (key text primary key, value jsonb not null, at timestamptz not null default now());
+
+-- Columns added after the first release.
+alter table recalls add column if not exists asked int not null default 0;

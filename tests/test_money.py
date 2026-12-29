@@ -25,12 +25,12 @@ def changed(i, cents, via="direct", clear=True):
 def test_net_amount_counts_every_decision_once():
     steps = {"c1/j": step("c1/j", "p1", 5000), "c2/j": step("c2/j", "p1", 0)}
     (one,) = plan(SHOP, steps, [changed("c1/j", 25400), changed("c2/j", 10000, "knock_on")])
-    assert (one.amount_cents, one.group, one.state) == (25400 + 10000 - 5000, "both", "draft")
+    assert (one.amount, one.group, one.state) == (25400 + 10000 - 5000, "both", "draft")
 
 
 def test_nothing_is_taken_back():
     (one,) = plan(SHOP, {"c1/j": step("c1/j", "p1", 9000)}, [changed("c1/j", 1000)])
-    assert (one.amount_cents, one.group) == (0, "no_payment")
+    assert (one.amount, one.group) == (0, "no_payment")
 
 
 def test_doubt_goes_to_a_person():
@@ -45,14 +45,14 @@ async def orders(pool, n=25):
     )
     rows = [("r1", f"p{i:02d}", 100 + i, "direct", {}) for i in range(n)]
     await pool.executemany(
-        "insert into remedies(recall_id, subject_id, amount_cents, grp, detail) values ($1,$2,$3,$4,$5)", rows
+        "insert into remedies(recall_id, subject_id, amount, grp, detail) values ($1,$2,$3,$4,$5)", rows
     )
     return seal((r[1], r[2]) for r in rows), sum(r[2] for r in rows)
 
 
 async def test_approval_lapses_when_the_list_changes(pool):
     seen, _ = await orders(pool)
-    await pool.execute("update remedies set amount_cents = 999999 where subject_id = 'p03'")
+    await pool.execute("update remedies set amount = 999999 where subject_id = 'p03'")
     with pytest.raises(Stale):
         await approve(pool, "r1", "direct", seen)
     assert await pool.fetchval("select count(*) from outbox") == 0
@@ -83,7 +83,7 @@ async def test_everyone_is_paid_once_however_workers_die(pool, seed, monkeypatch
         if not await pool.fetchval("select count(*) from outbox where state = 'pending'"):
             break
         await asyncio.sleep(0.03)
-    paid = await pool.fetch("select subject_id, amount_cents from bank_transfers")
+    paid = await pool.fetch("select subject_id, amount from bank_transfers")
     assert deaths > 0
-    assert (len(paid), len({r["subject_id"] for r in paid}), sum(r["amount_cents"] for r in paid)) == (25, 25, total)
+    assert (len(paid), len({r["subject_id"] for r in paid}), sum(r["amount"] for r in paid)) == (25, 25, total)
     assert await pool.fetchval("select count(*) from remedies where state = 'paid'") == 25

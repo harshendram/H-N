@@ -14,3 +14,4 @@ infra/node_modules/
 *.zip
 data/raw/
 .DS_Store
+infra/outputs.json

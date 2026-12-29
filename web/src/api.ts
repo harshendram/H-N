@@ -1,7 +1,7 @@
 export type Decision = [step: string, case_: string, person: string, day: string, cents: number, label: string];
 export type Correction = { key: string; title: string; story: string; edits: number; find: string; replace: string };
 export type World = {
-  name: string; title: string; decisions: number; people: number; steps: number; corrections: Correction[];
+  name: string; title: string; money: boolean; who: [one: string, many: string]; decisions: number; people: number; steps: number; corrections: Correction[];
 };
 export type Source = { id: string; version: number; kind: string; title: string; body: string; readers: number };
 export type Verdict = "same_input" | "unaffected" | "changed" | "carried" | "unstable" | "cannot_replay";
@@ -14,24 +14,25 @@ export type RecallEvent =
   | { seq: number; kind: "failed"; why: string };
 export type Stats = {
   reached_decisions: number; reached_people: number; verdicts: Partial<Record<Verdict, number>>; knock_on: number;
-  people_owed: number; owed_cents: number; needs_person: number; asked: number; reused: number; seconds: number;
+  people_owed: number; owed: number; needs_person: number; asked: number; reused: number; seconds: number;
   fdr: number; waves: number; audit?: Audit;
 };
 export type Audit = {
   pile: number; checked: number; missed: { step: string }[]; upper_share: number; upper_people: number;
   rebuilt: { steps: number; exact: number };
+  challenger?: { shown: number; picked: { step: string; reason: string }[]; missed: { step: string }[] };
 };
 export type Recall = {
   id: string; world: string; title: string; status: "queued" | "running" | "review" | "failed"; stats: Partial<Stats>;
-  error: string | null; attempts: number; ahead: number; purpose: string; people: number | null;
+  error: string | null; attempts: number; ahead: number; asked: number; purpose: string; people: number | null;
   source: { id: string; title: string; before: string; after: string; edits: number }; events: RecallEvent[];
 };
 export type GroupName = "direct" | "knock_on" | "both" | "no_payment" | "needs_person";
 export type Group = {
-  group: GroupName; total_cents: number; seal: string; states: Record<string, number>;
-  people: { id: string; name: string; cents: number; state: string; cases: string[] }[];
+  group: GroupName; total: number; seal: string; states: Record<string, number>;
+  people: { id: string; name: string; amount: number; state: string; cases: string[] }[];
 };
-export type Remedies = { groups: Group[]; bank: { paid: number; cents: number; sent: number; twice: number } };
+export type Remedies = { groups: Group[]; bank: { paid: number; amount: number; sent: number; twice: number } };
 export type Tally = { label: string; n: number; same: boolean };
 export type PersonStep = {
   id: string; case: string; agent: string; at: string; output: Record<string, unknown>; label: string | null;
@@ -41,7 +42,7 @@ export type PersonStep = {
 };
 export type Person = {
   id: string; name: string; steps: PersonStep[]; texts: Record<string, string>;
-  remedy: { amount_cents: number; grp: GroupName; state: string } | null;
+  remedy: { amount: number; grp: GroupName; state: string } | null;
 };
 export type Letter = { example: { subject: string; body: string } };
 export type Scope = { reason: string; source_id: string; version: number; find: string; replace: string; body: string };

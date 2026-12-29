@@ -150,10 +150,12 @@ class Recall:
         texts = [j for j in jobs if not j.agent.tested]
         open_jobs = [j for j in jobs if j.agent.tested]
         tests = len(open_jobs)  # every tested step counts, also those that stop at the first look
-        await self._settle(number, list(await asyncio.gather(*(self._carry(number, j) for j in texts))))
-
-        open_jobs = await self._collect(number, open_jobs, self.rules.first, 1)
-        open_jobs = await self._decide(number, open_jobs, first_look)
+        # The first look needs no comparison with other steps, so each step can stop as soon as its answers are in.
+        *firsts, carried = await asyncio.gather(
+            *(self._first(number, j) for j in open_jobs), asyncio.gather(*(self._carry(number, j) for j in texts))
+        )
+        await self._settle(number, list(carried))
+        open_jobs = [j for left in firsts for j in left]
         for i, look in enumerate(self.rules.looks):
             if not open_jobs:
                 return
@@ -170,6 +172,9 @@ class Recall:
                     h, real=permutation_p(h.corrected, h.control) <= cut, last=last, rules=self.rules
                 ),
             )
+
+    async def _first(self, wave: int, j: _Job) -> list[_Job]:
+        return await self._decide(wave, await self._collect(wave, [j], self.rules.first, 1), first_look)
 
     async def _collect(self, wave: int, jobs: list[_Job], corrected: int, control: int) -> list[_Job]:
         """Bring every job up to the wanted number of answers. Jobs the model refuses go to a person."""

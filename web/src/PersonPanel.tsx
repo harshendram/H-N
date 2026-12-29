@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import { api, money, type Person, type PersonStep, type Tally } from "./api";
+import { api, count, money, type Person, type PersonStep, type Tally, type World } from "./api";
 
 const AGENTS: Record<string, string> = {
   reader: "Reader took the facts from the message", cause: "Cause Analyst judged who was responsible",
   adjudicator: "Adjudicator decided the claim", memory: "Memory Keeper wrote a note for the next claim",
   triage: "Triage decided what to do", analyst: "Analyst read the advisory", planner: "Planner kept the patch window",
 };
+const TEXTS: Record<string, string> = { message: "The passenger's message", flight: "The flight record", system: "The system", advisory: "The advisory as it was then" };
 const VERDICT: Record<string, string> = {
   changed: "Different with the corrected text", unaffected: "Same result", same_input: "Nothing it read has changed",
   carried: "Rewritten, because what it describes changed", unstable: "Unclear: the answers do not agree",
   cannot_replay: "Cannot be replayed",
 };
 
-export function PersonPanel({ recall, who, onClose }: { recall: string; who: string; onClose: () => void }) {
+export function PersonPanel({ recall, world, who, onClose }: { recall: string; world: World; who: string; onClose: () => void }) {
   const [person, setPerson] = useState<Person | null>(null);
   const [error, setError] = useState<string | null>(null);
   const box = useRef<HTMLDialogElement>(null);
@@ -31,10 +32,10 @@ export function PersonPanel({ recall, who, onClose }: { recall: string; who: str
         {person && (
           <>
             <h2>{person.name}</h2>
-            {person.remedy && <p className="verdict">{person.remedy.amount_cents > 0 && person.remedy.state !== "needs_person"
-              ? <>Owed <b>{money(person.remedy.amount_cents)}</b> in total</>
+            {person.remedy && <p className="verdict">{person.remedy.amount > 0 && person.remedy.state !== "needs_person"
+              ? world.money ? <>Owed <b>{money(person.remedy.amount)}</b> in total</> : <>{count(person.remedy.amount, "case")} to reopen</>
               : person.remedy.state === "needs_person" ? "Waiting for a person to decide" : "Nothing is owed, and nothing is taken back"}</p>}
-            {cases.map((c, i) => <Case key={c} n={i} id={c} person={person} recall={recall} />)}
+            {cases.map((c, i) => <Case key={c} n={i} id={c} person={person} recall={recall} world={world} />)}
           </>
         )}
       </div>
@@ -42,17 +43,17 @@ export function PersonPanel({ recall, who, onClose }: { recall: string; who: str
   );
 }
 
-function Case({ n, id, person, recall }: { n: number; id: string; person: Person; recall: string }) {
+function Case({ n, id, person, recall, world }: { n: number; id: string; person: Person; recall: string; world: World }) {
   const steps = person.steps.filter((s) => s.case === id);
   const decision = steps.find((s) => s.label);
   const texts = [...new Set(steps.flatMap((s) => s.reads.filter((r) => r.ref in person.texts).map((r) => r.ref)))];
   return (
     <section className="case">
-      <h3>{n === 0 ? "Claim" : "Later claim"} {id}<time>{new Date(steps[0]!.at).toLocaleDateString("en-US", { day: "numeric", month: "long", timeZone: "UTC" })}</time></h3>
+      <h3>{world.money ? (n === 0 ? "Claim" : "Later claim") : "Vulnerability"} {id}<time>{new Date(steps[0]!.at).toLocaleDateString("en-US", { day: "numeric", month: "long", timeZone: "UTC" })}</time></h3>
       {decision?.via === "knock_on" && decision.verdict === "changed" && (
-        <p className="spread">This claim never read the wrong document. It was spoiled by the note from the earlier one.</p>
+        <p className="spread">{world.money ? "This claim never read the wrong document. It was spoiled by the note from an earlier one." : "This score was never wrong. The decision was spoiled by an earlier one in the team's log."}</p>
       )}
-      {texts.map((t) => <details key={t}><summary>{t.startsWith("message") ? "The message" : "The record"}</summary><p className="pre">{person.texts[t]}</p></details>)}
+      {texts.map((t) => <details key={t}><summary>{TEXTS[t.split("/")[0]!] ?? "The record"}</summary><p className="pre">{person.texts[t]}</p></details>)}
       <ol>{steps.map((s) => <Step key={s.id} s={s} recall={recall} />)}</ol>
     </section>
   );

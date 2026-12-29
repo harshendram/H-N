@@ -14,11 +14,13 @@ from typing import Any
 import asyncpg
 
 from amends import ledger
+from amends.agents.helpers import challenge_request
 from amends.ledger import CannotRebuild
 from amends.recall.engine import Correction, Settled
 from amends.recall.replay import Sampler
 from amends.recall.stats import permutation_p, upper_bound
 from amends.recall.verdict import Hands
+from amends.runtime.model import Model
 from amends.world import World
 
 FULL = 12  # answers per world
@@ -101,4 +103,39 @@ async def random_check(
     return {
         "pile": len(pile), "checked": len(chosen), "missed": missed,
         "upper_share": share, "upper_people": round(share * len(pile), 1),
+    }  # fmt: skip
+
+
+async def challenge(
+    pool: asyncpg.Pool, model: Model, world: World, correction: Correction, sampler: Sampler, settled: dict[str, Settled],
+    *, title: str, seed: str, most: int = 10, shown: int = 120,
+) -> dict[str, Any]:  # fmt: skip
+    """A stronger model tries to prove the result wrong. Its picks are replayed in full, so it cannot simply assert."""
+    steps = await ledger.get_steps(pool, world.name, list(settled))
+    pile = untouched(world, steps, settled)
+    pile = sorted(random.Random(f"{seed}/challenge").sample(pile, min(shown, len(pile))))
+    if not pile:
+        return {"shown": 0, "picked": [], "missed": []}
+    texts = {
+        r["hash"]: r["user"]
+        for r in await pool.fetch(
+            'select hash, "user" from requests where hash = any($1)', [steps[i].request_hash for i in pile]
+        )
+    }
+    edit = correction.edits[0]
+    before = await pool.fetchval(
+        "select body from sources where world = $1 and id = $2 and version = $3",
+        world.name,
+        edit.source_id,
+        edit.version,
+    )
+    # The end of each request holds the facts of the case; the beginning is the policy that all of them share.
+    decisions = [(i, f"{texts[steps[i].request_hash][-650:]}\nDecided: {world.label(steps[i].outcome)}") for i in pile]
+    answer = await model.answer(challenge_request(title, before, edit.body, decisions, most), purpose=sampler.purpose)
+    picks = {p["number"]: p["reason"] for p in answer.output["picks"] if 0 <= p["number"] < len(pile)}
+    chosen = [pile[n] for n in list(picks)[:most]]
+    missed = await check(pool, world, correction, sampler, settled, chosen)
+    return {
+        "shown": len(pile), "missed": missed,
+        "picked": [{"step": pile[n], "reason": r} for n, r in list(picks.items())[:most]],
     }  # fmt: skip

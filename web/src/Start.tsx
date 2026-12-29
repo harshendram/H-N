@@ -36,6 +36,7 @@ export function Start({ world, onStart }: Props) {
               <h3>{c.title}</h3>
               <p>{c.story}</p>
               <Diff before={c.find} after={c.replace} near={60} />
+              {c.edits > 1 && <p className="quiet">And {c.edits - 1} more like this one.</p>}
               <button className="go" disabled={busy !== null} onClick={() => start(c.key, { preset: c.key })}>
                 {busy === c.key ? "Starting…" : "Recall these decisions"}
               </button>
@@ -93,7 +94,7 @@ function Own({ world, busy, onError, start }: OwnProps) {
         <label htmlFor="report">Say what was wrong, and an agent finds the sentence</label>
         <div className="row">
           <input id="report" value={report} maxLength={800} onChange={(e) => setReport(e.target.value)}
-            placeholder="Meals should have been paid after 2 hours, not 4" />
+            placeholder={world.money ? "Meals should have been paid after 2 hours, not 4" : "High severity should always be patched within 24 hours"} />
           <button disabled={asking || report.trim().length < 8}>{asking ? "Looking…" : "Find it"}</button>
         </div>
       </form>
@@ -109,8 +110,8 @@ function Own({ world, busy, onError, start }: OwnProps) {
           <h3>Your correction</h3>
           {changed ? <Diff before={source.body} after={text.trim()} near={220} /> : <p className="quiet">Nothing changed yet.</p>}
           {reason && <p className="quiet">The agent's reason: {reason}</p>}
-          <label htmlFor="people">Try it on {count(people, "person", "people")}, picked at random</label>
-          <input id="people" type="range" min={10} max={80} step={5} value={people} onChange={(e) => setPeople(Number(e.target.value))} />
+          <label htmlFor="people">Try it on {count(people, ...world.who)}, picked at random</label>
+          <input id="people" type="range" min={10} max={Math.min(80, world.people)} step={5} value={Math.min(people, world.people)} onChange={(e) => setPeople(Number(e.target.value))} />
           <button className="go" disabled={!changed || busy}
             onClick={() => start({ source_id: source.id, version: source.version, body: text.trim(), people })}>
             {busy ? "Starting…" : "See who would be affected"}

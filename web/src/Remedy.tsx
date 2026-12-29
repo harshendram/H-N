@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, ApiError, count, money, type Group, type GroupName, type Letter, type Remedies } from "./api";
+import { api, ApiError, count, money, type Group, type GroupName, type Letter, type Remedies, type World } from "./api";
 
 const NAMES: Record<GroupName, [string, string]> = {
   direct: ["Judged on the wrong document", "Pay the difference."],
@@ -8,11 +8,18 @@ const NAMES: Record<GroupName, [string, string]> = {
   needs_person: ["Unclear", "The answers did not settle, so nobody is paid or told anything until a person decides."],
   no_payment: ["Received too much", "They keep it. Amends never takes money back by itself."],
 };
+// Where the remedy is a reopened case, not money.
+const TICKETS: Partial<Record<GroupName, [string, string]>> = {
+  direct: ["Must be patched sooner", "The corrected score calls for faster action. Approving reopens these cases."],
+  knock_on: ["Pushed back by an earlier wrong decision", "A false emergency used up the team's one emergency change, and a real problem had to wait."],
+  both: ["Affected twice", "One score was wrong, and that decision also pushed back another one."],
+  no_payment: ["Rushed without need", "These could have waited. The work is done, so there is nothing to undo."],
+};
 const ORDER: GroupName[] = ["both", "knock_on", "direct", "needs_person", "no_payment"];
 
-type Props = { recall: string; open: boolean; onPick: (person: string) => void };
+type Props = { recall: string; world: World; open: boolean; onPick: (person: string) => void };
 
-export function RemedyList({ recall, open, onPick }: Props) {
+export function RemedyList({ recall, world, open, onPick }: Props) {
   const [data, setData] = useState<Remedies | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(() => api.remedies(recall).then(setData, (e) => setError(e.message)), [recall]);
@@ -42,26 +49,29 @@ export function RemedyList({ recall, open, onPick }: Props) {
     <div className="remedies">
       {error && <p className="error" role="alert">{error}</p>}
       {ORDER.flatMap((name) => data.groups.filter((g) => g.group === name)).map((g) => (
-        <GroupCard key={g.group} recall={recall} group={g} open={open} onApprove={() => approve(g)} onPick={onPick} />
+        <GroupCard key={g.group} recall={recall} world={world} group={g} open={open} onApprove={() => approve(g)} onPick={onPick} />
       ))}
       {data.bank.paid > 0 && (
         <p className="bank" role="status">
-          The simulated bank paid {count(data.bank.paid, "person", "people")} {money(data.bank.cents)} in total.
-          Orders sent: {data.bank.sent}. People paid twice: {data.bank.twice}.
+          {world.money
+            ? <>The simulated bank paid {count(data.bank.paid, ...world.who)} {money(data.bank.amount)} in total. Orders sent: {data.bank.sent}. People paid twice: {data.bank.twice}.</>
+            : <>The simulated ticket system reopened {count(data.bank.amount, "case")} for {count(data.bank.paid, ...world.who)}. Orders sent: {data.bank.sent}. Opened twice: {data.bank.twice}.</>}
         </p>
       )}
     </div>
   );
 }
 
-function GroupCard({ recall, group: g, open, onApprove, onPick }: {
-  recall: string; group: Group; open: boolean; onApprove: () => void; onPick: (p: string) => void;
+function GroupCard({ recall, world, group: g, open, onApprove, onPick }: {
+  recall: string; world: World; group: Group; open: boolean; onApprove: () => void; onPick: (p: string) => void;
 }) {
   const [letter, setLetter] = useState<Letter | string | null>(null);
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState(false);
   const draft = g.states.draft ?? 0, paid = g.states.paid ?? 0;
   const payable = g.group === "direct" || g.group === "knock_on" || g.group === "both";
+  const [title, text] = (world.money ? undefined : TICKETS[g.group]) ?? NAMES[g.group];
+  const worth = (n: number) => (world.money ? money(n) : count(n, "case"));
   const shown = all ? g.people : g.people.slice(0, 8);
   const read = async () => {
     setLetter("Writing…");
@@ -70,13 +80,13 @@ function GroupCard({ recall, group: g, open, onApprove, onPick }: {
   return (
     <article className={`group ${g.group}`}>
       <header>
-        <h3>{NAMES[g.group][0]}</h3>
-        <p className="sum">{count(g.people.length, "person", "people")}{payable && <>, <b>{money(g.total_cents)}</b></>}</p>
+        <h3>{title}</h3>
+        <p className="sum">{count(g.people.length, ...world.who)}{payable && <>, <b>{worth(g.total)}</b></>}</p>
       </header>
-      <p>{NAMES[g.group][1]}</p>
+      <p>{text}</p>
       <ul className="people">
         {shown.map((p) => (
-          <li key={p.id}><button onClick={() => onPick(p.id)}>{p.name}{payable && <span>{money(p.cents)}</span>}</button></li>
+          <li key={p.id}><button onClick={() => onPick(p.id)}>{p.name}{payable && <span>{worth(p.amount)}</span>}</button></li>
         ))}
         {g.people.length > 8 && <li><button className="more" onClick={() => setAll(!all)}>{all ? "Show fewer" : `${g.people.length - 8} more`}</button></li>}
       </ul>
@@ -84,9 +94,9 @@ function GroupCard({ recall, group: g, open, onApprove, onPick }: {
         <div className="row">
           {draft > 0
             ? <button className="go" disabled={!open || busy} onClick={async () => { setBusy(true); await onApprove(); setBusy(false); }}>
-                Approve {count(draft, "payment")}</button>
-            : <p className="paid">{paid === g.people.length ? `Paid ${count(paid, "person", "people")}` : `Paying… ${paid} of ${g.people.length}`}</p>}
-          {letter === null && <button onClick={read}>Read the letter</button>}
+                {world.money ? `Approve ${count(draft, "payment")}` : `Reopen for ${count(draft, ...world.who)}`}</button>
+            : <p className="paid">{paid === g.people.length ? `Done for ${count(paid, ...world.who)}` : `Working… ${paid} of ${g.people.length}`}</p>}
+          {world.money && letter === null && <button onClick={read}>Read the letter</button>}
         </div>
       )}
       {typeof letter === "string" && <p className="quiet">{letter}</p>}

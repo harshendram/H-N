@@ -12,6 +12,7 @@ import os
 import time
 import uuid
 from collections import Counter
+from collections.abc import Callable
 from typing import Any
 
 import asyncpg
@@ -57,27 +58,39 @@ async def claim(pool: asyncpg.Pool, worker: str) -> asyncpg.Record | None:
         return row
 
 
-async def _keep(pool: asyncpg.Pool, recall_id: str, worker: str) -> None:
+async def _keep(pool: asyncpg.Pool, recall_id: str, worker: str, asked: Callable[[], int] = lambda: 0) -> None:
     """Renew the lease until told to stop. Raises if the recall was taken over or the worker was killed."""
     while True:
         await asyncio.sleep(1.5)
         row = await pool.fetchrow(
-            """update recalls set lease_until = case when killed then lease_until
-                                                     else now() + make_interval(secs => $3) end
+            """update recalls set asked = $4, lease_until = case when killed then lease_until
+                                                                else now() + make_interval(secs => $3) end
                where id = $1 and worker = $2 returning killed""",
-            recall_id, worker, LEASE,
+            recall_id, worker, LEASE, asked(),
         )  # fmt: skip
         if row is None or row["killed"]:
             raise Killed
 
 
-async def run(pool: asyncpg.Pool, model: Model, row: asyncpg.Record, worker: str) -> None:
+async def run(pool: asyncpg.Pool, row: asyncpg.Record, worker: str, model: Model, sampler: Sampler) -> None:
     recall_id, world = row["id"], WORLDS[row["world"]]
     began = time.monotonic()
     correction = Correction.of(row["correction"])
-    sampler = Sampler(pool, model, purpose=row["purpose"])
+    waiting: list[Settled] = []
+    flushed = time.monotonic()
 
     async def report(done: list[Settled]) -> None:
+        """Save results in small groups, about twice a second."""
+        nonlocal flushed
+        waiting.extend(done)
+        if time.monotonic() - flushed >= 0.5:
+            flushed = time.monotonic()
+            await flush()
+
+    async def flush() -> None:
+        done = [waiting.pop() for _ in range(len(waiting))]
+        if not done:
+            return
         async with pool.acquire() as con, con.transaction():
             await con.executemany(
                 """insert into recall_steps(recall_id, world, step_id, wave, verdict, via, passed_on, outcome, evidence)
@@ -88,13 +101,14 @@ async def run(pool: asyncpg.Pool, model: Model, row: asyncpg.Record, worker: str
                 ],
             )
             data = {
-                "wave": done[0].wave, "settled": [[s.step_id, s.verdict, s.via] for s in done],
+                "wave": max(s.wave for s in done), "settled": [[s.step_id, s.verdict, s.via] for s in done],
                 "asked": sampler.count.asked, "reused": sampler.count.reused,
             }  # fmt: skip
             await event(con, recall_id, "settled", data)
 
     recall = Recall(pool, world, correction, sampler, subjects=row["subjects"], report=report)
     settled = await recall.run()
+    await flush()
     decisions = {i: s for i, s in settled.items() if recall.steps[i].outcome is not None}
     remedies = remedy.plan(world, recall.steps, settled.values())
     calls = sampler.count
@@ -105,7 +119,7 @@ async def run(pool: asyncpg.Pool, model: Model, row: asyncpg.Record, worker: str
         "verdicts": dict(Counter(s.verdict for s in decisions.values())),
         "knock_on": sum(s.verdict == "changed" and s.via == "knock_on" for s in decisions.values()),
         "people_owed": sum(r.state == "draft" for r in remedies),
-        "owed_cents": sum(r.amount_cents for r in remedies if r.state == "draft"),
+        "owed": sum(r.amount for r in remedies if r.state == "draft"),
         "needs_person": sum(r.state == "needs_person" for r in remedies),
         "asked": calls.asked,
         "reused": calls.reused,
@@ -122,27 +136,31 @@ async def run(pool: asyncpg.Pool, model: Model, row: asyncpg.Record, worker: str
         if owner is None:  # another worker took over; its result is the same, so ours is not needed
             return
         await con.executemany(
-            """insert into remedies(recall_id, subject_id, amount_cents, grp, detail, state)
+            """insert into remedies(recall_id, subject_id, amount, grp, detail, state)
                values ($1,$2,$3,$4,$5,$6) on conflict do nothing""",
-            [(recall_id, r.subject_id, r.amount_cents, r.group, {"lines": r.lines}, r.state) for r in remedies],
+            [(recall_id, r.subject_id, r.amount, r.group, {"lines": r.lines}, r.state) for r in remedies],
         )
         await event(con, recall_id, "finished", stats)
     if row["purpose"] == "showcase":
-        await _audit(pool, sampler, row, recall)
+        await check_untouched(pool, model, sampler, row, recall)
 
 
-async def _audit(pool: asyncpg.Pool, sampler: Sampler, row: asyncpg.Record, recall: Recall) -> None:
+async def check_untouched(pool: asyncpg.Pool, model: Model, sampler: Sampler, row: Any, recall: Recall) -> None:
+    """After a full recall: is the record complete, and did we miss anybody? The answers are added to its statistics."""
+    parts = (pool, recall.world, recall.correction, sampler, recall.settled)
     rebuilt = await audit.rebuild(pool, recall.world)
-    result = await audit.random_check(
-        pool, recall.world, recall.correction, sampler, recall.settled, size=30, seed=row["id"]
-    )  # fmt: skip
-    result["rebuilt"] = {"steps": rebuilt.steps, "exact": rebuilt.exact}
-    await pool.execute("update recalls set stats = stats || $2 where id = $1", row["id"], {"audit": result})
+    found, argued = await asyncio.gather(
+        audit.random_check(*parts, size=30, seed=row["id"]),
+        audit.challenge(pool, model, *parts[1:], title=row["title"], seed=row["id"]),
+    )
+    found |= {"rebuilt": {"steps": rebuilt.steps, "exact": rebuilt.exact}, "challenger": argued}
+    await pool.execute("update recalls set stats = stats || $2 where id = $1", row["id"], {"audit": found})
 
 
 async def handle(pool: asyncpg.Pool, model: Model, row: asyncpg.Record, worker: str) -> None:
-    work = asyncio.create_task(run(pool, model, row, worker))
-    keep = asyncio.create_task(_keep(pool, row["id"], worker))
+    sampler = Sampler(pool, model, purpose=row["purpose"])
+    work = asyncio.create_task(run(pool, row, worker, model, sampler))
+    keep = asyncio.create_task(_keep(pool, row["id"], worker, lambda: sampler.count.asked))
     done, _ = await asyncio.wait({work, keep}, return_when=asyncio.FIRST_COMPLETED)
     for task in {work, keep} - done:
         task.cancel()
