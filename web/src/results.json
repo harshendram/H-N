@@ -8,6 +8,83 @@
  },
  "corrections": [
   {
+   "key": "all",
+   "title": "All 2 together",
+   "money": true,
+   "people": 120,
+   "decisions": 171,
+   "set_aside": 5,
+   "changed": 56,
+   "knock_on": 0,
+   "truth_answers": 10,
+   "stats": {},
+   "methods": [
+    {
+     "key": "amends",
+     "name": "Amends",
+     "found": 48,
+     "missed": 1,
+     "to_person": 7,
+     "wrong": 0,
+     "knock_on_found": 0,
+     "money_wrong": 20000,
+     "people_paid_wrong": 1,
+     "people_held": 13
+    },
+    {
+     "key": "rerun_once",
+     "name": "Run everything again once",
+     "found": 55,
+     "missed": 1,
+     "to_person": 0,
+     "wrong": 5,
+     "knock_on_found": 0,
+     "money_wrong": 92743,
+     "people_paid_wrong": 10,
+     "people_held": 0
+    },
+    {
+     "key": "no_control",
+     "name": "Majority of five new runs",
+     "found": 56,
+     "missed": 0,
+     "to_person": 0,
+     "wrong": 6,
+     "knock_on_found": 0,
+     "money_wrong": 65000,
+     "people_paid_wrong": 7,
+     "people_held": 0
+    },
+    {
+     "key": "ask_model",
+     "name": "Ask a model what would change",
+     "found": 54,
+     "missed": 2,
+     "to_person": 0,
+     "wrong": 4,
+     "knock_on_found": 0
+    },
+    {
+     "key": "readers",
+     "name": "Everyone who read the document",
+     "found": 56,
+     "missed": 0,
+     "to_person": 0,
+     "wrong": 77,
+     "knock_on_found": 0
+    },
+    {
+     "key": "time_window",
+     "name": "Everyone decided in that period",
+     "found": 56,
+     "missed": 0,
+     "to_person": 0,
+     "wrong": 77,
+     "knock_on_found": 0
+    }
+   ]
+  },
+  {
    "key": "airline-outage",
    "title": "Wrong outage bulletin (large effect)",
    "money": true,

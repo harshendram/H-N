@@ -58,6 +58,23 @@ def score(rows: list[dict[str, Any]], method: str, money: bool) -> dict[str, Any
     return out
 
 
+def together(corrections: list[dict[str, Any]]) -> dict[str, Any]:
+    """The plain sum over all corrections. Money counts only where there is money."""
+    add = lambda key: sum(c[key] for c in corrections)  # noqa: E731
+    methods = []
+    for i, (key, name) in enumerate(METHODS.items()):
+        each = [c["methods"][i] for c in corrections]
+        counts = {k: sum(m[k] for m in each) for k in ("found", "missed", "to_person", "wrong", "knock_on_found")}
+        with_money = [m for m in each if "money_wrong" in m]
+        money = {k: sum(m[k] for m in with_money) for k in ("money_wrong", "people_paid_wrong", "people_held")}
+        methods.append({"key": key, "name": name, **counts, **(money if with_money else {})})
+    return {
+        "key": "all", "title": f"All {len(corrections)} together", "money": True, "people": add("people"),
+        "decisions": add("decisions"), "set_aside": add("set_aside"), "changed": add("changed"), "knock_on": add("knock_on"),
+        "truth_answers": corrections[0]["truth_answers"], "stats": {}, "methods": methods,
+    }  # fmt: skip
+
+
 def main() -> None:
     summary: dict[str, Any] = {"titles": TITLES, "corrections": [], "oracle": None, "recalls": None}
     for name, title in TITLES.items():
@@ -74,6 +91,8 @@ def main() -> None:
             "truth_answers": data["truth_answers_per_world"], "stats": data["stats"],
             "methods": [{"key": k, "name": v, **score(rows, k, money)} for k, v in METHODS.items()],
         })  # fmt: skip
+    if len(summary["corrections"]) > 1:
+        summary["corrections"].insert(0, together(summary["corrections"]))
     for part in ("oracle", "recalls"):
         if (RESULTS / f"{part}.json").exists():
             summary[part] = json.loads((RESULTS / f"{part}.json").read_text(encoding="utf-8"))
@@ -93,7 +112,7 @@ def _markdown(s: dict[str, Any]) -> str:
     for c in s["corrections"]:
         lines += [
             f"## {c['title']}", "",
-            f"{c['people']} people picked at random, {c['decisions']} decisions. Truth: {c['truth_answers']} fresh answers "
+            f"{c['decisions']} decisions{'' if c['key'] == 'all' else f' about {c["people"]} people or teams picked at random'}. Truth: {c['truth_answers']} fresh answers "
             f"per decision in each world. {c['changed']} decisions truly changed, {c['knock_on']} of them only through an "
             f"earlier decision. {c['set_aside']} had no single right answer and {'is' if c['set_aside'] == 1 else 'are'} left out.", "",
             "| Method | Found | Missed | Sent to a person | Wrongly changed |"

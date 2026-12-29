@@ -2,9 +2,22 @@
 
 Made by `python -m bench.report` from the files in `bench/results`. Do not edit by hand.
 
+## All 2 together
+
+171 decisions. Truth: 10 fresh answers per decision in each world. 56 decisions truly changed, 0 of them only through an earlier decision. 5 had no single right answer and are left out.
+
+| Method | Found | Missed | Sent to a person | Wrongly changed | Paid too much or too little | People whose payment waits |
+|---|---|---|---|---|---|---|
+| Amends | 48 | 1 | 7 | 0 | $200 | 13 |
+| Run everything again once | 55 | 1 | 0 | 5 | $927 | 0 |
+| Majority of five new runs | 56 | 0 | 0 | 6 | $650 | 0 |
+| Ask a model what would change | 54 | 2 | 0 | 4 | gives no amounts | |
+| Everyone who read the document | 56 | 0 | 0 | 77 | gives no amounts | |
+| Everyone decided in that period | 56 | 0 | 0 | 77 | gives no amounts | |
+
 ## Wrong outage bulletin (large effect)
 
-60 people picked at random, 95 decisions. Truth: 10 fresh answers per decision in each world. 40 decisions truly changed, 0 of them only through an earlier decision. 4 had no single right answer and are left out.
+95 decisions about 60 people or teams picked at random. Truth: 10 fresh answers per decision in each world. 40 decisions truly changed, 0 of them only through an earlier decision. 4 had no single right answer and are left out.
 
 | Method | Found | Missed | Sent to a person | Wrongly changed | Paid too much or too little | People whose payment waits |
 |---|---|---|---|---|---|---|
@@ -17,7 +30,7 @@ Made by `python -m bench.report` from the files in `bench/results`. Do not edit 
 
 ## Typing error in the meal rule (small effect)
 
-60 people picked at random, 76 decisions. Truth: 10 fresh answers per decision in each world. 16 decisions truly changed, 0 of them only through an earlier decision. 1 had no single right answer and is left out.
+76 decisions about 60 people or teams picked at random. Truth: 10 fresh answers per decision in each world. 16 decisions truly changed, 0 of them only through an earlier decision. 1 had no single right answer and is left out.
 
 | Method | Found | Missed | Sent to a person | Wrongly changed | Paid too much or too little | People whose payment waits |
 |---|---|---|---|---|---|---|
