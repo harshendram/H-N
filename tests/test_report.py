@@ -17,11 +17,12 @@ def test_each_kind_of_result_is_counted_once():
         row("c", 0, True, 100, verdict="unstable", paid=0),  # a person decides, so no money moves
         row("d", 0, True, 100, verdict="unaffected", paid=0),  # missed: $1 is not paid
         row("e", 0, False, 0, verdict="changed", paid=50),  # paid for nothing
+        row("g", 0, False, 0, verdict="unstable", paid=0),  # a person looks at it for nothing
         row("f", 0, True, 900, verdict="unaffected", paid=0, ambiguous=True),  # no single truth: counts nowhere
     ]
     out = score(rows, "amends", money=True)
-    assert (out["found"], out["to_person"], out["missed"], out["wrong"]) == (2, 1, 1, 1)
-    assert (out["money_wrong"], out["people_paid_wrong"], out["people_held"]) == (200 + 100 + 50, 3, 1)
+    assert (out["found"], out["to_person"], out["missed"], out["wrong"], out["needless"]) == (2, 1, 1, 1, 1)
+    assert (out["money_wrong"], out["people_paid_wrong"], out["people_held"]) == (200 + 100 + 50, 3, 2)
     # A method that never asks a person also answers for the person that Amends handed over.
     assert score(rows, "rerun_once", money=True)["money_wrong"] == 200 + 100 + 100 + 50
 
@@ -36,7 +37,7 @@ def test_money_is_never_taken_back():
 
 def test_the_sum_over_corrections_adds_up():
     def one(money):
-        m = {"found": 3, "missed": 1, "to_person": 1, "wrong": 2, "knock_on_found": 0}
+        m = {"found": 3, "missed": 1, "to_person": 1, "wrong": 2, "needless": 4, "knock_on_found": 0}
         paid = {"money_wrong": 500, "people_paid_wrong": 2, "people_held": 1} if money else {}
         methods = [{"key": k, "name": n, **m, **(paid if k == "amends" else {})} for k, n in METHODS.items()]
         return {

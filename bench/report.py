@@ -27,7 +27,7 @@ TITLES = {
 
 
 def score(rows: list[dict[str, Any]], method: str, money: bool) -> dict[str, Any]:
-    out: dict[str, Any] = {"found": 0, "missed": 0, "to_person": 0, "wrong": 0, "knock_on_found": 0}
+    out: dict[str, Any] = {"found": 0, "missed": 0, "to_person": 0, "wrong": 0, "needless": 0, "knock_on_found": 0}
     paid: dict[str, int] = defaultdict(int)
     owed: dict[str, int] = defaultdict(int)
     held: set[str] = set()
@@ -46,7 +46,9 @@ def score(rows: list[dict[str, Any]], method: str, money: bool) -> dict[str, Any
         if truth["changed"]:
             out["to_person" if unsure else "found" if flagged else "missed"] += 1
             out["knock_on_found"] += flagged and not unsure and r["via"] == "knock_on"
-        elif flagged and not unsure:
+        elif unsure:
+            out["needless"] += 1  # a person looks at a decision that was fine: work, but no harm
+        elif flagged:
             out["wrong"] += 1
     if money and "due" in rows[0][method]:
         # The same people are left out for every method: nobody can say what they are truly owed.
@@ -64,7 +66,9 @@ def together(corrections: list[dict[str, Any]]) -> dict[str, Any]:
     methods = []
     for i, (key, name) in enumerate(METHODS.items()):
         each = [c["methods"][i] for c in corrections]
-        counts = {k: sum(m[k] for m in each) for k in ("found", "missed", "to_person", "wrong", "knock_on_found")}
+        counts = {
+            k: sum(m[k] for m in each) for k in ("found", "missed", "to_person", "wrong", "needless", "knock_on_found")
+        }
         with_money = [m for m in each if "money_wrong" in m]
         money = {k: sum(m[k] for m in with_money) for k in ("money_wrong", "people_paid_wrong", "people_held")}
         methods.append({"key": key, "name": name, **counts, **(money if with_money else {})})
@@ -115,12 +119,12 @@ def _markdown(s: dict[str, Any]) -> str:
             f"{c['decisions']} decisions{'' if c['key'] == 'all' else f' about {c["people"]} people or teams picked at random'}. Truth: {c['truth_answers']} fresh answers "
             f"per decision in each world. {c['changed']} decision{'' if c['changed'] == 1 else 's'} truly changed, {c['knock_on']} of them only through an "
             f"earlier decision. {c['set_aside']} had no single right answer and {'is' if c['set_aside'] == 1 else 'are'} left out.", "",
-            "| Method | Found | Missed | Sent to a person | Wrongly changed |"
+            "| Method | Found | Missed | Sent to a person | Wrongly changed | Sent to a person without need |"
             + (" Paid too much or too little | People whose payment waits |" if c["money"] else ""),
-            "|---|---|---|---|---|" + ("---|---|" if c["money"] else ""),
+            "|---|---|---|---|---|---|" + ("---|---|" if c["money"] else ""),
         ]  # fmt: skip
         for m in c["methods"]:
-            row = f"| {m['name']} | {m['found']} | {m['missed']} | {m['to_person']} | {m['wrong']} |"
+            row = f"| {m['name']} | {m['found']} | {m['missed']} | {m['to_person']} | {m['wrong']} | {m['needless']} |"
             if c["money"]:
                 row += (
                     f" ${m['money_wrong'] / 100:,.0f} | {m['people_held']} |"

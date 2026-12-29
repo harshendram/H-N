@@ -3,7 +3,7 @@ import { count, money } from "./api";
 import data from "./results.json";
 
 type Method = {
-  key: string; name: string; found: number; missed: number; to_person: number; wrong: number;
+  key: string; name: string; found: number; missed: number; to_person: number; wrong: number; needless: number;
   money_wrong?: number; people_paid_wrong?: number; people_held?: number;
 };
 type Result = {
@@ -40,6 +40,7 @@ export function Evidence() {
             {c.knock_on > 0 && `, ${c.knock_on} of them only because of an earlier decision`}. {c.set_aside > 0 && `${c.set_aside} had no single right answer and ${c.set_aside === 1 ? "is" : "are"} left out.`}
           </p>
           <ul className="legend">{BARS.map(([k, t]) => <li key={k}><i className={`key ${k}`} />{t}</li>)}</ul>
+          <p className="quiet">Right of the line: decisions that truly changed. Left of it: decisions that had not.</p>
           <Chart c={c} />
           <details><summary>The same numbers as a table</summary><Numbers c={c} /></details>
           <p className="quiet">Truth: {c.truth_answers} fresh answers per decision in each world, which no method had seen. The decision rules were fixed in the first commit, before any benchmark ran.</p>
@@ -77,9 +78,9 @@ function Full({ recalls }: { recalls: Record<string, Totals> }) {
   );
 }
 
-/** One row per method. To the right of the line: decisions that truly changed. To the left: people disturbed for nothing. */
+/** One row per method. To the right of the line: decisions that truly changed. To the left: decisions that had not. */
 function Chart({ c }: { c: Result }) {
-  const left = Math.max(1, ...c.methods.map((m) => m.wrong)), right = Math.max(1, c.changed);
+  const left = Math.max(1, ...c.methods.map((m) => m.wrong + m.needless)), right = Math.max(1, c.changed);
   const share = (n: number) => `${(100 * n) / (left + right)}%`;
   return (
     <div className={`chart ${c.money ? "priced" : ""}`}>
@@ -87,8 +88,9 @@ function Chart({ c }: { c: Result }) {
       {c.methods.map((m) => (
         <div key={m.key} className={`bar ${m.key === "amends" ? "ours" : ""}`}>
           <span className="name">{m.name}</span>
-          <div className="track" role="img" aria-label={BARS.map(([k, t]) => `${m[k]} ${t}`).join(", ")}>
+          <div className="track" role="img" aria-label={`${BARS.map(([k, t]) => `${m[k]} ${t}`).join(", ")}, ${m.needless} sent to a person without need`}>
             <span className="side" style={{ width: share(left) }}>
+              {m.needless > 0 && <><em>{m.needless}</em><i className="to_person" style={{ width: `${(100 * m.needless) / left}%` }} title={`${m.needless} sent to a person without need`} /></>}
               {m.wrong > 0 && <><em>{m.wrong}</em><i className="wrong" style={{ width: `${(100 * m.wrong) / left}%` }} title={`${m.wrong} wrongly changed`} /></>}
             </span>
             <span className="side right" style={{ width: share(right) }}>
@@ -106,9 +108,9 @@ function Chart({ c }: { c: Result }) {
 
 function Numbers({ c }: { c: Result }) {
   return (
-    <Table head={["Method", ...BARS.map(([, t]) => t[0]!.toUpperCase() + t.slice(1)), ...(c.money ? ["Paid too much or too little", "People whose payment waits"] : [])]}
+    <Table head={["Method", ...BARS.map(([, t]) => t[0]!.toUpperCase() + t.slice(1)), "Sent to a person without need", ...(c.money ? ["Paid too much or too little", "People whose payment waits"] : [])]}
       rows={c.methods.map((m) => [
-        m.name, ...BARS.map(([k]) => m[k]),
+        m.name, ...BARS.map(([k]) => m[k]), m.needless,
         ...(c.money ? [m.money_wrong === undefined ? "gives no amounts" : money(m.money_wrong), m.people_held ?? "–"] : []),
       ])} />
   );
