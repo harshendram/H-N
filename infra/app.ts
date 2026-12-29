@@ -19,7 +19,7 @@ cdk.Tags.of(stack).add("project", "amends");
 // Tasks sit in public subnets because that needs no NAT gateway. Their security group lets nothing in except
 // the load balancer. The load balancer and the database have no public address at all.
 const vpc = new ec2.Vpc(stack, "Vpc", {
-  maxAzs: 2,
+  availabilityZones: ["us-east-1a", "us-east-1b"],
   natGateways: 0,
   subnetConfiguration: [
     { name: "tasks", subnetType: ec2.SubnetType.PUBLIC, cidrMask: 24 },
