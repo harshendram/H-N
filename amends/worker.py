@@ -175,7 +175,7 @@ async def handle(pool: asyncpg.Pool, model: Model, row: asyncpg.Record, worker: 
         await event(pool, row["id"], "worker_died", {"worker": worker})
         return  # no clean-up on purpose: the lease has to run out, as after a real crash
     # Budget and provider problems are told to the visitor; anything else is retried twice.
-    known = {"BudgetSpent": "budget", "ModelDown": "provider"}.get(type(error).__name__)
+    known = {"BudgetSpent": "budget", "ModelDown": "provider", "NoKey": "no_key"}.get(type(error).__name__)
     if known or row["attempts"] >= 3:
         await pool.execute(
             "update recalls set status = 'failed', error = $2, lease_until = null where id = $1",

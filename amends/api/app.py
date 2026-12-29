@@ -20,7 +20,7 @@ from amends.agents import helpers
 from amends.recall import payments
 from amends.recall.remedy import seal
 from amends.runtime.budget import BudgetSpent
-from amends.runtime.model import AzureModel, ModelDown, ModelRefused
+from amends.runtime.model import AzureModel, ModelDown, ModelRefused, NoKey
 from worlds.registry import CORRECTIONS, EDITABLE, WORLDS
 
 MAX_BODY = 4000  # characters in an edited source
@@ -408,6 +408,8 @@ async def _ask(app_: FastAPI, key: str, request: Any, check: Any = None) -> dict
             continue
         except BudgetSpent:
             raise HTTPException(503, "Today's model budget is used up. Recorded results still work.") from None
+        except NoKey:
+            raise HTTPException(503, "This copy has no model key, so it can only show stored answers.") from None
         except (ModelDown, ModelRefused):
             raise HTTPException(503, "The model is not answering right now. Please try again.") from None
         await pool.execute("insert into kv(key, value) values ($1, $2) on conflict do nothing", key, output)

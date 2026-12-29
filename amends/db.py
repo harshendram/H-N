@@ -11,13 +11,14 @@ SCHEMA = Path(__file__).with_name("schema.sql")
 
 
 async def _setup(con: asyncpg.Connection) -> None:
-    for name in ("json", "jsonb"):
-        await con.set_type_codec(
-            name,
-            encoder=lambda v: json.dumps(v, ensure_ascii=False),
-            decoder=json.loads,
-            schema="pg_catalog",
-        )
+    # Binary, because bulk loading accepts nothing else. A jsonb value starts with a version byte.
+    await con.set_type_codec(
+        "jsonb",
+        encoder=lambda v: b"\x01" + json.dumps(v, ensure_ascii=False).encode(),
+        decoder=lambda raw: json.loads(raw[1:]),
+        schema="pg_catalog",
+        format="binary",
+    )
 
 
 async def connect(url: str | None = None, *, size: int = 12) -> asyncpg.Pool:

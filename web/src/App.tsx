@@ -115,6 +115,7 @@ function Desk({ world, recall, go }: { world: World; recall: string | null; go: 
 const FAILED: Record<string, string> = {
   budget: "Today's model budget is used up. The ready-made corrections still work, because their answers are stored.",
   provider: "The model provider is not answering right now. Please try again in a few minutes.",
+  no_key: "This copy has no model key, so it cannot ask new questions. The ready-made corrections work, because their answers are stored.",
   internal: "This recall failed. Please start it again.",
 };
 

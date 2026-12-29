@@ -23,6 +23,10 @@ class ModelDown(Exception):
     """The provider cannot answer right now."""
 
 
+class NoKey(ModelDown):
+    """No model key is set, so only stored answers are available."""
+
+
 @dataclass
 class Answer:
     output: dict[str, Any]
@@ -68,7 +72,7 @@ class AzureModel:
 
     async def answer(self, request: Request, *, purpose: str) -> Answer:
         if not (config.AZURE_BASE_URL and config.AZURE_API_KEY):
-            raise ModelDown("no model key is set; only stored answers are available")
+            raise NoKey
         body = {
             "model": request.model,
             "messages": [
