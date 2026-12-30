@@ -88,22 +88,38 @@ RUNS = "crews.jsonl.gz"
 
 async def keep(pool: asyncpg.Pool) -> None:
     lines = []
+    published = {
+        json.loads(line)["request_hash"]
+        for line in gzip.decompress((FOLDER / "samples.jsonl.gz").read_bytes()).decode().split("\n")
+    }
     for crew_id in sys.argv[2:]:
         crew = await pool.fetchrow("select * from crews where id = $1 and status in ('ready', 'declined')", crew_id)
         log = await pool.fetch(
             "select key, agent, kind, say, data, worker, at from crew_log where crew_id = $1 order by seq", crew_id
         )
+        # Answers that the recall of this run needs and that the other files do not have.
+        needed = await pool.fetchval(
+            """select coalesce(array_agg(distinct hash), '{}') from recall_steps,
+               jsonb_array_elements_text(coalesce(evidence -> 'requests', '[]')) as hash where recall_id = $1""",
+            crew["recall_id"],
+        )
+        answers = await pool.fetch(
+            "select * from samples where request_hash = any($1::text[]) and pool = 'live' order by request_hash, idx",
+            sorted(set(needed) - published),
+        )
         questions = await pool.fetch(
             "select * from requests where hash = any($1::text[]) order by hash",
-            [r["data"]["question"] for r in log if r["data"].get("question")],
+            [r["data"]["question"] for r in log if r["data"].get("question")] + [a["request_hash"] for a in answers],
         )
         kept = {k: crew[k] for k in ("id", "world", "report", "status", "correction", "recall_id", "created_at")}
         title = await pool.fetchval("select title from recalls where id = $1", crew["recall_id"])
         lines.append(json.dumps(
-            kept | {"title": title, "log": [dict(r) for r in log], "questions": [dict(r) for r in questions]},
+            kept
+            | {"title": title, "log": [dict(r) for r in log]}
+            | {"questions": [dict(r) for r in questions], "answers": [dict(r) for r in answers]},
             ensure_ascii=False, default=datetime.isoformat, separators=(",", ":"),
         ))  # fmt: skip
-        print(f"{crew_id}: {crew['status']}, {len(log)} lines, {crew['report'][:70]}")
+        print(f"{crew_id}: {crew['status']}, {len(log)} lines, {len(answers)} answers, {crew['report'][:60]}")
     (FOLDER / RUNS).write_bytes(gzip.compress("\n".join(lines).encode(), compresslevel=9, mtime=0))
 
 
@@ -133,6 +149,12 @@ async def load_runs(pool: asyncpg.Pool) -> None:
                 """insert into requests(hash, model, effort, system, "user", schema) values ($1, $2, $3, $4, $5, $6)
                    on conflict do nothing""",
                 [[q[k] for k in ("hash", "model", "effort", "system", "user", "schema")] for q in run["questions"]],
+            )
+            columns = ("request_hash", "pool", "idx", "output", "tokens_in", "tokens_out", "latency_ms")
+            await con.executemany(
+                """insert into samples(request_hash, pool, idx, output, tokens_in, tokens_out, latency_ms)
+                   values ($1, $2, $3, $4, $5, $6, $7) on conflict do nothing""",
+                [[a[k] for k in columns] for a in run["answers"]],
             )
             new = await con.fetchval(
                 """insert into crews(id, world, purpose, report, status, correction, recall_id, created_at, finished_at)

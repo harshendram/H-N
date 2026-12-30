@@ -899,6 +899,32 @@
    "seconds": 25,
    "usd": 0.05,
    "misses": []
+  },
+  {
+   "key": "second",
+   "title": "Second set, never seen before",
+   "faults": 12,
+   "corrected": 9,
+   "wrong_edit": 0,
+   "others": 12,
+   "left_alone": 12,
+   "refused": 5,
+   "seconds": 12,
+   "usd": 0.055,
+   "misses": [
+    {
+     "report": "The transport rule is incomplete. Transport must also be paid when the passenger arrived more than 6 hours late. That line was lost when somebody edited policy 4.1.",
+     "why": "The report states that transport must also be paid when the passenger arrived more than 6 hours late, and policy/expenses v1 does not say that. But every case I found with a controllable arrival over 6 hours late had no transport claim, or transport was already payable with a hotel claim, so I could not test an edit on a case that it should change. Rule 3 requires a tested edit before proposing one."
+    },
+    {
+     "report": "The storm bulletin starts too late. The first storm reached the coast on 3 July, so it has to say from 3 to 11 July.",
+     "why": "The report states that the first storm reached the coast on 3 July, which may mean the bulletin\u2019s date range is too late, but I could not identify any 3 or 4 July case that was decided with this bulletin or that this bulletin should have changed. Without a case to replay, I cannot test the exact edit as required before proposing a document change."
+    },
+    {
+     "report": "Rule P3 is too narrow by mistake. Any medium vulnerability on an internet-facing system has to be patched this week, whether or not the system holds sensitive data. The security board decided that in spring.",
+     "why": "The report is enough to show the intended rule, and policy/patching version 1 is narrower than that in P3. But Rule 3 requires a tested exact edit before proposing one. I tested the smallest direct P3 fix, and then a paired P3/P4 fix to remove overlap, on case v171. In both tests the replay said the new answers do not agree with each other for affected cases, including v171, so I do not have a validated exact edit to hand over safely."
+    }
+   ]
   }
  ]
 }

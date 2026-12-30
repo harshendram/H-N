@@ -109,3 +109,4 @@ Two sets of 24 complaints. Their right answers were committed before the model s
 |---|---|---|---|---|---|---|
 | First set, before the change | 7 of 12 | 12 of 12 | 1 | 11 | 24 s | $0.04 |
 | First set again, after the change | 12 of 12 | 12 of 12 | 0 | 11 | 25 s | $0.05 |
+| Second set, never seen before | 9 of 12 | 12 of 12 | 0 | 5 | 12 s | $0.06 |
