@@ -112,7 +112,9 @@ The interface is the architecture. Each room is one part of the system, and each
 - **Small and quick.** The house adds about 1.1 MB to a visit, code included. What stands still is drawn as one object, near
   things first, so that hidden ones cost little. The frosted glass of the panels is blurred inside the 3D picture, once for all
   of them. When nothing moves, nothing is drawn. On a laptop with integrated graphics (Intel Iris Xe, 1080p), 99% of frames
-  took at most 17.1 ms during a whole recall, with about 300,000 triangles in 21 to 24 draw calls, shadows included.
+  took at most 17.2 ms during a whole recall, with about 300,000 triangles in 21 to 24 draw calls, shadows included.
+- **Phones.** Upright, the house stands above the text; sideways, the guide stands beside the house. The camera uses the space that
+  the guide's box really leaves free. Checked by a script on simulated screens from 320 to 1024 points wide, not on every real device.
 - **It adapts.** Slow devices get fewer pixels if that helps. Browsers without 3D graphics get the flat view, as does any device
   below about 18 frames a second. With reduced motion, results appear at once. The panel says everything that the house shows,
   as text, and everything can be reached with the keyboard.
