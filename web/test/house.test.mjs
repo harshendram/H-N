@@ -33,7 +33,7 @@ test("every checked decision ends where its result says, and no two share a plac
   const flow = run(), places = new Set();
   for (const t of flow.trips.values()) {
     const p = flow.pose(t, flow.end + 1);
-    near(p.at, t.end === "back" ? hole(t.bag) : t.end === "owed" ? shelf(t.place) : tray(t.place), 1e-6, t.end);
+    near(p.at, t.end === "back" ? hole(t.item) : t.end === "owed" ? shelf(t.place) : tray(t.place), 1e-6, t.end);
     assert.ok(!places.has(flat(p.at)), "two capsules on one place");
     places.add(flat(p.at));
   }
@@ -57,7 +57,7 @@ test("both versions pass all four agents and land on the scales in the same mome
 
 test("capsules never jump, and never lie inside each other in the tube", () => {
   const flow = run(), all = [...flow.trips.values()];
-  flow.leave(all.filter((t) => t.end === "owed").map((t) => t.bag), flow.end);
+  flow.leave(all.filter((t) => t.end === "owed").map((t) => t.item), flow.end);
   for (const t of [all[0], all[7], all.find((t) => t.end === "person"), all.find((t) => t.end === "owed" && t.place > 20), all.at(-1)]) {
     let last = flow.pose(t, t.start - 0.1).at;
     for (let now = t.start - 0.1; now < Math.min(flow.gone(t), flow.end); now += 1 / 120) {
@@ -75,7 +75,7 @@ test("capsules never jump, and never lie inside each other in the tube", () => {
 });
 
 test("only approved capsules leave, one after the other", () => {
-  const flow = run(), owed = [...flow.trips.values()].filter((t) => t.end === "owed").map((t) => t.bag), some = owed.slice(0, 20);
+  const flow = run(), owed = [...flow.trips.values()].filter((t) => t.end === "owed").map((t) => t.item), some = owed.slice(0, 20);
   flow.leave([...some, 2, 44], 5); // 2 is unclear, 44 goes back
   flow.leave(some, 6); // approving twice changes nothing
   assert.equal(flow.left(flow.end + 1), some.length);

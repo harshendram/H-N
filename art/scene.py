@@ -79,10 +79,6 @@ def add(part: Part, name: str, tint=None):
     return o
 
 
-def place(part, x=0, y=0, z=0, turn=0):
-    return part.turn("y", turn).at(x, y, z)
-
-
 def look(at, distance, side, up, fov=26, size=(1600, 900)):
     cam = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
     bpy.context.collection.objects.link(cam)

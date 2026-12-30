@@ -29,7 +29,7 @@ export function sentence(before: string, after: string, corrected: boolean): Pie
   return [[near(head, short ? room : Math.round(room * 0.6), "head")], [word || "(nothing)", corrected ? 2 : 1], [near(tail, Math.round(room * 0.4), "tail")]];
 }
 
-export const num = (n: number) => n.toLocaleString("en-US");
+const num = (n: number) => n.toLocaleString("en-US");
 const BLUE = "#1f5fbf", GREEN = "#0f6a43";
 export type Now = { world: World; choice: Correction | null; recall: Recall | null; counts: Record<Mark, number>; dead: boolean; attempt: number; shown: boolean; remedies: Remedies | null };
 

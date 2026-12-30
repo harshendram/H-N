@@ -248,18 +248,3 @@ def bar(a, b, w, h, material, bevel=0.0, cuts=0.0) -> Part:
     m = Matrix((x, y, z)).transposed().to_4x4()
     m.translation = (a + b) / 2
     return p.moved(m)
-
-
-def loft(rings, material, smooth=50) -> Part:
-    """A skin over rings of equal length, closed at both ends."""
-    bm = bmesh.new()
-    rows = [[bm.verts.new(p) for p in ring] for ring in rings]
-    n = len(rows[0])
-    for a, b in zip(rows, rows[1:], strict=False):
-        for i in range(n):
-            j = (i + 1) % n
-            bm.faces.new((a[i], a[j], b[j], b[i]))
-    bm.faces.new(rows[0][::-1])
-    bm.faces.new(rows[-1])
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    return finish(bm, material, smooth)

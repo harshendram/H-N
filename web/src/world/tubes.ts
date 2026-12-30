@@ -10,10 +10,9 @@ import H from "./house.json";
 export type Point = [x: number, y: number, z: number];
 export type End = "back" | "owed" | "person";
 export type Pose = { at: Point; along: Point; size: number }; // the axis of the capsule, and how large it is drawn
-export type Trip = { bag: number; end: End; start: number; split: number; weigh: number; merge: number; still: number; place: number; out: number }; // seconds; `out` is when it leaves for the cashier
+export type Trip = { item: number; end: End; start: number; split: number; weigh: number; merge: number; still: number; place: number; out: number }; // seconds; `out` is when it leaves for the cashier
 
 const { archive: A, recalled: R } = H.racks, T = H.tubes as unknown as Record<"draw" | "left" | "right" | "down" | "back" | "paid", Point[]>;
-export const PLACES = A.cols * A.rows;
 const SPEED = 6.4, GAP = 0.062, REST = 0.2, SLIDE = 0.24;
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const ease = (t: number) => t * t * (3 - 2 * t);
@@ -23,7 +22,7 @@ const long = (a: Point) => Math.hypot(...a);
 const unit = (a: Point): Point => { const l = long(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
 /** Rounds the corners of a path, exactly as `bent` in art/house.py does for the glass. */
-export function bent(points: Point[], r: number, steps = 7): Point[] {
+function bent(points: Point[], r: number, steps = 7): Point[] {
   const out = [points[0]!];
   for (let i = 1; i < points.length - 1; i++) {
     const [a, b, c] = [points[i - 1]!, points[i]!, points[i + 1]!], u = minus(a, b), v = minus(c, b), k = Math.min(r, 0.49 * long(u), 0.49 * long(v));
@@ -68,7 +67,7 @@ export function tray(n: number): Point {
   const t = H.tray, k = n % (t.cols * t.rows), layer = Math.floor(n / (t.cols * t.rows));
   return [t.x + ((k % t.cols) - (t.cols - 1) / 2) * t.col, t.y + layer * 0.1, t.z + (Math.floor(k / t.cols) - (t.rows - 1) / 2) * t.row];
 }
-const homeOf = (t: Trip) => (t.end === "back" ? hole(t.bag) : t.end === "owed" ? shelf(t.place) : tray(t.place));
+const homeOf = (t: Trip) => (t.end === "back" ? hole(t.item) : t.end === "owed" ? shelf(t.place) : tray(t.place));
 const IN: Point = [0, 0, 1]; // capsules on shelves point at the viewer
 
 const S = H.scale, PAN_Y = H.floors[1]! + S.pan + 0.05;
@@ -104,22 +103,22 @@ export class Flow {
   private nextOut = 0;
   private count = { owed: 0, person: 0 };
 
-  release(bag: number, end: End, now: number) {
-    if (this.trips.has(bag)) return;
-    const from = hole(bag), reach = SLIDE + flight(front(from), MOUTH), mouth = Math.max(now + reach, this.next), start = mouth - reach;
+  release(item: number, end: End, now: number) {
+    if (this.trips.has(item)) return;
+    const from = hole(item), reach = SLIDE + flight(front(from), MOUTH), mouth = Math.max(now + reach, this.next), start = mouth - reach;
     this.next = mouth + GAP;
     const split = mouth + TO_SPLIT, weigh = split + TO_PAN + NOZZLE, merge = weigh + REST;
-    const t: Trip = { bag, end, start, split, weigh, merge, still: 0, place: end === "back" ? 0 : this.count[end]++, out: Infinity };
+    const t: Trip = { item, end, start, split, weigh, merge, still: 0, place: end === "back" ? 0 : this.count[end]++, out: Infinity };
     const into = merge + TO_FUNNEL + dropOf(end), home = homeOf(t);
     t.still = end === "back" ? into + (-home[0] - 0) / SPEED + flight([home[0], T.back[0]![1], T.back[0]![2]], front(home)) + SLIDE : into + flight(T.down[1]!, front(home)) + SLIDE;
-    this.trips.set(bag, t);
+    this.trips.set(item, t);
     this.end = Math.max(this.end, t.still);
   }
 
   /** Approved: they go through the machine of the cashier, one by one. */
-  leave(bags: number[], now: number) {
-    for (const b of bags) {
-      const t = this.trips.get(b);
+  leave(items: number[], now: number) {
+    for (const i of items) {
+      const t = this.trips.get(i);
       if (!t || t.end !== "owed" || t.out < Infinity) continue;
       t.out = Math.max(now, this.nextOut, t.still + 0.3);
       this.nextOut = t.out + 0.09;
@@ -133,7 +132,7 @@ export class Flow {
 
   /** The capsule itself. Null once it has left the house. */
   pose(t: Trip, now: number): Pose | null {
-    const from = hole(t.bag);
+    const from = hole(t.item);
     if (now <= t.start) return { at: from, along: IN, size: 1 };
     let s = now - t.start;
     if (s < SLIDE) return { at: mix(from, front(from), ease(s / SLIDE)), along: IN, size: 1 };
