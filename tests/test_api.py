@@ -1,5 +1,8 @@
 import asyncio
 import contextlib
+import os
+import subprocess
+import sys
 from collections import Counter
 
 import httpx
@@ -214,3 +217,26 @@ async def test_the_system_reports_what_it_is_doing(site, pool):
     now = (await site.get("/api/system")).json()
     assert (now["workers"], now["finished"], now["queued"], now["twice"]) == (1, 1, 0, 0)
     assert now["answers"] == await pool.fetchval("select count(*) from samples")
+
+
+def test_the_old_address_forwards_to_the_new_site():
+    """The API server also had the website once. Links to it must keep working, and /api must not move."""
+    code = (
+        "import asyncio, httpx\n"
+        "from amends.api.app import app\n"
+        "async def main():\n"
+        "    async with httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url='http://old') as c:\n"
+        "        for path in ('/', '/index.html', '/assets/x.js'):\n"
+        "            r = await c.get(path); print(r.status_code, r.headers.get('location'))\n"
+        "        print((await c.get('/api/nothing')).status_code)\n"
+        "asyncio.run(main())"
+    )
+    done = subprocess.run(
+        [sys.executable, "-c", code],
+        env=os.environ | {"SITE_URL": "https://new.example/"},
+        capture_output=True,
+        text=True,
+    )
+    lines = done.stdout.split("\n")
+    assert lines[0] == lines[1] == lines[2] == "308 https://new.example", done.stderr
+    assert lines[3] == "404"

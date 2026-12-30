@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, type World } from "./api";
+import adaption from "./logos/adaption.svg";
 import { Desk, sceneCode } from "./Desk";
 import { Evidence } from "./Evidence";
 import { SystemPage } from "./SystemPage";
 import { prepare } from "./world/pack";
 
-// The address holds the state, so a recall can be reloaded or shared: #/airline/<recall id>
-function useRoute(): [string, string | null, (page: string, recall?: string | null) => void] {
+// The address holds the state, so a recall can be reloaded or shared: #/airline/<recall id> or #/airline/crew/<crew id>
+function useRoute(): [string, string | null, string | null, (page: string, recall?: string | null) => void] {
   const read = () => location.hash.replace(/^#\/?/, "").split("/");
   const [parts, setParts] = useState(read);
   useEffect(() => {
@@ -15,7 +16,8 @@ function useRoute(): [string, string | null, (page: string, recall?: string | nu
     return () => removeEventListener("hashchange", on);
   }, []);
   const go = useCallback((page: string, recall?: string | null) => { location.hash = `/${page}${recall ? `/${recall}` : ""}`; }, []);
-  return [parts[0] || "airline", parts[1] || null, go];
+  const crew = parts[1] === "crew" ? parts[2] || null : null;
+  return [parts[0] || "airline", crew ? null : parts[1] || null, crew, go];
 }
 
 /** Without a graphics chip, the 3D view would be slow. The flat view shows the same. */
@@ -47,7 +49,7 @@ if (able && kept("view") !== "flat" && !/^#\/(evidence|system)/.test(location.ha
 }
 
 export function App() {
-  const [asked, recall, go] = useRoute(), page = asked in PAGES ? asked : "airline";
+  const [asked, recall, crew, go] = useRoute(), page = asked in PAGES ? asked : "airline";
   const [worlds, setWorlds] = useState<World[]>([]);
   const [error, setError] = useState<string | null>(null);
   const look = useLook();
@@ -65,19 +67,30 @@ export function App() {
         <nav aria-label="Pages" data-glass>
           {Object.entries(PAGES).map(([name, title]) => <a key={name} href={`#/${name}`} aria-current={page === name ? "page" : undefined}>{title}</a>)}
         </nav>
+        <Event />
         {company && look.able && <button className="view" data-glass onClick={() => look.setFlat(!look.flat)}>{look.flat ? "3D view" : "Flat view"}</button>}
       </header>
       {error && <p className="error problem" role="alert">{error}</p>}
       {look.note && company && <p className="problem" role="status">{look.note}</p>}
-      {company ? world && <Desk key={world.name} world={world} recall={recall} go={go} look={look} />
+      {company ? world && <Desk key={world.name} world={world} asked={recall} crew={crew} go={go} look={look} />
         : <main className="reading">{page === "system" ? <SystemPage recall={recall} go={go} /> : <Evidence />}<Foot /></main>}
     </div>
+  );
+}
+
+/** What this was built for. The organiser has no logo, so its name is set in type. Adaption Labs is the partner of the event. */
+export function Event() {
+  return (
+    <a className="event" data-glass href="https://zyrelyx-global-ai-hackathon.devpost.com/" target="_blank" rel="noreferrer" aria-label="Built for the Zyrelyx Global AI Hackathon. Event partner: Adaption Labs">
+      <span><b>Zyrelyx</b> Global AI Hackathon</span><i /><span className="partner">Partner</span><img src={adaption} alt="Adaption Labs" width="87" height="16" />
+    </a>
   );
 }
 
 export function Foot() {
   return (
     <footer className="foot">
+      <Event />
       <p>The airline, its passengers and all payments are invented. Flights, delays and causes come from the US Department of Transportation, July 2024. Vulnerability records come from the US National Vulnerability Database. This product uses the NVD API but is not endorsed or certified by the NVD.</p>
     </footer>
   );

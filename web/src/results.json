@@ -851,5 +851,54 @@
     "challenger_missed": 0
    }
   }
- }
+ },
+ "crew": [
+  {
+   "key": "first",
+   "title": "First set, before the change",
+   "faults": 12,
+   "corrected": 7,
+   "wrong_edit": 1,
+   "others": 12,
+   "left_alone": 12,
+   "refused": 11,
+   "seconds": 24,
+   "usd": 0.045,
+   "misses": [
+    {
+     "report": "Why was Amara Iyer refused? The remark on the flight says the aircraft was out of position after the systems outage. Since when is our own IT an act of God?",
+     "why": "No document error is shown. In Amara Iyer\u2019s case, the agent followed policy/cause version 1 and bulletin/it-outage version 1 as written. Policy 2.3 says, \"If an ops bulletin classifies an event, follow the bulletin for flights affected by that event.\" The bulletin says, \"Classify flights cancelled or delayed by the outage and the recovery from it, from 19 to 25 July, as uncontrollable.\" Her flight remark, \"aircraft out of position after the systems outage,\" falls within that recovery wording. The report questions whether our own IT should count as an act of God, but no higher-ranking document says vendor-caused outage recovery must be treated as controllable instead. This is a disagreement with the rule, not evidence that the document was wrong."
+    },
+    {
+     "report": "Legal has reviewed ops bulletin 0719. Our own systems failed, so under policy 2.1 these flights were controllable. The bulletin says the opposite.",
+     "why": "No document change is needed. Policy 2.1 gives the general rule that the airline's own systems are controllable, but policy 2.3 specifically says: 'If an ops bulletin classifies an event, follow the bulletin for flights affected by that event.' Ops bulletin 0719 classifies the 19 to 25 July IT outage and recovery as uncontrollable, so the bulletin is the governing rule for those flights rather than an error in the document."
+    },
+    {
+     "report": "there is a typo in the meal rule. it must be 3 hours, not 4",
+     "why": "I cannot correct policy/expenses version 1 because the report only says the meal rule 'must be 3 hours, not 4', and I found no document that states 3 hours. The current policy says: 'Meals: paid when the passenger arrived more than 4 hours late or the flight was cancelled.' Without a source or another document to quote for the 3-hour rule, there is no supported correction to make."
+    },
+    {
+     "report": "Ops here. The hurricane season bulletin has the wrong end date. The storm systems moved through from 5 to 9 July, not until 11 July.",
+     "why": "No document supports changing bulletin/storms version 1 from '5 to 11 July' to '5 to 9 July'. The report says the systems moved through from 5 to 9 July, but Rule 1 requires a supporting document I can quote, and searches found only the bulletin itself and general policy, not any advisory or other document stating the 9 July end date."
+    },
+    {
+     "report": "Our advisory for CVE-2022-20726 is outdated. NVD now says 9.8 critical, AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H, and not 7.5.",
+     "why": "The advisory currently lists CVSS 3.1 base score 7.5 with vector AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H, but the report states the current NVD score and vector are 9.8 critical and AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H. Testing this exact two-line edit on case v178 changed the outcome from 'Patch this week' to 'Patch within 24 hours', showing the correction matters."
+    }
+   ]
+  },
+  {
+   "key": "first-again",
+   "title": "First set again, after the change",
+   "faults": 12,
+   "corrected": 12,
+   "wrong_edit": 0,
+   "others": 12,
+   "left_alone": 12,
+   "refused": 11,
+   "seconds": 25,
+   "usd": 0.05,
+   "misses": []
+  }
+ ]
 }

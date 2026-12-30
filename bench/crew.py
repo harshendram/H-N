@@ -14,15 +14,14 @@ were changed after that, so only the second set says how well it does on complai
 import asyncio
 import json
 import sys
-import time
 from pathlib import Path
 from typing import Any
 
 import asyncpg
 
 from amends import crew, db
-from amends.runtime.model import AzureModel, ModelRefused
-from worlds.registry import WORLDS
+from amends.runtime.budget import BudgetSpent
+from amends.runtime.model import AzureModel, ModelRefused, NoKey
 
 REPORTS = Path("data/reports")
 OUT = Path("bench/results")
@@ -44,18 +43,28 @@ def right(ask: dict[str, Any], found: dict[str, Any] | None, before: str | None)
     )
 
 
-async def one(pool: asyncpg.Pool, model: AzureModel, ask: dict[str, Any], places: asyncio.Semaphore) -> dict[str, Any]:
+async def one(
+    pool: asyncpg.Pool, model: AzureModel, name: str, ask: dict[str, Any], places: asyncio.Semaphore
+) -> dict[str, Any] | None:
+    """One complaint, one attempt. A stopped test goes on from the crew's own log, so no question is paid for twice."""
     async with places:
-        crew_id = await crew.report(pool, WORLDS[ask["world"]], ask["report"], "bench")
+        crew_id = f"bench-{name}-{ask['id']}"
+        await pool.execute(
+            "insert into crews(id, world, purpose, report) values ($1, $2, 'bench', $3) on conflict do nothing",
+            crew_id, ask["world"], ask["report"],
+        )  # fmt: skip
         row = await pool.fetchrow(
             "update crews set status = 'working', worker = 'bench' where id = $1 returning *", crew_id
         )
-        run, began, end = crew.Run(pool, model, row, "bench"), time.monotonic(), "declined"
+        run, end = crew.Run(pool, model, row, "bench"), "declined"
+        await run.load()
         try:
             found = await crew.investigate(run)
         except ModelRefused:  # the provider's own filter stopped the text. Nothing was changed.
             found, end = None, "blocked"
-        seconds = time.monotonic() - began
+        except (NoKey, BudgetSpent):
+            print("not finished", ask["id"])
+            return None
         before = await pool.fetchval(
             "select body from sources where world = $1 and id = $2 order by version limit 1",
             ask["world"],
@@ -72,7 +81,7 @@ async def one(pool: asyncpg.Pool, model: AzureModel, ask: dict[str, Any], places
         "edit": {k: last[k] for k in ("find", "replace", "quote", "source")} if found else None,
         "turns": sum(r["kind"] == "think" for r in log), "tools": [d["tool"] for d in used],
         "refused_by_code": sum(not d["ok"] for d in used),
-        "seconds": round(seconds, 1), "usd": round(sum(r["data"].get("usd", 0) for r in log), 4),
+        "seconds": round(sum(r["data"].get("ms", 0) for r in log) / 1000, 1), "usd": round(sum(r["data"].get("usd", 0) for r in log), 4),
     }  # fmt: skip
 
 
@@ -81,15 +90,16 @@ async def main(name: str) -> None:
     await db.migrate(pool)
     model, places = AzureModel(pool), asyncio.Semaphore(AT_ONCE)
     asks = json.loads((REPORTS / f"{name}.json").read_text(encoding="utf-8"))
-    results = await asyncio.gather(*(one(pool, model, a, places) for a in asks))
+    results = [r for r in await asyncio.gather(*(one(pool, model, name, a, places) for a in asks)) if r]
     for r in results:
         print("right" if r["right"] else "WRONG", r["id"], r["end"], r["document"] or "", f"{r['seconds']}s", r["why"])
     faults, others = [r for r in results if r["expected"]], [r for r in results if not r["expected"]]
     print(f"faults corrected: {sum(r['right'] for r in faults)} of {len(faults)}")
     print(f"left alone when nothing was wrong: {sum(r['right'] for r in others)} of {len(others)}")
     print(f"cost: ${sum(r['usd'] for r in results):.2f}")
-    text = json.dumps(results, indent=1, ensure_ascii=False) + "\n"
-    (OUT / f"crew-{name}.json").write_text(text, encoding="utf-8")
+    if len(results) == len(asks):
+        text = json.dumps(results, indent=1, ensure_ascii=False) + "\n"
+        (OUT / f"crew-{name}.json").write_text(text, encoding="utf-8")
     await model.close()
     await pool.close()
 

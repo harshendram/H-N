@@ -7,13 +7,14 @@ import type { Job } from "./world/robots";
 import type { Live } from "./useRecall";
 import { nameOf } from "./Trace";
 import { STORY } from "./Start";
+import { CREW, isCrew, type CrewName, type Team } from "./useCrew";
 import { CAST } from "./world/words";
 
 /**
  * Remy, the robot that shows visitors around. The tour is one real case, in five things to do. Whoever skips it gets help only
  * where they are. Agents speak only words that they really said: those stored in the ledger, or the answers of the recall.
  */
-export type Say = { who: "guide" | { job: Job; side: -1 | 1 }; text: ReactNode; note?: string; buttons?: { label: string; go: () => void; main?: boolean }[]; key: string };
+export type Say = { who: "guide" | { job: Job; side: -1 | 1 } | { member: CrewName }; text: ReactNode; note?: string; buttons?: { label: string; go: () => void; main?: boolean }[]; key: string };
 export type Step = "hello" | "claim" | "ask" | "fix" | "one" | "weighed" | "worker" | "run" | "off";
 
 /** One stored case with everything the agents said about it. */
@@ -60,20 +61,20 @@ const HELP = (w: World): Partial<Record<View | "walk", string>> => ({
 });
 
 type Input = {
-  on: boolean; world: World; choice: Correction | null; decisions: Decision[]; live: Live; recall: Recall | null; shown: boolean; remedies: Remedies | null; waiting: number; moving: boolean; view: View; room: RoomName | null; walking: boolean; narrow: boolean;
+  on: boolean; team: Team | null; world: World; choice: Correction | null; decisions: Decision[]; live: Live; recall: Recall | null; shown: boolean; remedies: Remedies | null; waiting: number; moving: boolean; view: View; room: RoomName | null; walking: boolean; narrow: boolean;
   start: (crash: boolean) => Promise<void>; stamp: (crash: boolean) => Promise<void>; own: () => void; see: (map: boolean) => void;
 };
 export type Guided = { step: Step; tour: boolean; done: number; says: Say[]; view: View | null; held: number; becomes: string | null; marks: Mark[] | null; veiled: boolean; wall: [before: string, after: string] | null | "wait"; again: () => void; leave: () => void; onRobot: (job: Job | null, side: -1 | 0 | 1, kind: string) => void; onBoard: () => boolean };
 
 export function useGuide(q: Input): Guided {
-  const { world: w, live, recall: r } = q;
+  const { world: w, live, recall: r, team } = q, crewed = Boolean(team), [asked, setAsked] = useState<CrewName | null>(null);
   const [step, setStep] = useState<Step>("hello"), [talk, setTalk] = useState<{ job: Job; side: -1 | 1 } | null>(null), [help, setHelp] = useState(true), [busy, setBusy] = useState(false), [broke, setBroke] = useState(false);
   const told = useStory(w, q.choice, q.on), cast = CAST[w.name] ?? CAST.airline!;
   const at = useMemo(() => q.decisions.findIndex((d) => d[0] === told?.step), [q.decisions, told]);
   useEffect(() => { setStep("hello"); setTalk(null); }, [w.name]);
   // Whoever starts a recall gets told what happens, also after having looked around alone.
-  useEffect(() => { if (r) setStep((s) => (s === "off" && r.purpose !== "visitor" ? s : "run")); else setStep((s) => (s === "run" ? "off" : s)); }, [r?.id]); // eslint-disable-line
-  useEffect(() => { setHelp(true); setTalk(null); }, [q.room, q.walking, step]);
+  useEffect(() => { if (r) setStep((s) => (s === "off" && r.purpose !== "visitor" ? s : "run")); else if (crewed) setStep("run"); else setStep((s) => (s === "run" ? "off" : s)); }, [r?.id, crewed]); // eslint-disable-line
+  useEffect(() => { setHelp(true); setTalk(null); setAsked(null); }, [q.room, q.walking, step]);
   useEffect(() => setBroke(false), [r?.id]);
   // One capsule goes through the house alone. When it has arrived, Remy says what came out.
   const went = useRef(false);
@@ -112,7 +113,18 @@ export function useGuide(q: Input): Guided {
     if (step === "weighed") { view = "room:desk"; held = at; becomes = best?.label ?? null; guide(step, <>Different. {best && <>{best.n} of {told.person.steps.find((s) => s.id === told.step)!.evidence.corrected!.reduce((a, b) => a + b.n, 0)} new answers say <b>{best.label}</b>. </>}So this decision goes to your desk. Now all {w.decisions}?</>, { label: `Check all ${w.decisions}`, go: () => setStep("worker"), main: true }); }
     if (step === "worker") { view = "cabin"; guide(step, <>One of these two programs does the work on our server. If you like, we really stop it halfway.</>, { label: busy ? "Starting…" : "Start, and stop worker 1 halfway", go: act(() => q.start(true)), main: true }, { label: "Just start", go: act(() => q.start(false)) }); }
   }
-  if (q.on && r && step === "run") {
+  if (q.on && team && step === "run" && (!r || (q.shown && !team.done))) {
+    const last = team.lines.at(-1), end = team.run?.status, back = { label: "Report something else", go: q.own, main: true };
+    if (team.dead) guide("crew/dead", <>The worker of the crew is gone. Another one takes over, reads the log and goes on where the first one stopped.</>);
+    else if (r) guide("crew/after", <>The recall is finished. Now three of the crew work side by side: one doubts the result, one explains what is unclear, and two argue about the letter.</>);
+    else if (team.done && end === "declined") guide("crew/no", <>Nothing was wrong here, and the crew says why. An agent that can say no is worth more than one that always finds something.</>, back);
+    else if (team.done) guide("crew/failed", <>This time the crew had to stop. The panel says why, and nothing was changed.</>, back);
+    else if (last?.key === "hand/engine") guide("crew/hand", <>The proof holds. Now the recall engine checks everybody who was decided with this text.</>);
+    else if (last?.data.ok === false) guide("crew/refused", <>Code has just refused something. An agent's word is never enough here: it needs an exact edit, a real quote and a test.</>);
+    else if (!last) guide("crew/queue", <>Your report is in the queue. The next free place of a worker takes it.</>);
+    else guide("crew/look", <>The Investigator looks for the cause. It can search, read and test. It cannot pay, approve or change anything.</>);
+  }
+  else if (q.on && r && step === "run") {
     const s = r.stats;
     if (r.status === "failed") { /* the panel says why */ }
     else if (live.dead) { view = "cabin"; guide("dead", <>Worker {live.attempt} is gone. We really stopped it. Worker 2 takes over as soon as the claim on the job runs out.</>); }
@@ -120,15 +132,24 @@ export function useGuide(q: Input): Guided {
     else if (!q.shown && live.attempt > 1) guide("second", <>Worker 2 has taken over. It starts again from the stored answers.</>);
     else if (!q.shown) guide(r.people ? `own${Math.sign(live.asked)}` : "run", r.purpose === "visitor" && r.people ? (live.asked ? <>Now the agents really think. Blue eyes mean that the model is answering. Each capsule leaves when its answers are in.</> : <>Your correction is with the worker. It asks only what has not been asked before.</>) : <>The answers to these questions were stored when we first ran this recall, so you see it faster than it ran.</>);
     else if (bank && q.waiting > 0) guide(broke ? "broke" : "paying", broke ? <>{w.money ? "The bank paid" : "Cases were reopened"}, but the worker stopped before it could write that down. After 8 seconds the same orders are sent again. {w.money ? "Will anybody be paid twice?" : "Will any case be opened twice?"}</> : <>The orders are on their way. Each one carries its own number.</>);
-    else if (bank && bank.paid > 0 && broke && bank.sent > bank.paid) guide("twice", <>{bank.sent} orders were sent for {count(bank.paid, "person", "people")}. <b>{w.money ? "Paid twice" : "Opened twice"}: {bank.twice}.</b> The number on each order makes sending it again harmless. Now change a rule yourself, then the agents really think.</>, { label: "Change a rule", go: q.own, main: true }, { label: "How is it built?", go: () => q.see(true) });
-    else if (bank && bank.paid > 0) guide("paid", w.money ? <>{count(bank.paid, "person", "people")} paid, nobody twice. Now change a rule yourself. Then the agents really think.</> : <>{count(bank.amount, "case")} reopened, none twice. Now change a score yourself. Then the agents really think.</>, { label: "Change a rule", go: q.own, main: true }, { label: "How is it built?", go: () => q.see(true) });
+    else if (bank && bank.paid > 0 && broke && bank.sent > bank.paid) guide("twice", <>{bank.sent} orders were sent for {count(bank.paid, "person", "people")}. <b>{w.money ? "Paid twice" : "Opened twice"}: {bank.twice}.</b> The number on each order makes sending it again harmless. Now report a mistake yourself, then five more agents go to work.</>, { label: "Report a mistake", go: q.own, main: true }, { label: "How is it built?", go: () => q.see(true) });
+    else if (bank && bank.paid > 0) guide("paid", w.money ? <>{count(bank.paid, "person", "people")} paid, nobody twice. Now report a mistake yourself. Then five more agents go to work.</> : <>{count(bank.amount, "case")} reopened, none twice. Now report a mistake yourself. Then five more agents go to work.</>, { label: "Report a mistake", go: q.own, main: true }, { label: "How is it built?", go: () => q.see(true) });
+    else if (s.owed && r.purpose !== "visitor" && team) guide("shared", <>{count(s.people_owed!, "person is", "people are")} owed <b>{w.money ? money(s.owed) : count(s.owed, "reopened case")}</b>. You saw a recorded run, so there is nothing to stamp. Send the crew yourself, then it is yours to decide.</>, { label: "Send the crew", go: q.own, main: true });
     else if (s.owed && r.purpose === "visitor") guide("stamp", w.money ? <>{count(s.people_owed!, "person is", "people are")} owed <b>{money(s.owed)}</b>. Money moves only with your stamp.</> : <>{count(s.owed, "case")} should be reopened. That happens only with your stamp.</>, { label: busy ? "Stamping…" : "Stamp it", go: act(() => q.stamp(false)), main: true }, { label: "Stamp it, and stop the worker while it works", go: act(async () => { setBroke(true); await q.stamp(true); }) });
-    else if (!s.owed) guide("none", <>No decision was found to be different. {s.needs_person ? <>{count(s.needs_person, "person has", "people have")} an unclear case, so somebody has to look at it.</> : <>That is a result too.</>}</>, { label: "Change a rule", go: q.own, main: true });
+    else if (!s.owed) guide("none", <>No decision was found to be different. {s.needs_person ? <>{count(s.needs_person, "person has", "people have")} an unclear case, so somebody has to look at it.</> : <>That is a result too.</>}</>, { label: "Report a mistake", go: q.own, main: true });
   }
   if (q.on && step === "off" && help) {
     const text = HELP(w)[q.walking && !q.room ? "walk" : q.room ? `room:${q.room}` as const : "whole"];
     if (text) guide(`help/${q.room}/${q.walking}`, text, { label: "Got it", go: () => setHelp(false) });
     else if (!r && story && !q.room) guide("offer", <>Choose a mistake {q.narrow ? "below" : "on the left"}, or {CLICK.toLowerCase()} a room to look into it. I can also show you the case of {story.name}.</>, { label: "Show me the case", go: () => setStep("claim"), main: true }, { label: "Later", go: () => setHelp(false) });
+  }
+  // The crew says what it writes into its log, and nothing else. Whoever is clicked introduces itself.
+  if (q.on && asked) says.push({ who: { member: asked }, key: `hello/${asked}`, text: CREW[asked].hello, note: CREW[asked].name });
+  else if (q.on && team && !team.done && !team.dead && (!r || q.shown)) {
+    const now = new Map<CrewName, Say>();
+    for (const l of team.lines.slice(-3)) if (isCrew(l.agent) && l.say) now.set(l.agent, { who: { member: l.agent }, key: l.agent, text: l.say.length > 170 ? `${l.say.slice(0, 160).replace(/\s+\S*$/, "")}…` : l.say, note: CREW[l.agent].name });
+    const all = [...now.values()];
+    says.push(...(q.narrow ? all.slice(-1) : all.slice(-2)));
   }
   // In the tour the Cause Analyst speaks first, because it names the text that was wrong.
   const speaker = talk ?? (tour && step === "ask" ? { job: (cast.analyst ? "analyst" : "adjudicator") as Job, side: -1 as const } : null), line = speaker && q.on ? outputOf(speaker.job, speaker.side) : null;
@@ -141,7 +162,7 @@ export function useGuide(q: Input): Guided {
   return {
     wall, step, tour: tour && !r, done: r ? 6 : ["hello", "claim", "ask", "fix", "one", "weighed", "worker"].indexOf(step), says, view, held, becomes, marks, veiled: tour && !r && (step === "hello" || step === "claim" || step === "ask"),
     again: () => setStep("hello"), leave: () => setStep("off"),
-    onRobot: (job, side, kind) => { if (kind === "guide") { setHelp(true); return; } if (step === "worker" && kind === "engineer") { void act(() => q.start(true))(); return; } if (job && side) setTalk((t) => (t?.job === job && t.side === side ? null : { job, side })); },
+    onRobot: (job, side, kind) => { if (kind === "guide") { setHelp(true); return; } if (isCrew(kind)) { setAsked((a) => (a === kind ? null : kind)); return; } if (step === "worker" && kind === "engineer") { void act(() => q.start(true))(); return; } if (job && side) setTalk((t) => (t?.job === job && t.side === side ? null : { job, side })); },
     onBoard: () => { if (step !== "ask") return false; setStep("fix"); return true; },
   };
 }

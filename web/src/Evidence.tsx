@@ -15,8 +15,9 @@ type Totals = {
   decisions: number; changed: number; unclear: number; same: number; later: number; later_changed: number; people_owed: number; owed: number;
   audit: { checked: number; missed: number; challenger_picked: number; challenger_missed: number };
 };
-const { titles, corrections, oracle, recalls } = data as unknown as {
-  titles: Record<string, string>; corrections: Result[]; oracle: Oracle | null; recalls: Record<string, Totals> | null;
+type CrewTest = { key: string; title: string; faults: number; corrected: number; wrong_edit: number; others: number; left_alone: number; refused: number; seconds: number; usd: number; misses: { report: string; why: string }[] };
+const { titles, corrections, oracle, recalls, crew } = data as unknown as {
+  titles: Record<string, string>; corrections: Result[]; oracle: Oracle | null; recalls: Record<string, Totals> | null; crew: CrewTest[];
 };
 
 const BARS = [["found", "found"], ["to_person", "sent to a person"], ["missed", "missed"], ["wrong", "wrongly changed"]] as const;
@@ -55,7 +56,21 @@ export function Evidence() {
         </section>
       )}
       {recalls && <Full recalls={recalls} />}
+      {crew.length > 0 && <Crew tests={crew} />}
     </>
+  );
+}
+
+function Crew({ tests }: { tests: CrewTest[] }) {
+  const last = tests.at(-1)!;
+  return (
+    <section className="results">
+      <h2>Can the crew find the mistake on its own?</h2>
+      <p>We wrote 48 complaints and fixed the right answers before the model saw them. In half of them a document is wrong. In the other half nothing may be changed: the refusal was right, a fact is missing, or the text tries to give orders. The first set found a weakness, so we changed the Investigator's instructions (one of its five misses was a mistake in our own answer key). Only the second set, which nobody tuned for, says how good it is.</p>
+      <Table head={["Test", "Faults corrected", "Left alone when nothing was wrong", "Wrong edits proposed", "Attempts refused by code", "Model time, median", "Cost each"]}
+        rows={tests.map((t) => [t.title, `${t.corrected} of ${t.faults}`, `${t.left_alone} of ${t.others}`, t.wrong_edit, t.refused, `${t.seconds} s`, `$${t.usd.toFixed(2)}`])} />
+      {last.misses.length > 0 && <details><summary>What went wrong in the last test ({last.misses.length})</summary><dl className="breaks">{last.misses.map((m) => <div key={m.report}><dt>{m.report}</dt><dd>The crew declined: {m.why}</dd></div>)}</dl></details>}
+    </section>
   );
 }
 

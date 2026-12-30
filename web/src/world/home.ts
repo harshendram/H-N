@@ -6,18 +6,19 @@ import { Glass } from "./glass";
 import H from "./house.json";
 import { load, PHONE } from "./pack";
 import { Pace } from "./pace";
-import { Crew, type Actor, AGENTS, seats } from "./robots";
+import { Crew, type Actor, AGENTS, type Member, type Place, seats } from "./robots";
 import { glow, shared, surfaces } from "./surface";
 import { Flow, hole, type End, type Point, type Pose } from "./tubes";
 import { Walk } from "./walk";
 
 export type Item = { id: string; person: string; day: string };
-export type View = "whole" | "texts" | "sorting" | "desk" | "cashier" | "cabin" | "plan" | `room:${RoomName}`;
+export type View = "whole" | "crew" | "texts" | "sorting" | "desk" | "cashier" | "cabin" | "plan" | `room:${RoomName}`;
 export type Hit = { kind: "capsule"; i: number } | { kind: "robot"; k: number } | { kind: "room"; room: RoomName } | { kind: "floor"; x: number; z: number } | { kind: "board"; name: BoardName } | { kind: "stamp" } | null;
 
 const room = (r: RoomName, side: number, up = 3): Shot => ({ at: [ROOMS[r].x, ROOMS[r].floor ? 5.45 : 1.7, -0.6], wide: ROOMS[r].to - ROOMS[r].from + 0.7, tall: 4.1, side, up });
 const SHOTS: Record<View, Shot> = {
   whole: { at: [0.2, 4.5, 0.4], wide: 18.9, tall: 11.9, side: -11.5, up: 4.6 },
+  crew: { at: [0.35, 4.0, 0.4], wide: 19, tall: 10.6, side: -6, up: 3.4 },
   texts: { at: [0, 5.5, 0], wide: 17.2, tall: 5.4, side: -4, up: 3 },
   sorting: { at: [0.15, 4.0, 0], wide: 19.2, tall: 9.4, side: -7, up: 1.6 }, // low, so that the floor hides none of the boards below it
   desk: { at: [0, 1.85, -0.8], wide: 6.6, tall: 4.3, side: -7, up: 8 },
@@ -30,6 +31,7 @@ const SHOTS: Record<View, Shot> = {
 // On a phone the picture is about as wide as high.
 const UPRIGHT: Partial<Record<View, Shot>> = {
   whole: { at: [0, 4.2, 0], wide: 18.4, tall: 12, side: -20, up: 12 },
+  crew: { at: [0, 3.9, 0], wide: 17, tall: 10.4, side: -4, up: 3.4 },
   texts: { at: [0, 5.3, 0], wide: 16.8, tall: 6, side: -3, up: 5 },
   sorting: { at: [0, 4.0, 0], wide: 17, tall: 9.6, side: -6, up: 2.5 },
   plan: { at: [0, 5.0, 0], wide: 17, tall: 12.4, side: -3, up: 5 },
@@ -247,7 +249,7 @@ export class Home {
     this.view = view;
     this.shown = -1;
     this.crane.go(this.shot(), seconds);
-    this.crew?.send(view.replace("room:", "") as keyof typeof H.guide, this.reduced);
+    this.crew?.send((view === "crew" ? "whole" : view.replace("room:", "")) as keyof typeof H.guide, this.reduced);
     this.wake(true);
   }
   /** Takes one capsule out of its place and goes close to it. */
@@ -414,6 +416,13 @@ export class Home {
   actor(k: number): Actor | undefined { return this.crew?.actors[k]; }
   /** The robot with this job in this room. */
   agent(job: string, side: number): Actor | undefined { return this.crew?.actors.find((a) => a.job === job && a.side === side); }
+  member(name: string): Actor | undefined { return this.crew?.member(name); }
+  /** The recall crew: who is where, who speaks, and whether its worker has stopped. */
+  gather(places: Record<Member, Place> | null, speaks: string | null, asleep: boolean) {
+    const home: Record<Member, Place> = { investigator: "garden", challenger: "garden", examiner: "garden", correspondent: "garden", proofreader: "garden" };
+    this.crew?.gather(places ?? home, speaks, asleep, this.reduced);
+    this.wake(true);
+  }
   private stampAt() { return -1.02; }
 
   poseOf(i: number): Pose | null {

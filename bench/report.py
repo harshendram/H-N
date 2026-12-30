@@ -6,6 +6,7 @@ python -m bench.report
 import json
 from collections import defaultdict
 from pathlib import Path
+from statistics import median
 from typing import Any
 
 RESULTS = Path("bench/results")
@@ -79,8 +80,35 @@ def together(corrections: list[dict[str, Any]]) -> dict[str, Any]:
     }  # fmt: skip
 
 
+CREW = {
+    "first": "First set, before the change",
+    "first-again": "First set again, after the change",
+    "second": "Second set, never seen before",
+}
+
+
+def crew() -> list[dict[str, Any]]:
+    """How often the Investigator found the wrong document by itself, and how often it left the right ones alone."""
+    out = []
+    for key, title in CREW.items():
+        path = RESULTS / f"crew-{key}.json"
+        if not path.exists():
+            continue
+        rows = json.loads(path.read_text(encoding="utf-8"))
+        faults, others = [r for r in rows if r["expected"]], [r for r in rows if not r["expected"]]
+        out.append({
+            "key": key, "title": title, "faults": len(faults), "corrected": sum(r["right"] for r in faults),
+            "wrong_edit": sum(r["end"] == "proposed" and not r["right"] for r in rows),
+            "others": len(others), "left_alone": sum(r["right"] for r in others),
+            "refused": sum(r["refused_by_code"] for r in rows),
+            "seconds": round(median(r["seconds"] for r in rows)), "usd": round(sum(r["usd"] for r in rows) / len(rows), 3),
+            "misses": [{"report": r["report"], "why": r["why"]} for r in rows if not r["right"]],
+        })  # fmt: skip
+    return out
+
+
 def main() -> None:
-    summary: dict[str, Any] = {"titles": TITLES, "corrections": [], "oracle": None, "recalls": None}
+    summary: dict[str, Any] = {"titles": TITLES, "corrections": [], "oracle": None, "recalls": None, "crew": crew()}
     for name, title in TITLES.items():
         path = RESULTS / f"{name}.json"
         if not path.exists():
@@ -161,6 +189,22 @@ def _markdown(s: dict[str, Any]) -> str:
             lines.append(
                 f"| {TITLES[f'airline-{k}']} | {o['should_change']} | {o['found']} | {o['amount_right']} | {o['to_person']} "
                 f"| {o['missed']} | {o['wrongly_changed']} |"
+            )
+        lines.append("")
+    if s["crew"]:
+        lines += [
+            "## Can the crew find the mistake on its own?", "",
+            "Two sets of 24 complaints. Their right answers were committed before the model saw them. In half of each set a "
+            "document is wrong; in the other half nothing may be changed. The first set found a weakness and the Investigator's "
+            "instructions were changed after it, so only the second set counts. One of the five misses in the first run was a "
+            "mistake in our answer key: two lines had to change, and the key allowed one.", "",
+            "| Test | Faults corrected | Left alone when nothing was wrong | Wrong edits proposed | Attempts refused by code | Model time, median | Cost each |",
+            "|---|---|---|---|---|---|---|",
+        ]  # fmt: skip
+        for c in s["crew"]:
+            lines.append(
+                f"| {c['title']} | {c['corrected']} of {c['faults']} | {c['left_alone']} of {c['others']} | {c['wrong_edit']} "
+                f"| {c['refused']} | {c['seconds']} s | ${c['usd']:.2f} |"
             )
         lines.append("")
     return "\n".join(lines)

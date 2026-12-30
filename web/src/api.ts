@@ -54,10 +54,23 @@ export type Trace = {
 /** What every part of the system is doing now. */
 export type System = {
   queued: number; running: number; finished: number; workers: number; busy: number; steps: number; answers: number; last_minute: number; calls_today: number;
-  per_minute: number | null; unpaid: number; paid: number; twice: number;
+  crews?: number; adaption?: boolean; per_minute: number | null; unpaid: number; paid: number; twice: number;
 };
 export type Letter = { example: { subject: string; body: string } };
-export type Scope = { reason: string; source_id: string; version: number; find: string; replace: string; body: string };
+/** One line in the log of a recall crew: a thought, a tool that was used, or something handed over. */
+export type CrewLine = {
+  seq: number; key: string; agent: string; kind: "think" | "tool" | "hand" | "note" | "worker_died"; say: string; worker: string | null; at: string;
+  data: {
+    output?: Record<string, unknown> & { actions?: { tool: string }[]; subject?: string; body?: string }; model?: string; tokens?: [number, number]; ms?: number; usd?: number;
+    tool?: string; args?: Record<string, unknown>; ok?: boolean; text?: string; shown?: Record<string, unknown>; stored?: boolean;
+  };
+};
+export type CrewRun = {
+  id: string; world: string; purpose: string; report: string; status: "queued" | "working" | "waiting" | "ready" | "declined" | "failed";
+  recall_id: string | null; error: string | null; attempts: number; at: string; log: CrewLine[];
+};
+export type KeptRun = { id: string; world: string; report: string; status: "ready" | "declined"; recall_id: string | null; at: string; seconds: number };
+export type Question = { model: string; effort: string; system: string; user: string };
 
 // Empty when the API serves this page itself. On Amplify, the page and the API have different addresses.
 export const API = `${import.meta.env.VITE_API}/api`;
@@ -84,7 +97,11 @@ export const api = {
   worlds: () => call<World[]>("/worlds"),
   decisions: (w: string) => call<Decision[]>(`/worlds/${w}/decisions`),
   sources: (w: string) => call<Source[]>(`/worlds/${w}/sources`),
-  scope: (w: string, text: string) => call<Scope>(`/worlds/${w}/scope`, { text }),
+  report: (world: string, report: string) => call<{ id: string }>("/crews", { world, report }),
+  crews: () => call<KeptRun[]>("/crews"),
+  crew: (id: string, after: number) => call<CrewRun>(`/crews/${id}?after=${after}`),
+  question: (id: string, key: string) => call<Question>(`/crews/${id}/question/${key}`),
+  killCrew: (id: string) => call<{ killed: boolean }>(`/crews/${id}/kill`, {}),
   start: (ask: { world: string; preset?: string; source_id?: string; version?: number; body?: string; people?: number; crash?: boolean }) =>
     call<{ id: string }>("/recalls", ask),
   recall: (id: string, after: number) => call<Recall>(`/recalls/${id}?after=${after}`),

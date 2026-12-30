@@ -100,3 +100,12 @@ Every reached claim, compared with the policy coded by hand (expenses only, no m
 |---|---|---|---|---|---|---|
 | Wrong outage bulletin (large effect) | 138 | 136 | 133 | 2 | 0 | 4 |
 | Typing error in the meal rule (small effect) | 103 | 103 | 101 | 0 | 0 | 6 |
+
+## Can the crew find the mistake on its own?
+
+Two sets of 24 complaints. Their right answers were committed before the model saw them. In half of each set a document is wrong; in the other half nothing may be changed. The first set found a weakness and the Investigator's instructions were changed after it, so only the second set counts. One of the five misses in the first run was a mistake in our answer key: two lines had to change, and the key allowed one.
+
+| Test | Faults corrected | Left alone when nothing was wrong | Wrong edits proposed | Attempts refused by code | Model time, median | Cost each |
+|---|---|---|---|---|---|---|
+| First set, before the change | 7 of 12 | 12 of 12 | 1 | 11 | 24 s | $0.04 |
+| First set again, after the change | 12 of 12 | 12 of 12 | 0 | 11 | 25 s | $0.05 |

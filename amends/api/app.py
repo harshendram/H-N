@@ -168,8 +168,8 @@ async def system(pool: Pool) -> dict[str, Any]:
              (select count(*) from samples where created_at > now() - interval '1 minute') as last_minute,
              (select coalesce(sum(calls), 0) from spend where day = current_date) as calls_today,
              (select per_minute from limiter where model = $1) as per_minute,
-             (select count(*) from crews where status in ('queued', 'working', 'waiting')
-                and created_at > now() - interval '15 minutes') as crews,
+             (select count(*) from crews where created_at > now() - interval '15 minutes'
+                and (status in ('queued', 'waiting') or status = 'working' and lease_until > now())) as crews,
              (select count(*) from outbox where state = 'pending') as unpaid,
              (select count(*) from bank_transfers) as paid,
              (select count(*) - count(distinct (split_part(key, '/', 1), subject_id)) from bank_transfers) as twice""",

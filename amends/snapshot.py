@@ -1,8 +1,10 @@
 """Save the ledger and the stored answers to small files, and load them into an empty database.
 
     python -m amends.snapshot save | load | send
+    python -m amends.snapshot keep CREW...
 
-With the files loaded, every ready-made recall runs without a model key and without cost.
+With the files loaded, every ready-made recall runs without a model key and without cost. `keep` also saves finished runs
+of the crew, exactly as the real model produced them, so that visitors can replay them without a key.
 """
 
 import asyncio
@@ -81,10 +83,80 @@ async def load(pool: asyncpg.Pool) -> None:
         print(f"{table}: {len(rows)} rows, {done.split()[-1]} new")
 
 
+RUNS = "crews.jsonl.gz"
+
+
+async def keep(pool: asyncpg.Pool) -> None:
+    lines = []
+    for crew_id in sys.argv[2:]:
+        crew = await pool.fetchrow("select * from crews where id = $1 and status in ('ready', 'declined')", crew_id)
+        log = await pool.fetch(
+            "select key, agent, kind, say, data, worker, at from crew_log where crew_id = $1 order by seq", crew_id
+        )
+        questions = await pool.fetch(
+            "select * from requests where hash = any($1::text[]) order by hash",
+            [r["data"]["question"] for r in log if r["data"].get("question")],
+        )
+        kept = {k: crew[k] for k in ("id", "world", "report", "status", "correction", "recall_id", "created_at")}
+        title = await pool.fetchval("select title from recalls where id = $1", crew["recall_id"])
+        lines.append(json.dumps(
+            kept | {"title": title, "log": [dict(r) for r in log], "questions": [dict(r) for r in questions]},
+            ensure_ascii=False, default=datetime.isoformat, separators=(",", ":"),
+        ))  # fmt: skip
+        print(f"{crew_id}: {crew['status']}, {len(log)} lines, {crew['report'][:70]}")
+    (FOLDER / RUNS).write_bytes(gzip.compress("\n".join(lines).encode(), compresslevel=9, mtime=0))
+
+
+async def load_runs(pool: asyncpg.Pool) -> None:
+    """Put the kept runs next to the recall that they led to. If nobody has run it here, it is started from stored answers."""
+    if not (FOLDER / RUNS).exists():
+        return
+    when = datetime.fromisoformat
+    for line in gzip.decompress((FOLDER / RUNS).read_bytes()).decode().split("\n"):
+        run = json.loads(line)
+        async with pool.acquire() as con, con.transaction():
+            recall_id = None
+            if run["correction"]:
+                recall_id = await con.fetchval(
+                    """select id from recalls where world = $1 and purpose = 'showcase' and status = 'review'
+                       and correction -> 'edits' = $2 order by finished_at desc limit 1""",
+                    run["world"], run["correction"]["edits"],
+                )  # fmt: skip
+            if run["correction"] and not recall_id:
+                recall_id = run["recall_id"]
+                await con.execute(
+                    """insert into recalls(id, world, purpose, title, correction) values ($1, $2, 'visitor', $3, $4)
+                       on conflict do nothing""",
+                    recall_id, run["world"], run["title"], run["correction"],
+                )  # fmt: skip
+            await con.executemany(
+                """insert into requests(hash, model, effort, system, "user", schema) values ($1, $2, $3, $4, $5, $6)
+                   on conflict do nothing""",
+                [[q[k] for k in ("hash", "model", "effort", "system", "user", "schema")] for q in run["questions"]],
+            )
+            new = await con.fetchval(
+                """insert into crews(id, world, purpose, report, status, correction, recall_id, created_at, finished_at)
+                   values ($1, $2, 'showcase', $3, $4, $5, $6, $7, $8) on conflict do nothing returning id""",
+                run["id"], run["world"], run["report"], run["status"], run["correction"], recall_id,
+                when(run["created_at"]), when(run["log"][-1]["at"]),
+            )  # fmt: skip
+            if new:
+                await con.executemany(
+                    "insert into crew_log(crew_id, key, agent, kind, say, data, worker, at) values ($1,$2,$3,$4,$5,$6,$7,$8)",
+                    [
+                        (run["id"], r["key"], r["agent"], r["kind"], r["say"], r["data"], r["worker"], when(r["at"]))
+                        for r in run["log"]
+                    ],
+                )
+        print(f"crew {run['id']}: {'new' if new else 'already here'}, recall {recall_id}")
+
+
 async def main() -> None:
     pool = await db.connect(size=2)
     await db.migrate(pool)
-    await {"save": save, "load": load, "send": send}[sys.argv[1]](pool)
+    await {"save": save, "load": load, "send": send, "keep": keep}[sys.argv[1]](pool)
+    if sys.argv[1] == "load":
+        await load_runs(pool)
     await pool.close()
 
 

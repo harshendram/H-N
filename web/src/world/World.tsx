@@ -7,14 +7,15 @@ import type { Decision, System, World as Company } from "../api";
 import { MARK_TEXT, type Mark } from "../Field";
 import { ROOMS, type BoardName, type Face, type RoomName } from "./build";
 import { Home, type Hit, type View } from "./home";
-import { AGENTS } from "./robots";
+import { CREW, isCrew, type Team } from "../useCrew";
+import { AGENTS, type Member, type Place } from "./robots";
 import { CAST, roomNames } from "./words";
 
 export type Free = { left: number; top: number; right: number; bottom: number };
 type Props = {
   world: Company; decisions: Decision[]; recall: string | null; marks: Mark[]; paid: Set<string>; faces: Record<BoardName, Face>; view: View; free: Free; onBox: (height: number) => void;
-  room: RoomName | null; onRoom: (r: RoomName | null) => void; walking: boolean; onWalk: (on: boolean) => void; guided: Guided; head: string | null; onStamp: (() => void) | null; moves: React.ReactNode; live: Live; paying: Paying; onDiagram: () => void; onPlan: (on: boolean) => void;
-  dead: boolean; attempt: number; busy: boolean; asking: boolean; who: string | null; skip: number; hold: number; plan: boolean; now: System | null;
+  room: RoomName | null; onRoom: (r: RoomName | null) => void; walking: boolean; onWalk: (on: boolean) => void; guided: Guided; head: string | null; onStamp: (() => void) | null; moves: React.ReactNode; live: Live; team: Team | null; paying: Paying; onDiagram: () => void; onPlan: (on: boolean) => void;
+  places: Record<Member, Place> | null; speaker: string | null; fainted: boolean; dead: boolean; attempt: number; busy: boolean; asking: boolean; who: string | null; skip: number; hold: number; plan: boolean; now: System | null;
   onPick: (person: string | null) => void; onMoving: (moving: boolean) => void; onFail: (why: "slow" | "broken") => void;
 };
 const TOTAL = 1_040_000; // bytes, only for the loading line
@@ -81,6 +82,7 @@ export default function World(p: Props) {
   useEffect(() => {
     if (here) stage.current!.workers(p.dead ? null : p.busy ? (p.attempt > 1 ? 1 : 0) : null, p.dead || (p.attempt > 1 && p.busy) ? 0 : null, p.asking ? 1 : 0, load);
   }, [here, p.dead, p.busy, p.attempt, p.asking, load]);
+  useEffect(() => { if (here) stage.current!.gather(p.places, p.speaker, p.fainted); }, [here, p.places, p.speaker, p.fainted]);
   useEffect(() => { if (here && p.skip) stage.current!.skip(); }, [here, p.skip]);
   useEffect(() => {
     if (!here) return;
@@ -179,7 +181,7 @@ export default function World(p: Props) {
     size.observe(e);
     return () => size.disconnect();
   }, []);
-  const names = useMemo(() => roomNames(p.world), [p.world]), [part, setPart] = useState<PartName | null>(null), parts = p.plan ? partsOf(p.now, p.live, p.paying) : [], told = parts.find((x) => x.name === part);
+  const names = useMemo(() => roomNames(p.world), [p.world]), [part, setPart] = useState<PartName | null>(null), parts = p.plan ? partsOf(p.now, p.live, p.paying, p.team) : [], told = parts.find((x) => x.name === part);
   labels.current = parts.map((x) => [x.name, x.at]);
   useEffect(() => setPart(null), [p.plan]);
   const more = d ? p.decisions.filter((o) => o[2] === d[2]).length - 1 : 0, mark = d ? p.marks[shown] ?? "waiting" : "waiting";
@@ -193,11 +195,11 @@ export default function World(p: Props) {
       <div className={`luggage ${mark}`} ref={tag} hidden={!(d || robot) || !here}>
         {d ? <div><b>{d[1]}</b> <time>{new Date(`${d[3]}T00:00Z`).toLocaleDateString("en-US", { day: "numeric", month: "short", timeZone: "UTC" })}</time>{guided.becomes && shown === guided.held ? <><p><del>{d[5]}</del></p><p><ins>{guided.becomes}</ins></p></> : <p>{d[5]}</p>}
           {p.recall && <p className="mark">{MARK_TEXT[mark]}</p>}{more > 0 && <p className="quiet">{`${more} more of the same ${p.world.who[0]}`}</p>}</div>
-          : robot && <div><b>{robot.job ? cast[robot.job]?.[1] : robot.kind === "engineer" ? "Worker" : robot.kind === "cashier" ? names.cashier : "Guide"}</b></div>}
+          : robot && <div><b>{isCrew(robot.kind) ? `${CREW[robot.kind].name} of the recall crew` : robot.job ? cast[robot.job]?.[1] : robot.kind === "engineer" ? "Worker" : robot.kind === "cashier" ? names.cashier : "Guide"}</b></div>}
       </div>
       {here && !p.who && p.plan && (
         <>
-          <Wires live={p.live} paying={p.paying} lines={lines} />
+          <Wires live={p.live} paying={p.paying} team={p.team} lines={lines} />
           {parts.map((x) => <PartLabel key={x.name} part={x} chosen={part === x.name} onChoose={() => setPart(part === x.name ? null : x.name)} at={(e) => { if (e) bubbles.current.set(x.name, e); else bubbles.current.delete(x.name); }} />)}
           <section className="talk glass" data-glass aria-label="Guide" style={{ "--left": `${f.left}px`, "--right": `${f.right}px` } as React.CSSProperties}>
             <Remy />
@@ -265,11 +267,28 @@ function pin(s: Home, labels: [string, [number, number, number]][], elements: Ma
 function settle(s: Home, p: Props, bubbles: Map<string, HTMLElement>, canvas: HTMLElement) {
   const wide = canvas.clientWidth, f = p.free, phone = wide < 700 && !f.left, talk = canvas.parentElement!.querySelector<HTMLElement>(".talk");
   const beside = !talk || talk.offsetLeft + talk.offsetWidth <= f.left, low = beside ? canvas.clientHeight - f.bottom : talk.offsetTop - 10; // sideways on a phone, the guide stands beside the picture
+  const taken: { x: number; y: number; w: number; h: number; top: number }[] = [];
   for (const say of p.guided.says) {
     const e = bubbles.get(say.key);
     if (!e) continue;
-    const w = e.offsetWidth, h = e.offsetHeight, a = s.agent((say.who as { job: string }).job, (say.who as { side: number }).side);
+    const w = e.offsetWidth, h = e.offsetHeight, member = (say.who as { member?: string }).member, a = member ? s.member(member) : s.agent((say.who as { job: string }).job, (say.who as { side: number }).side);
     if (!a) continue;
+    if (member) { // the crew moves around, so its words are above its heads
+      const top = s.project([a.at[0], a.at[1] + 1.5, a.at[2]]), from = f.left + 10, to = wide - f.right - 10, hidden = !top || top.x < from - 20 || top.x > to + 20;
+      e.classList.toggle("away", hidden);
+      e.classList.add("above");
+      if (hidden) continue;
+      let y = Math.max(phone ? 6 : 78, Math.min(low - h - 60, top.y - h - 12));
+      let x = Math.max(from, Math.min(to - w, top.x - w / 2));
+      for (const b of taken) if (Math.abs(x + w / 2 - b.x) < (w + b.w) / 2 + 8 && Math.abs(y + h / 2 - b.y) < (h + b.h) / 2 + 8) { // two at once: side by side, or one above the other
+        const beside = top.x < b.top ? b.x - b.w / 2 - w - 10 : b.x + b.w / 2 + 10;
+        if (beside >= from && beside + w <= to && top.x > beside + 22 && top.x < beside + w - 22) x = beside; else y = Math.max(phone ? 6 : 78, b.y - b.h / 2 - h - 10);
+      }
+      taken.push({ x: x + w / 2, y: y + h / 2, w, h, top: top.x });
+      e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      e.style.setProperty("--tail", `${Math.max(22, Math.min(w - 22, top.x - x)).toFixed(1)}px`);
+      continue;
+    }
     // Agents speak below their counter, so that the text on the wall stays free.
     const at = s.project([a.at[0], a.at[1] + 0.2, 0.16]);
     e.classList.toggle("away", !at);
