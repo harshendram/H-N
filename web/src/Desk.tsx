@@ -30,7 +30,9 @@ const FAILED: Record<string, string> = {
   internal: "This recall failed. Please start it again.",
 };
 const took = (s: number) => (s < 1 ? "less than a second" : s < 100 ? count(Math.round(s), "second") : count(Math.round(s / 60), "minute"));
-const useWidth = () => useSyncExternalStore((f) => { addEventListener("resize", f); return () => removeEventListener("resize", f); }, () => innerWidth);
+const resized = (f: () => void) => { addEventListener("resize", f); return () => removeEventListener("resize", f); };
+const useWidth = () => useSyncExternalStore(resized, () => innerWidth);
+const useSideways = () => useSyncExternalStore(resized, () => matchMedia("(max-width: 1000px) and (max-height: 540px) and (orientation: landscape)").matches); // the same words as in styles.css
 
 type Props = { world: Company; recall: string | null; go: (p: string, r?: string | null) => void; look: Look };
 
@@ -78,9 +80,8 @@ export function Desk({ world, recall, go, look }: Props) {
   const paying: Paying = useMemo(() => ({ paid: paid.size, waiting: states.filter((p) => p.state === "approved").length }), [states, paid]);
   const walls = useMemo(() => faces({ world, choice, recall: r, counts, dead: live.dead, attempt: live.attempt, shown, remedies }), [world, choice, r, counts, live.dead, live.attempt, shown, remedies]);
   const view: View = !r ? (touched ? "texts" : "whole") : !opened ? "texts" : !shown ? "sorting" : paid.size || paying.waiting ? "cashier" : "desk";
-  const w = useWidth(), phone = w <= 900;
-  const [speaks, setSpeaks] = useState(false);
-  const free = useMemo(() => (phone ? { left: 0, top: speaks && !recall ? 120 : 0, right: 0, bottom: speaks && !who ? 196 : 28 } : { left: walking ? 0 : Math.min(440, w * 0.36), top: walking ? 0 : 74, right: who && r ? Math.min(600, w * 0.36) : 0, bottom: (speaks || map) && !who ? 158 : 14 }), [phone, w, who, r, speaks, map, recall, walking]);
+  const w = useWidth(), low = useSideways(), phone = w <= 900 || low;
+  const [speaks, setSpeaks] = useState(false), [box, setBox] = useState(150); // the height of the guide's box on this screen
   const pick = useCallback((p: string | null) => setWho(p), []);
   const now = useSystem();
   useEffect(() => setRoom(null), [view, r?.id]);
@@ -94,6 +95,11 @@ export function Desk({ world, recall, go, look }: Props) {
   const guided = useGuide({ on: scene, world, choice, decisions, live, recall: r, shown, remedies, waiting: paying.waiting, moving, view, room, walking, narrow: phone, start, stamp, own, see: phone ? setDiagram : setMap });
   const talking = guided.says.some((s) => s.who === "guide");
   useEffect(() => setSpeaks(talking), [talking]);
+  const hello = guided.step === "hello", talks = speaks && !who;
+  const free = useMemo(() => (
+    low ? { left: talks && !walking ? Math.min(300, w * 0.42) + 20 : 0, top: hello ? 96 : guided.held >= 0 && !who ? 118 : 56, right: who && r ? Math.min(416, w * 0.52) : 0, bottom: walking ? 8 : 36 }
+      : phone ? { left: 0, top: hello ? 104 : 0, right: 0, bottom: talks ? box + 42 : 28 }
+      : { left: walking ? 0 : Math.min(440, w * 0.36), top: walking ? 0 : 74, right: who && r ? Math.min(600, w * 0.36) : 0, bottom: (speaks || map) && !who ? 158 : 14 }), [low, phone, w, who, r, speaks, talks, hello, guided.held >= 0, box, map, walking]);
   const walls2 = useMemo(() => {
     const w = { ...walls }, own = guided.wall;
     if (own === "wait") w.original = { title: "The agents read", text: [[`${choice!.edits} documents that were corrected later.`]] };
@@ -135,7 +141,7 @@ export function Desk({ world, recall, go, look }: Props) {
     <div className={`desk ${scene ? "in3d" : "inflat"} ${walking && scene ? "walks" : ""} ${diagram && scene ? "charted" : ""} ${who && r ? "asked" : ""} ${scene && guided.tour ? "touring" : scene && speaks ? "speaking" : ""}`}>
       {scene ? (
         <Suspense fallback={<div className="house" />}>
-          <World world={world} decisions={decisions} recall={r?.id ?? null} marks={guided.marks ?? marks} paid={paid} faces={walls2} room={room} onRoom={setRoom} walking={walking} onWalk={setWalking} guided={guided} head={phone && guided.tour ? PROMISE : null} live={live} paying={paying} onDiagram={() => setDiagram(true)} onPlan={setMap} moves={<button className="glass pill" data-glass aria-pressed={map} onClick={() => (phone ? setDiagram(true) : setMap(!map))}>{map ? "Back to the house" : "Live architecture"}</button>} onStamp={r?.purpose === "visitor" && remedies?.groups.some(payable) ? () => void stamp() : null} view={view} free={free} dead={live.dead} attempt={live.attempt}
+          <World world={world} decisions={decisions} recall={r?.id ?? null} marks={guided.marks ?? marks} paid={paid} faces={walls2} room={room} onRoom={setRoom} walking={walking} onWalk={setWalking} guided={guided} head={phone && guided.tour ? PROMISE : null} live={live} paying={paying} onDiagram={() => setDiagram(true)} onPlan={setMap} moves={<button className="glass pill" data-glass aria-pressed={map} onClick={() => (phone ? setDiagram(true) : setMap(!map))}>{map ? "Back to the house" : "Live architecture"}</button>} onStamp={r?.purpose === "visitor" && remedies?.groups.some(payable) ? () => void stamp() : null} view={view} free={free} onBox={setBox} dead={live.dead} attempt={live.attempt}
             busy={Boolean(r) && !live.done} asking={running && r.asked > 0 && !live.dead} plan={map} now={now} who={who} skip={skip} hold={r && !opened ? 3.4 : 0} onPick={pick} onMoving={setMoving}
             onFail={(why) => look.setFlat(true, why === "slow" ? "The 3D view was too slow on this device, so this is the flat view. It shows the same data." : "The 3D view could not be opened, so this is the flat view. It shows the same data.")} />
         </Suspense>

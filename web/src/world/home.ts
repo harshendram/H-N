@@ -294,15 +294,17 @@ export class Home {
   plan(on: boolean) { this.planGoal = on ? 1 : 0; if (this.reduced) shared.uPlan.value = this.planGoal; this.wake(true); }
 
   size(width: number, height: number, free: Free) {
+    const other = width !== this.width || height !== this.height;
     this.width = width;
     this.height = height;
     this.free = free;
     this.upright = width - free.left - free.right < (height - free.top - free.bottom) * 1.15;
     this.walk.shape(width < height * 0.8);
-    this.renderer.setSize(width, height, false);
+    if (other) this.renderer.setSize(width, height, false);
     this.crane.size(width, height, free);
     this.camera.aspect = this.walk.camera.aspect = width / height;
     if (this.shown < 0) this.crane.go(this.shot(), this.jump ? 0.01 : 1.2);
+    if (other && this.crew && !this.jump && !this.renderer.getContext().isContextLost()) { this.travel(0); this.paint(true); } // a canvas is empty after its size changed, and the browser would show that
     this.wake(true);
   }
 
@@ -320,6 +322,7 @@ export class Home {
   private tick = (now: number) => {
     const gap = this.last ? now - this.last : 1000 / 60;
     this.last = now;
+    this.measure(gap); // before drawing, because fewer pixels mean a new, empty canvas
     const dt = Math.min(0.05, gap / 1000), goal = this.moving && !this.halted && now > this.holdUntil ? 1 : 0, crew = this.crew!;
     this.rate = goal || this.rate > 0.01 ? this.rate + (goal - this.rate) * (1 - Math.exp(-dt * (goal ? 3 : 5))) : 0;
     if (this.rate) { this.clock += dt * this.rate * this.tempo; this.dirty = true; }
@@ -344,13 +347,16 @@ export class Home {
     this.renderer.shadowMap.needsUpdate = (awake || this.dirty || this.owing) && (this.even || !goesOn);
     this.owing = (awake || this.dirty || this.owing) && !this.renderer.shadowMap.needsUpdate;
     this.dirty = false;
-    this.renderer.render(this.scene, this.camera);
-    this.onFrame(); // first the bubbles move, then the glass behind them is drawn
-    this.glass.draw(this.renderer, this.renderer.domElement, !this.even || !goesOn);
-    this.measure(gap);
+    this.paint(!this.even || !goesOn);
     if (goesOn) this.frame = requestAnimationFrame(this.tick);
     else this.asleep = true;
   };
+
+  private paint(fresh: boolean) {
+    this.renderer.render(this.scene, this.camera);
+    this.onFrame(); // first the bubbles move, then the glass behind them is drawn
+    this.glass.draw(this.renderer, this.renderer.domElement, fresh);
+  }
 
   /** How busy everybody is, read from the capsules that are on their way right now. */
   private busy() {

@@ -317,18 +317,24 @@ th, td { text-align: left; padding: 0.55rem 0.8rem 0.55rem 0; border-bottom: 1px
 .track { display: flex; height: 1.7rem; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 .side { display: flex; justify-content: flex-end; align-items: center; gap: 0.4rem; border-right: 1.5px solid var(--ink); min-width: 2.2rem; }
 .side.right { justify-content: flex-start; gap: 2px; border-right: 0; padding-left: 2px; }
-.side i { height: 1.35rem; border-radius: 4px; display: grid; place-items: center; min-width: 1.4rem; }
+.side i { height: 1.35rem; border-radius: 4px; display: grid; place-items: center; min-width: 1.2rem; }
 .side em { font-style: normal; }
 .side .found em { color: #fff; font-weight: 640; }
 .side .to_person em { color: var(--ink); font-weight: 640; }
 .reading .results { border-top: 0; padding-top: 0; }
 .reading .results h2:not(:first-child) { margin-top: 1.4rem; }
-@media (max-width: 640px) {
+@media (max-width: 860px) {
   .bar { grid-template-columns: 1fr; gap: 0.2rem; }
   .priced .bar { grid-template-columns: 1fr auto; column-gap: 0.8rem; }
   .priced .track { grid-row: 2; grid-column: 1 / -1; }
   .priced .bar.head { grid-template-columns: 1fr; justify-items: end; }
+}
+@media (max-width: 640px) {
   .wide { display: none; }
+  .switch button { text-align: left; }
+  .track { font-size: 0.78rem; }
+  .side { gap: 0.25rem; }
+  .side i { min-width: 0.95rem; }
   th, td { min-width: 5.2rem; }
   td:first-child, th:first-child { min-width: 9rem; }
 }
@@ -352,6 +358,7 @@ th, td { text-align: left; padding: 0.55rem 0.8rem 0.55rem 0; border-bottom: 1px
 .drawer > * { pointer-events: auto; }
 .drawer section { position: relative; width: 100%; max-width: 70rem; max-height: calc(100dvh - 160px); overflow-y: auto; padding: 1.2rem 1.4rem 1rem; transition: opacity 260ms var(--ease), transform 320ms var(--ease); }
 @starting-style { .drawer section { opacity: 0; transform: translateY(20px); } }
+.drawer .close { position: sticky; z-index: 1; top: 0; display: block; margin: 0 0 -2.75rem auto; }
 .drawn .scene .drawer section { background: rgb(247 251 252 / 0.72); }
 /* What the robots say. The guide has a box of its own, as in a game. Agents have bubbles. */
 .talk { position: absolute; z-index: 1; left: calc(var(--left, 0px) + 16px); right: calc(var(--right, 0px) + 16px); bottom: 16px; margin-inline: auto; max-width: 56rem; min-height: 112px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 1.1rem; padding: 1rem 1.2rem 1rem 1.05rem; }
@@ -390,36 +397,41 @@ th, td { text-align: left; padding: 0.55rem 0.8rem 0.55rem 0; border-bottom: 1px
 .in3d .sheet { transition: transform 420ms var(--ease), visibility 0s; }
 .walks .sheet { transform: translateX(calc(-100% - 60px)); visibility: hidden; transition: transform 420ms var(--ease), visibility 0s 420ms; }
 
-@media (max-width: 900px) {
-  .top { position: static; flex-wrap: wrap; padding: 0.7rem 0.9rem 0.4rem; gap: 0.4rem 0.8rem; position: relative; inset: auto; }
+/* Phones and upright tablets: the picture on top, the sheet slides over it. `svh` does not change when the browser hides its bars. */
+@media (max-width: 900px), (max-width: 1000px) and (max-height: 540px) and (orientation: landscape) {
+  .top { position: relative; inset: auto; flex-wrap: wrap; padding: 0.7rem 0.9rem 0.4rem; gap: 0.4rem 0.8rem; }
   .top nav { order: 3; width: 100%; overflow-x: auto; scrollbar-width: none; }
-  .top nav a { flex: 1; text-align: center; padding: 0.4rem 0.5rem; font-size: 0.88rem; }
+  .top nav a { flex: 1 1 auto; display: grid; place-content: center; min-height: 40px; padding: 0 0.2rem; font-size: min(0.92rem, 3.72vw); }
   .reading { padding-top: 1.4rem; }
   .desk { display: grid; }
   .in3d .sheet, .sheet { position: relative; inset: auto; width: auto; min-width: 0; max-height: none; margin: 0 10px 10px; }
   .flat { margin: 0; padding: 0 10px 10px; order: 2; }
   .scene .top { z-index: 3; }
-  .house { position: sticky; inset: 0 auto auto; height: 46dvh; z-index: 0; }
+  .house { position: sticky; inset: 0 auto auto; height: 46svh; z-index: 0; }
   .scene .in3d .sheet.glass { background: #eef4f6; } /* it scrolls over the edge of the picture, so there is no glass to see */
-  .in3d .sheet { margin: -26px 0 0; border-radius: 22px 22px 0 0; min-height: 60dvh; }
-  .touring .house { height: calc(100dvh - 126px); }
-  .speaking .house { height: 66dvh; }
-  .walks .house { height: calc(100dvh - 110px); }
+  .in3d .sheet { margin: -26px 0 0; padding-top: 1.6rem; border-radius: 22px 22px 0 0; min-height: 60svh; }
+  .in3d .sheet::before { content: ""; position: absolute; top: 8px; left: 50%; translate: -50% 0; width: 40px; height: 4px; border-radius: 2px; background: rgb(15 64 78 / 0.24); }
+  .touring .house { height: calc(100svh - 132px); }
+  .speaking .house { height: 66svh; }
+  .walks .house { height: calc(100svh - 116px); }
   .walks .sheet { display: none; }
   .over { position: absolute; top: 0.4rem; left: 1rem; right: 1rem; margin: 0; font-size: 1.5rem; line-height: 1.16; transition: opacity 240ms var(--ease); }
   .over.gone { opacity: 0; }
   .touring .over ~ .moves, .house:has(.over:not(.gone)) .moves { display: none; }
   .talk { left: 10px; right: 10px; bottom: 36px; grid-template-columns: auto 1fr; gap: 0.6rem 0.8rem; padding: 0.8rem 0.9rem; min-height: 0; }
+  .walks .talk { bottom: 10px; }
   .talk .remy { width: 46px; height: 46px; align-self: start; }
   .talk .words p:first-child { font-size: 1rem; }
   .talk .row { grid-column: 1 / -1; flex-flow: row wrap; }
   .talk .row button { flex: 1 1 auto; white-space: normal; }
   .moves { top: 8px; right: 8px; left: 8px; justify-content: flex-end; gap: 6px; }
   .pill { padding: 0.5rem 0.8rem; font-size: 0.86rem; }
-  .drawer { inset: auto 0 0; padding: 0; justify-items: stretch; }
-  .drawer section { max-height: 88dvh; border-radius: 22px 22px 0 0; }
+  .drawer { z-index: 6; inset: auto 0 0; padding: 0; justify-items: stretch; }
+  .drawer section { max-height: 88dvh; padding-top: 0.7rem; border-radius: 22px 22px 0 0; }
+  .drawer .close { top: -0.1rem; margin-bottom: 0.3rem; }
   .scene .drawer section.glass { background: #eef4f6; }
   .panel, .inflat .panel { width: 100vw; min-width: 0; margin: auto 0 0; top: auto; height: calc(54dvh + 20px); border-radius: 22px 22px 0 0; }
+  .scene .desk .panel.glass { background: #f4f8f9; } /* it lies over text, so it must hide it */
   .inflat .panel { height: 88dvh; }
   .luggage > div { max-width: 13rem; }
   .trace { width: 100vw; height: 100dvh; border-radius: 0; margin: 0; }
@@ -429,4 +441,51 @@ th, td { text-align: left; padding: 0.55rem 0.8rem 0.55rem 0; border-bottom: 1px
   .steps button { white-space: nowrap; }
   .steps li:not(:last-child) button::after, .steps .link { display: none; }
 }
+/* A phone with its browser bars open is often less than 700 points high. Then the words get smaller, so that the house stays visible. */
+@media (max-width: 480px) and (max-height: 720px) {
+  .over { font-size: 1.22rem; }
+  .talk { padding: 0.7rem 0.75rem; gap: 0.5rem 0.65rem; }
+  .talk .remy { width: 38px; height: 38px; }
+  .talk .words p:first-child { font-size: 0.94rem; line-height: 1.38; }
+  .talk .dots { margin-top: 0.4rem; }
+  .talk .row { gap: 0.4rem; }
+  .talk .row button { padding: 0.5rem 0.6rem; font-size: 0.92rem; }
+  .say { font-size: 0.88rem; padding: 0.6rem 0.8rem; }
+}
+/* A phone held sideways: the picture fills the screen, and the guide stands beside it. */
+@media (max-width: 1000px) and (max-height: 540px) and (orientation: landscape) {
+  .top { flex-wrap: nowrap; padding: 0.5rem 0.65rem; }
+  .top nav { order: 0; width: auto; min-width: 0; }
+  .top nav a { padding: 0 clamp(0.2rem, 1.3vw, 0.7rem); font-size: clamp(0.8rem, 2vw, 0.88rem); }
+  .top .view { flex: none; padding-inline: 0.8rem; white-space: nowrap; }
+  .scene .brand, .brand { font-size: 1.08rem; }
+  .scene .top { position: absolute; inset: 0 0 auto; }
+  .in3d .house, .touring .house, .speaking .house { height: calc(100svh - 6px); }
+  .walks .house { height: 100svh; }
+  .over { top: 58px; left: calc(min(300px, 42vw) + 32px); right: 12px; max-width: none; font-size: 1.1rem; }
+  .talk { left: 10px; right: auto; width: min(300px, 42vw); max-height: calc(100svh - 104px); overflow-y: auto; scrollbar-width: none; margin: 0; padding: 0.65rem 0.7rem; gap: 0.5rem 0.65rem; }
+  .talk .remy { width: 36px; height: 36px; }
+  .talk .words p:first-child { font-size: 0.92rem; line-height: 1.36; }
+  .talk .dots { margin-top: 0.4rem; }
+  .talk .row { gap: 0.4rem; }
+  .talk .row button { padding: 0.45rem 0.6rem; font-size: 0.92rem; }
+  .say { max-width: min(22rem, calc(58vw - 40px)); font-size: 0.86rem; padding: 0.6rem 0.8rem; }
+  .moves { top: 58px; right: 10px; left: auto; }
+  .in3d .sheet { padding-top: 2.2rem; }
+  .panel { width: min(416px, 52vw); height: 100dvh; margin: 0 0 0 auto; top: 0; border-radius: 22px 0 0 22px; }
+}
+/* The smallest phones, held sideways: only the sign of the brand, and shorter words. */
+@media (max-width: 620px) and (max-height: 540px) and (orientation: landscape) { .brand, .scene .brand { font-size: 0; gap: 0; min-width: 44px; padding-right: 0.3rem; } .over { font-size: 0.93rem; } }
+@media (max-width: 1000px) and (max-height: 335px) and (orientation: landscape) { .talk .dots { display: none; } .talk .words p:first-child { font-size: 0.86rem; line-height: 1.3; } }
+/* Fingers need more room than a mouse pointer. */
+@media (pointer: coarse) {
+  button, .button, .brand, .top .view, .people button, .switch button, .again, .pill, .close { min-height: 44px; }
+  .close { min-width: 44px; }
+  .talk .row button { min-height: 42px; }
+  select, input:not([type="checkbox"], [type="radio"]) { min-height: 44px; }
+  summary { padding-block: 0.65rem; }
+  button.plain { min-height: 0; padding-block: 0.7rem; margin-block: -0.35rem; }
+  .part-label { min-height: 40px; }
+}
+.house canvas { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 @media (prefers-reduced-motion: reduce) { * { transition-duration: 1ms !important; animation-duration: 1ms !important; } }

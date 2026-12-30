@@ -12,7 +12,7 @@ import { CAST, roomNames } from "./words";
 
 export type Free = { left: number; top: number; right: number; bottom: number };
 type Props = {
-  world: Company; decisions: Decision[]; recall: string | null; marks: Mark[]; paid: Set<string>; faces: Record<BoardName, Face>; view: View; free: Free;
+  world: Company; decisions: Decision[]; recall: string | null; marks: Mark[]; paid: Set<string>; faces: Record<BoardName, Face>; view: View; free: Free; onBox: (height: number) => void;
   room: RoomName | null; onRoom: (r: RoomName | null) => void; walking: boolean; onWalk: (on: boolean) => void; guided: Guided; head: string | null; onStamp: (() => void) | null; moves: React.ReactNode; live: Live; paying: Paying; onDiagram: () => void; onPlan: (on: boolean) => void;
   dead: boolean; attempt: number; busy: boolean; asking: boolean; who: string | null; skip: number; hold: number; plan: boolean; now: System | null;
   onPick: (person: string | null) => void; onMoving: (moving: boolean) => void; onFail: (why: "slow" | "broken") => void;
@@ -39,7 +39,12 @@ export default function World(p: Props) {
     s.onSlow = () => props.current.onFail("slow");
     s.onFrame = () => {
       const t = tag.current, at = t && follows.current();
-      if (t && at) t.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`;
+      if (t && at) {
+        // The label stays inside of the free picture, also when its capsule is near the edge.
+        const box = t.firstElementChild as HTMLElement | null, f = props.current.free, half = (box?.offsetWidth ?? 0) / 2 + 8, from = f.left + half, to = el.clientWidth - f.right - half;
+        const x = from > to ? (from + to) / 2 : Math.max(from, Math.min(to, at.x)), y = Math.max((el.clientWidth < 700 && !f.left ? 0 : Math.min(f.top, 74)) + (box?.offsetHeight ?? 0) + 22, at.y);
+        t.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      }
       settle(s, props.current, bubbles.current, el);
       if (props.current.plan) pin(s, labels.current, bubbles.current, lines.current);
     };
@@ -167,6 +172,13 @@ export default function World(p: Props) {
     else if (hit?.kind === "room" && !p.who) { if (walking) return; setRoom(room === hit.room ? null : hit.room); }
     else if (!hit) { p.onPick(null); if (!walking) setRoom(null); }
   };
+  // The guide's box is as high as its words need. The camera has to know how much of the picture is left.
+  const measure = useCallback((e: HTMLElement | null) => {
+    if (!e) return;
+    const size = new ResizeObserver(() => props.current.onBox(Math.ceil(e.offsetHeight / 24) * 24)); // in steps, so that the camera rests while only a line is added
+    size.observe(e);
+    return () => size.disconnect();
+  }, []);
   const names = useMemo(() => roomNames(p.world), [p.world]), [part, setPart] = useState<PartName | null>(null), parts = p.plan ? partsOf(p.now, p.live, p.paying) : [], told = parts.find((x) => x.name === part);
   labels.current = parts.map((x) => [x.name, x.at]);
   useEffect(() => setPart(null), [p.plan]);
@@ -196,7 +208,7 @@ export default function World(p: Props) {
       )}
       {here && !p.who && !p.plan && guided.says.map((s) => (
         s.who === "guide" ? (
-          <section key="guide" className="talk glass" data-glass aria-label="Guide" style={{ "--left": `${f.left}px`, "--right": `${f.right}px` } as React.CSSProperties}>
+          <section key="guide" ref={measure} className="talk glass" data-glass aria-label="Guide" style={{ "--left": `${f.left}px`, "--right": `${f.right}px` } as React.CSSProperties}>
             <Remy />
             <div className="words" key={s.key}>
               <p role="status">{s.text}</p>
@@ -251,7 +263,8 @@ function pin(s: Home, labels: [string, [number, number, number]][], elements: Ma
 
 /** Puts every bubble next to its robot, but never under a panel or outside of the picture. */
 function settle(s: Home, p: Props, bubbles: Map<string, HTMLElement>, canvas: HTMLElement) {
-  const wide = canvas.clientWidth, f = p.free, phone = wide < 700, talk = canvas.parentElement!.querySelector<HTMLElement>(".talk"), low = talk ? talk.offsetTop - 10 : canvas.clientHeight - f.bottom;
+  const wide = canvas.clientWidth, f = p.free, phone = wide < 700 && !f.left, talk = canvas.parentElement!.querySelector<HTMLElement>(".talk");
+  const beside = !talk || talk.offsetLeft + talk.offsetWidth <= f.left, low = beside ? canvas.clientHeight - f.bottom : talk.offsetTop - 10; // sideways on a phone, the guide stands beside the picture
   for (const say of p.guided.says) {
     const e = bubbles.get(say.key);
     if (!e) continue;
@@ -261,7 +274,7 @@ function settle(s: Home, p: Props, bubbles: Map<string, HTMLElement>, canvas: HT
     const at = s.project([a.at[0], a.at[1] + 0.2, 0.16]);
     e.classList.toggle("away", !at);
     if (!at) continue;
-    const left = f.left + 14, right = wide - f.right - 14, x = phone ? (wide - w) / 2 : Math.max(left, Math.min(right - w, at.x - w * 0.5)), y = Math.min(low - h, at.y + 14);
+    const left = f.left + 14, right = wide - f.right - 14, x = phone ? (wide - w) / 2 : Math.max(left, Math.min(right - w, at.x - w * 0.5)), y = Math.max(phone ? 8 : f.top, Math.min(low - h, at.y + 14));
     e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     e.style.setProperty("--tail", `${Math.max(26, Math.min(w - 26, at.x - x)).toFixed(1)}px`);
   }
