@@ -191,8 +191,7 @@ async def handle(pool: asyncpg.Pool, model: Model, row: asyncpg.Record, worker: 
     done, _ = await asyncio.wait({work, keep}, return_when=asyncio.FIRST_COMPLETED)
     for task in {work, keep} - done:
         task.cancel()
-        with contextlib.suppress(asyncio.CancelledError, Exception):
-            await task
+        await asyncio.wait({task})  # not `await task`: that would also swallow a stop signal for this slot
     error = next(iter(done)).exception()
     if error is None:
         return
