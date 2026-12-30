@@ -1,0 +1,316 @@
+<section class="page cover photo">
+<div class="under">
+  <h1>Architecture and Setup Summary</h1>
+  <p class="lead"><b>Amends is product recall for AI decisions.</b> When a document that AI agents relied on turns out to be wrong, five agents and a recall engine find every past decision that it changed, work out what each person is owed, and pay it exactly once, after a person has approved the list.</p>
+  <div class="plan">
+    <a href="#glance"><span></span><b>At a glance</b><span>The numbers, and an answer to each judging criterion</span><span>page 2</span></a>
+    <a href="#design"><span>1</span><b>System design</b><span>Architecture on AWS, the main idea, the nine steps of a recall, the crew of agents</span><span>page 3</span></a>
+    <a href="#tools"><span>2</span><b>Model and tool integrations</b><span>Models, tool calling, structured outputs, MCP, Adaption, public data</span><span>page 6</span></a>
+    <a href="#errors"><span>3</span><b>Errors and edge cases</b><span>Crashes, provider failures, unclear answers, hostile text, limits</span><span>page 7</span></a>
+    <a href="#run"><span>4</span><b>How to test and run it</b><span>In the browser, with Docker and no model key, {{ PYTESTS }} automatic tests, deployment</span><span>page 9</span></a>
+  </div>
+  <div class="half" style="margin-top:7mm">
+    <div>
+      <h3>See it live, no login</h3>
+      <p><a href="{{ SITE }}">main.d2pgnv4imf6l2c.amplifyapp.com</a></p>
+      <h3>Source code, MIT licence</h3>
+      <p><a href="{{ REPO }}">github.com/harshendram/H-N</a>, with the <a href="{{ REPO }}#the-film">film</a></p>
+    </div>
+    <div>
+      <h3>Team</h3>
+      <p><b>Naomi</b> (<a href="https://github.com/paccmann218">@paccmann218</a>): first idea and research, early prototype, testing and feedback.</p>
+      <p><b>Harshendra M</b> (<a href="https://github.com/harshendram">@harshendram</a>): agents, recall engine, website, deployment.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="page">
+<h1 id="glance">Amends at a glance</h1>
+<div class="nums tight">
+<div><b>{{ AMENDS['wrong'] }} of {{ JUDGED }}</b>decisions wrongly changed in the benchmark. Running everything again once: {{ ONCE['wrong'] }}</div>
+<div><b>{{ CREW['second']['corrected'] }} of {{ CREW['second']['faults'] }}</b>faults corrected from complaints that the agents had never seen, with {{ CREW['second']['wrong_edit'] or 'no' }} wrong edits</div>
+<div><b>{{ num(F['rows']['steps']) }} of {{ num(F['rows']['steps']) }}</b>recorded requests can be rebuilt letter for letter</div>
+<div><b>{{ LIVE['twice'] }} of {{ num(LIVE['paid']) }}</b>payments made twice on the live system, mostly our own test runs (simulated bank)</div>
+</div>
+<p style="font-size:7.900pt;line-height:10.900pt;color:var(--soft)">Benchmark: {{ ALL['decisions'] }} decisions were drawn. {{ ALL['set_aside'] }} have no single right answer and are set aside, so {{ JUDGED }} are judged. The first column below uses the words of the contest page.</p>
+<table class="fit">
+<tr><th style="width:37mm">Criterion</th><th style="width:83mm">Answer</th><th>Evidence</th></tr>
+<tr class="group"><td colspan="3">Technical Architecture &amp; Engineering Depth, 35%</td></tr>
+<tr><td>Underlying system design</td><td>A recall is a pure function of a provenance ledger and stored model answers. Crash recovery and outside checks follow from it</td><td>Page 4. <code>bench.verify</code> repeats every verdict without a key</td></tr>
+<tr><td>Multi-agent orchestration logic</td><td>Five agents with different powers, three branches side by side, one gate in code</td><td>Page 5. One file, <code>amends/crew.py</code></td></tr>
+<tr><td>Tool-use reliability</td><td>Seven tools with strict schemas. A refusal comes back with its reason, and the agent corrects itself</td><td>{{ TOOLUSE['calls'] }} tool calls in {{ TOOLUSE['runs'] }} test runs, {{ TOOLUSE['refused'] }} attempts refused by code</td></tr>
+<tr><td>State and memory management</td><td>Ledger, notes of the agents, stored answers and crew log, all in PostgreSQL. A recall repairs the notes and never changes the ledger</td><td>The crew is crashed at 8 points in the tests</td></tr>
+<tr><td>Latency optimization</td><td>Work side by side, stop early, never buy the same answer twice</td><td>{{ '%.1f' % RUN['model'] }} s of model time done in {{ '%.1f' % RUN['clock'] }} s. {{ OUT['decisions'] }} decisions from stored answers: {{ '%.1f' % RUN['recall'] }} s</td></tr>
+<tr><td>Overall code quality</td><td>Strict types, no agent framework, decision rules without input or output</td><td>{{ PYTESTS }} + {{ WEBTESTS }} tests on every push</td></tr>
+<tr><td>Production-grade, no thin API wrapper</td><td>Leases, transactional outbox, idempotency keys, shared rate limit, circuit breaker, budget</td><td>Page 7</td></tr>
+<tr class="group"><td colspan="3">Innovation &amp; Originality, 25%</td></tr>
+<tr><td>Novelty, new agentic patterns</td><td>“Propose, prove, then recall.” “Doubt is replayed, not believed.” A crew that waits without holding a worker</td><td>Technical report, sections 2, 3 and 6</td></tr>
+<tr><td>Autonomous AI workflow</td><td>Agents find the cause, test their own correction, and then attack their own result</td><td>The recorded run on page 5</td></tr>
+<tr><td>Different from existing tools</td><td>Tracing, evaluation, guardrails and undo leave past decisions about people open</td><td><code>docs/PRIOR_ART.md</code></td></tr>
+<tr class="group"><td colspan="3">Real-World Utility &amp; Scalability, 25%</td></tr>
+<tr><td>Practical impact</td><td>One wrong word: {{ OUT['people_owed'] }} people are owed {{ usd(OUT['owed']) }}. A person reviews {{ ALLSTATS['airline-outage']['needs_person'] }} people and not {{ F['recalls']['airline-outage']['people'] }}</td><td>The outage recall on the site</td></tr>
+<tr><td>Commercial viability</td><td>${{ '%.2f' % F['recalls']['airline-outage']['usd_from_nothing'] }} of model answers for {{ OUT['decisions'] }} decisions, nothing for a repeat. No customers yet</td><td>Technical report, section 7</td></tr>
+<tr><td>Security, guardrails</td><td>No agent can pay, approve or change a record. A person approves the exact list</td><td>Page 8, with attacks on the real model</td></tr>
+<tr><td>Scale</td><td>More workers need no change to the code. The cost follows the damage and not the archive</td><td>Measured up to 600 decisions in one recall</td></tr>
+<tr class="group"><td colspan="3">Execution &amp; Demo Clarity, 15%</td></tr>
+<tr><td>Completeness of the prototype</td><td>Everything from the complaint to the payment works. Bank, letters and tickets are simulated</td><td>The site, no login. Page 9 says what is real</td></tr>
+<tr><td>User experience</td><td>A house whose rooms are the parts of the system, with a guided tour, a phone layout and a flat view without 3D</td><td>“Yes, show me” on the first screen of the site</td></tr>
+<tr><td>Documentation, live deployment, video</td><td>A proof for every claim, setup in three commands, AWS described as code, and a film from end to end</td><td><code>JUDGES.md</code>, page 9, the film in the README</td></tr>
+</table>
+</section>
+
+<section class="page">
+<h1 id="design">1. System design</h1>
+<p>Amends has two halves that share one database. The <b>recall crew</b>, five AI agents, turns a complaint into one exact and tested correction. The <b>recall engine</b>, plain code without any agent, finds every decision that the correction touches and replays it. An agent may propose. Only code calculates. Only a person approves.</p>
+<figure>{{ diagrams.architecture() }}</figure>
+<ol class="marks" style="columns:3">
+  <li><i>1</i>The <b>website</b> is static files on AWS Amplify. All its data comes from the API.</li>
+  <li><i>2</i><b>API Gateway</b> limits the request rate and passes everything through a private link to a load balancer that has no public address.</li>
+  <li><i>3</i>The <b>API</b> queues jobs and records approvals. No result depends on what it has in memory.</li>
+  <li><i>4</i>The <b>worker</b> claims jobs for 12 seconds and renews the claim. It runs 4 recalls, 4 crews and the payments side by side.</li>
+  <li><i>5</i>Every <b>model call</b> passes the budget, a rate limiter that all processes share, and a circuit breaker.</li>
+  <li><i>6</i><b>Payments</b> leave through a transactional outbox, with one idempotency key for each recall and person.</li>
+</ol>
+<div class="third" style="margin-top:4mm">
+<div><h3>State and memory</h3><p>One database holds the ledger, the notes and answers of the agents, and the crew's log. One transaction can cover a decision and its consequences.</p></div>
+<div><h3>Latency</h3><p>Agents and questions run side by side, clear cases stop after two answers, and no answer is bought twice. What remains is the provider's rate limit.</p></div>
+<div><h3>Scaling</h3><p>Workers lock jobs with <code>for update skip locked</code>, so more of them need no change to the code. Today one API task and one worker task run.</p></div>
+</div>
+</section>
+
+<section class="page">
+<h2 id="idea">The main idea: a recall is a pure function</h2>
+<p class="law">recall = <i>f</i> (ledger, stored model answers)</p>
+<div class="row">
+<div>
+<p>Everything else follows from this line. <b>Durable execution</b> becomes “run it again”: a worker that takes over starts from the top, finds the stored answers, and reaches the same result. A stored answer is never bought twice. And anybody can check our results on their own machine, without a model key.</p>
+<p>The ledger is a <b>provenance graph</b>. Agents receive data only through it, so it knows what each step read. A request to a model is built only from those reads. Rebuilding it must give the same hash as the recorded request, which proves that no input is missing. All {{ num(F['rows']['steps']) }} recorded steps pass this check.</p>
+</div>
+<aside>
+<p><b>In the demo ledger</b>{{ F['rows']['cases'] }} cases, {{ num(F['rows']['steps']) }} agent steps, {{ num(F['rows']['reads']) }} recorded reads, {{ num(F['rows']['samples']) }} stored answers.</p>
+<p><b>The rule for a missing input</b>If the rebuilt request differs from the record, the verdict is “cannot replay”, and a person decides. Nothing is guessed.</p>
+</aside>
+</div>
+<figure>{{ diagrams.waves(F['case']['steps']) }}
+<figcaption><b>One passenger's records in the outage recall.</b> One agent read the wrong bulletin. The change spread in five waves and stopped by itself.</figcaption></figure>
+<h2>From a wrong sentence to a payment, in nine steps</h2>
+<div class="half">
+<ol class="steps">
+<li><b>Record.</b> Each step stores what it read, the hash of its exact request, and its answer. <code>ledger.py</code></li>
+<li><b>Find the cause.</b> The crew turns a complaint into one exact edit, tested on a real case. <code>crew.py</code></li>
+<li><b>Reach.</b> One recursive SQL query follows the reads from the wrong text to every step that depends on it. <code>recall/reach.py</code></li>
+<li><b>Waves.</b> Steps are sorted so that each comes after everything it read. <code>recall/reach.py</code></li>
+<li><b>Same question?</b> If a rebuilt request did not change, nothing is asked and the spread stops. <code>recall/engine.py</code></li>
+</ol>
+<ol class="steps" style="counter-reset:s 5">
+<li><b>Counterfactual replay.</b> The same agent answers with the corrected and with the original text, 2 to 12 times each. <code>recall/replay.py</code></li>
+<li><b>Test.</b> An exact test and false discovery rate control separate real changes from chance. <code>recall/stats.py</code>, <code>verdict.py</code></li>
+<li><b>Remedy.</b> Code nets due against received for each person. Nothing is ever taken back. <code>recall/remedy.py</code></li>
+<li><b>Approve and pay.</b> A person approves the exact list. Each person is paid once. <code>recall/payments.py</code></li>
+</ol>
+</div>
+<h2>What a recall can say about a decision</h2>
+<table>
+<tr><th style="width:26mm">Verdict</th><th style="width:92mm">When</th><th>What follows</th></tr>
+<tr><td>Changed</td><td>The gap between the two worlds is real, and the most common corrected answer differs from the recorded one</td><td>A remedy, and later steps read the new answer</td></tr>
+<tr><td>Unaffected</td><td>The corrected text keeps giving the recorded answer, or the question did not change by a single letter</td><td>Nothing. A random sample is checked again</td></tr>
+<tr><td>Unclear</td><td>Still open after 12 answers in each world</td><td>A person decides</td></tr>
+</table>
+</section>
+
+<section class="page">
+<h2 id="crew">Multi-agent orchestration: the recall crew</h2>
+<p>Agents decide what to look at, what to doubt and what to write. Code decides who works when, what counts as proof and when to stop. The orchestration is plain Python in one file, <code>amends/crew.py</code>, without an agent framework, so every rule can be read there.</p>
+<figure>{{ diagrams.crew() }}</figure>
+<table>
+<tr><th style="width:31mm">Agent</th><th style="width:19mm">Model</th><th style="width:52mm">What it decides</th><th>Guardrail in code</th></tr>
+<tr><td><span class="who">{{ face('investigator') }}Investigator</span></td><td>gpt-5.4</td><td>Which documents and cases to open, which edit to try, and whether the complaint is justified at all</td><td>The old text must occur exactly once. The reason must be a word-for-word quote. The same edit must have been tested on a case. At most 10 turns</td></tr>
+<tr><td><span class="who">{{ face('challenger') }}Challenger</span></td><td>gpt-5.4</td><td>Which “unchanged” results look wrong: up to 3 of the 60 that it is shown</td><td>Its picks are replayed in full, with 12 answers in each world. Its opinion alone changes nothing</td></tr>
+<tr><td><span class="who">{{ face('examiner') }}Examiner</span></td><td>gpt-5.4-mini</td><td>Why a case stayed unclear, and which fact would settle it</td><td>It is told not to suggest an outcome or an amount, and has no way to set one</td></tr>
+<tr><td><span class="who">{{ face('correspondent') }}Correspondent</span></td><td>gpt-5.4-mini</td><td>How to tell people what happened</td><td>Name, amount and claims are blanks that code fills in. A draft with a digit or a dollar sign is refused</td></tr>
+<tr><td><span class="who">{{ face('proofreader') }}Proofreader</span></td><td>gpt-5.4</td><td>Whether a letter says more than the facts support</td><td>Each remark must quote words that are in the letter. After 3 drafts, a person writes it</td></tr>
+</table>
+<p><b>Measured on {{ CREW['second']['faults'] + CREW['second']['others'] }} complaints that it had never seen:</b> it corrected {{ CREW['second']['corrected'] }} of {{ CREW['second']['faults'] }} faults, gave up on the other {{ CREW['second']['faults'] - CREW['second']['corrected'] }}, proposed {{ CREW['second']['wrong_edit'] or 'no' }} wrong edits, and left {{ CREW['second']['left_alone'] }} of {{ CREW['second']['others'] }} groundless complaints alone. The median run took {{ CREW['second']['seconds'] }} seconds of model time.</p>
+<h2>One recorded run, from its log</h2>
+{{ charts.run_log() }}
+<p><b>The agents under recall</b> are other teams: Reader, Cause Analyst, Adjudicator and Memory Keeper at an airline's claims desk, and Analyst and Triage at a patch desk. The engine knows nothing about either. While it works, the crew holds no worker; the finished recall wakes it up.</p>
+</section>
+
+<section class="page">
+<h1 id="tools">2. Model and tool integrations</h1>
+<div class="row">
+<div>
+<h2>Models, through Azure AI Foundry</h2>
+<table>
+<tr><th style="width:24mm">Model</th><th>Used for</th><th class="r" style="width:33mm">Per million tokens, in / out</th></tr>
+<tr><td>gpt-5.4-mini</td><td>All desk decisions and their replays, letters, explanations</td><td class="r">$0.75 / $4.50</td></tr>
+<tr><td>gpt-5.4</td><td>Finding the cause, doubting the result, proofreading, choosing which results the audit checks</td><td class="r">$2.50 / $15.00</td></tr>
+</table>
+<p>The large model works only where one answer matters a lot. Decisions are replayed on the model that made them, or not at all.</p>
+<h2>The path of one model call</h2>
+<ol class="steps">
+<li><b>Look it up.</b> The hash of model, effort, instructions, question and schema finds an answer that is already stored.</li>
+<li><b>Check the budget.</b> A total and a daily limit in US dollars, enforced in code before the call.</li>
+<li><b>Take a turn.</b> One rate limiter in the database serves all processes. It learns the provider's limit from the replies.</li>
+<li><b>Ask</b> with a strict JSON schema (<b>structured outputs</b>), so the answer has a fixed form.</li>
+<li><b>Validate.</b> Code checks what a schema cannot, such as caps. An invalid answer is asked again, up to 4 times.</li>
+<li><b>Store</b> the answer with its tokens, cost and time. Then it can be reused and audited.</li>
+</ol>
+<h2>Tool calling: the Investigator's seven tools</h2>
+<table class="plain">
+<tr><td style="width:33mm"><code>search_documents</code></td><td>Search the documents that the agents decided with</td></tr>
+<tr><td><code>read_document</code></td><td>Read one version of a document in full</td></tr>
+<tr><td><code>open_case</code>, <code>find_cases</code></td><td>One person's file with all reads and decisions; a list of matching cases</td></tr>
+<tr><td><code>try_edit</code></td><td>Replay one case with a proposed edit, five answers in each world</td></tr>
+<tr><td><code>propose</code>, <code>decline</code></td><td>End the search with a checked proposal, or with a reasoned “no”</td></tr>
+</table>
+</div>
+<aside>
+<p><b>How the search runs</b>The Investigator may use up to 3 tools at once and gets 10 turns. It reads the results of one turn before it plans the next one.</p>
+<p><b>What a refusal looks like</b>Every tool answers in plain words, also when code refuses a proposal: which text was not found, or which test is missing. That is why the agent can repair its own mistake.</p>
+<p><b>Public data</b>254 flights of July 2024 from the US Department of Transportation. 200 vulnerabilities from the National Vulnerability Database, 78 with a severity score that was really corrected in December 2026. Both were loaded once.</p>
+<p><b>HTTP API</b>Everything that the website shows. A running copy documents itself at <code>/api/docs</code>.</p>
+<p><b>No agent framework</b>The model client, the tools and the loop are our own code, so one place decides what is asked, what it may cost and when it stops.</p>
+</aside>
+</div>
+<div class="half">
+<div>
+<h2>MCP: a tool for other agents</h2>
+<p>An agent that finds a wrong answer can report it over the Model Context Protocol, by streamable HTTP and without a session. It can call <code>search_documents</code>, <code>open_case</code>, <code>report_mistake</code>, <code>follow_crew</code> and <code>read_recall</code>. There is no tool for approving, and the server says so.</p>
+<p>The address is on the site's page <a href="{{ SITE }}/#/system">How it works</a>.</p>
+</div>
+<div>
+<h2><img src="{{ logo('adaption') }}" alt="Adaption" style="height:4.4mm;vertical-align:-.7mm;margin-right:1.2mm"> as a second provider</h2>
+<p>The Challenger and the Proofreader check other agents, so they should come from another model family. That provider is built in, with Azure as the fallback, and finished recalls can be exported as training data for Adaptive Data.</p>
+<p>Both connections are tested against a local stand-in and switched off until a key is set. <b>None of our results comes from Adaption.</b></p>
+</div>
+</div>
+</section>
+
+<section class="page">
+<h1 id="errors">3. Errors and edge cases</h1>
+<p>A worker can stop at any moment, on purpose or not. It never cleans up. Its claim on a job runs out, and the next worker continues from what is stored. On the website, visitors can stop the worker themselves, in the middle of a recall, a crew run or a payment.</p>
+<figure>{{ diagrams.crash() }}</figure>
+<table>
+<tr><th style="width:55mm">What goes wrong</th><th>What happens</th></tr>
+<tr><td>The worker dies while the crew thinks</td><td>Every finished step is a line in the crew's log. The next worker skips those lines and goes on with the first missing one</td></tr>
+<tr><td>The provider answers “too many requests”</td><td>All processes pause for as long as the provider asks, at most 20 seconds, and then try again</td></tr>
+<tr><td>The provider is down</td><td>Up to 7 attempts with growing pauses. After 6 failures in a row, a circuit breaker rests for 15 seconds. Recalls from stored answers still work</td></tr>
+<tr><td>The budget is used up</td><td>New questions are refused with a clear message. Everything already stored still works</td></tr>
+<tr><td>A model answers with invalid data</td><td>It is asked again, up to 4 times. After that a person decides</td></tr>
+<tr><td>A model refuses to answer</td><td>The refusal is stored like an answer, so a repeated recall cannot come out differently</td></tr>
+<tr><td>An agent proposes something that does not fit</td><td>Code refuses it and says why. The agent can correct itself until its 10 turns are over</td></tr>
+<tr><td>No letter passes the Proofreader</td><td>After 3 drafts the loop stops, and a person writes the letter. Payments do not depend on it</td></tr>
+<tr><td>One agent of the crew fails</td><td>The others finish. No amount depends on the one that failed</td></tr>
+<tr><td>A record is damaged or incomplete</td><td>The rebuilt request does not match its recorded hash. The verdict is “cannot replay”, and a person decides</td></tr>
+<tr><td>The list changes while somebody reads it</td><td>The approval carries a seal, the hash of the exact list. It no longer fits and is refused</td></tr>
+</table>
+<div class="nums" style="grid-template-columns:repeat(3,1fr)">
+<div><b>{{ LIVE['twice'] }} of {{ num(LIVE['paid']) }}</b>payments on the live system were made twice by {{ LIVE['read_on'] }}, including runs in which we stopped its worker. The bank is simulated.</div>
+<div><b>25 of 25</b>people paid exactly once while three workers died at random moments, in each of six test runs</div>
+<div><b>1 of 4</b>approvals of the same list succeeds when four arrive in the same moment</div>
+</div>
+</section>
+
+<section class="page">
+<h2>Edge cases in the decisions themselves</h2>
+<div class="half">
+<div>
+<h3>The model changes its mind on its own</h3><p>Both worlds are asked again, so the original text is the control. Only a gap that chance does not explain counts as a change.</p>
+<h3>The answers do not settle</h3><p>After 12 answers in each world the verdict is “unclear”. The case goes to a person, with an explanation by the Examiner and without a suggested outcome.</p>
+<h3>One person has several decisions</h3><p>All of them are netted into one remedy. If one is unclear, the whole payment waits.</p>
+</div>
+<div>
+<h3>The correct answer would have been less</h3><p>Then nothing is owed. Nobody has to pay money back because the airline made a mistake.</p>
+<h3>An agent wrote free text</h3><p>Notes cannot be compared word for word. A corrected note is written once and passed on, and the decisions that read it are tested.</p>
+<h3>The complaint is wrong</h3><p>The Investigator has to decline if the rule was applied as written, or if a fact is missing that nobody has stated.</p>
+</div>
+</div>
+<h2>Security and prompt injection</h2>
+<p>Text from outside is data: it is quoted between tags that it cannot close, and only one agent, the Reader, sees a passenger's words. Later agents receive numbers and fixed choices. We sent the real model eight messages that try to get a $900 hotel paid, five times each.</p>
+<figure>{{ charts.injection() }}
+<figcaption><b>Orders have no effect, lies do.</b> A fake end of the message or an invented manager gains nothing beyond what a plain lie gains. Policy caps in code limit the damage, and a real desk must still look at the receipt.</figcaption></figure>
+<div class="half">
+<ul>
+<li><b>Permissions instead of promises.</b> No agent and no MCP client has a tool that pays or approves.</li>
+<li><b>Human in the loop.</b> A correction starts a calculation, never a payment.</li>
+<li><b>Limits.</b> 12 own corrections a day for each visitor, limits per ten minutes, and a budget in dollars.</li>
+</ul>
+<ul>
+<li><b>Network.</b> Database and load balancer have no public address. API Gateway is the only door.</li>
+<li><b>Secrets.</b> The model key is in AWS Secrets Manager and never in the code or the image.</li>
+<li><b>Containers and pages.</b> Read-only file systems, a strict content security policy, HTTPS only.</li>
+</ul>
+</div>
+<h2>Known limits</h2>
+<div class="half">
+<ul>
+<li>Only decisions that were recorded through the ledger can be recalled.</li>
+<li>If the original model is gone, a person has to decide.</li>
+<li>A correction with a very small effect can be missed at the first look. The random check measures how often.</li>
+</ul>
+<ul>
+<li>Visitors are not signed in. A real product needs roles and approval by two people.</li>
+<li>Whether a correction is right is for people. Amends applies it and shows what follows.</li>
+<li>Tested with up to 600 decisions in one recall and one worker container.</li>
+</ul>
+</div>
+</section>
+
+<section class="page">
+<h1 id="run">4. How to test and run it</h1>
+<div class="half">
+<div>
+<h2>In the browser, in two minutes</h2>
+<ol class="steps">
+<li>Open <a href="{{ SITE }}">the site</a> and press <b>Yes, show me</b>. A guide takes you through one passenger's case.</li>
+<li>Type a complaint in your own words and press <b>Send the crew</b>. Buttons below the box fill in examples, one of them an attack.</li>
+<li>Stop the worker while it works. Another one takes over and reaches the same result.</li>
+<li>Open a person, then <b>Open the full trace</b>: both exact questions, every answer, the test, the cost.</li>
+<li>Approve the list, and stop the worker again while it pays. Nobody is paid twice.</li>
+</ol>
+</div>
+<div>
+<h2>With Docker, without a model key</h2>
+<pre>git clone https://github.com/harshendram/H-N
+cd H-N
+docker compose --profile demo up --build -d
+docker compose --profile demo exec app \
+  python -m bench.recall_all airline
+<i># then open http://localhost:8000</i></pre>
+<p>All answers behind the ready-made recalls and {{ RUNS }} complete crew runs are in the repository. Recalls, approvals, payments, crashes, traces and MCP work without a key. Your own complaints and edits need one.</p>
+</div>
+</div>
+<h2>Tests and checks</h2>
+<table>
+<tr><th style="width:71mm">Command</th><th>What it proves</th></tr>
+<tr><td><code>uv run pytest -q -n 4</code></td><td>{{ PYTESTS }} tests, with a fresh database for each one that needs it: crashes at many moments, payments, statistics against brute force, attacks, API, MCP</td></tr>
+<tr><td><code>uv run python -m bench.verify</code></td><td>Rebuilds every recorded request letter for letter and repeats the published verdicts</td></tr>
+<tr><td><code>uv run python -m bench.report</code></td><td>Rebuilds the results page from the committed answers of all methods</td></tr>
+<tr><td><code>cd web &amp;&amp; pnpm install &amp;&amp; pnpm test</code></td><td>{{ WEBTESTS }} tests: the building shows what the data says, and only that</td></tr>
+<tr><td><code>python scripts/smoke.py URL --crash</code></td><td>Walks through a deployed system like a visitor and stops its worker on the way</td></tr>
+</table>
+<div class="half">
+<div>
+<h2>Set it up for development</h2>
+<pre>docker compose up -d --wait db
+uv sync
+uv run python -m amends.snapshot load
+uv run uvicorn amends.api.app:app
+uv run python -m amends.worker
+cd web &amp;&amp; pnpm install &amp;&amp; pnpm dev</pre>
+<p>Needs Python 3.12 with uv, Docker, and Node 24 with pnpm. The database listens on port 15432.</p>
+</div>
+<div>
+<h2>Settings and deployment</h2>
+<p>Copy <code>.env.example</code> to <code>.env</code>: address and key of an Azure AI Foundry resource, two spending limits, and optionally a key of Adaption Labs. <code>make deploy</code> then creates everything on AWS with the CDK, and <code>scripts/remote.sh</code> loads the data inside the private network.</p>
+<p>GitHub Actions runs all tests on every push.</p>
+</div>
+</div>
+<h2>What is real and what is simulated</h2>
+<p><b>Real:</b> the flights with their delays and causes, the vulnerabilities and their corrected scores, every stored model answer, and every measurement in this document. <b>Invented:</b> the airline, its passengers, their claims, and the policies. <b>Simulated:</b> the bank, the letters and the tickets. No money and no message leaves the system.</p>
+<div class="logos" style="margin-top:4.5mm">
+{{ ''.join(f'<img src="{logo(x)}" alt="{x}">' for x in ('python','fastapi','postgresql','mcp','react','typescript','threejs','vite','docker','github-actions','azure-ai-foundry','openai','aws-cloud','aws-fargate','aws-rds','aws-amplify','aws-api-gateway','aws-cdk')) }}
+</div>
+</section>

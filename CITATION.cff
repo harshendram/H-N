@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: If you use Amends or its benchmark, please cite it as below.
+type: software
+title: "Amends: product recall for AI decisions"
+abstract: >-
+  Amends finds past decisions of AI agents that depended on a wrong document, replays them with the original and the
+  corrected text, tests whether the result really changed, and prepares one remedy per person for a human approval.
+authors:
+  - given-names: Harshendra
+    family-names: M
+    alias: harshendram
+  - given-names: Naomi
+    alias: paccmann218
+repository-code: "https://github.com/harshendram/H-N"
+url: "https://main.d2pgnv4imf6l2c.amplifyapp.com"
+license: MIT
+date-released: "2026-12-31"
+keywords:
+  - multi-agent systems
+  - tool calling
+  - counterfactual replay
+  - provenance
+  - false discovery rate
+  - durable execution
+  - human in the loop
+  - Model Context Protocol

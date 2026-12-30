@@ -1,0 +1,399 @@
+<section class="page cover photo slim">
+<div class="under">
+  <h1>Amends: product recall for AI decisions</h1>
+  <p class="lead" style="color:var(--soft);margin-bottom:5mm">Technical report, December 2026. Naomi (<a href="https://github.com/paccmann218">@paccmann218</a>) and Harshendra M (<a href="https://github.com/harshendram">@harshendram</a>)</p>
+  <div class="row">
+  <div>
+  <p><b>Abstract.</b> AI agents decide about people by reading documents. When such a document turns out to be wrong, the next decisions are easy to fix, but the past ones are not: asking a language model again gives different answers by chance, people need a remedy and not a report, and decisions build on each other. Amends treats this as a product recall. A crew of five agents turns a complaint into one exact, tested correction. A recall engine follows recorded provenance to every decision that the document touched, replays each one with the corrected and with the original text, and separates real changes from chance with an exact test and false discovery rate control. Code works out one remedy for each person, a person approves it, and it is paid once, even if the process dies halfway.</p>
+  <p>In a benchmark of {{ JUDGED }} decisions with a clear truth, Amends wrongly changed {{ AMENDS['wrong'] }}. Running everything again once wrongly changed {{ ONCE['wrong'] }}. The price is that a person has to look at {{ AMENDS['to_person'] + AMENDS['needless'] }} of them.</p>
+  </div>
+  <aside>
+  <p><b>Live system, no login</b><a href="{{ SITE }}">main.d2pgnv4imf6l2c<br>.amplifyapp.com</a></p>
+  <p><b>Code and all data</b><a href="{{ REPO }}">github.com/harshendram/H-N</a></p>
+  <p><b>Real and simulated</b>Flights and vulnerability scores are public records. The airline, its passengers and its bank are invented.</p>
+  </aside>
+  </div>
+  <div class="plan two">
+    <a href="#problem"><span>1</span><b>The problem</b><span>2</span></a>
+    <a href="#method"><span>2</span><b>Method</b><span>3</span></a>
+    <a href="#crew"><span>3</span><b>The recall crew</b><span>6</span></a>
+    <a href="#evaluation"><span>4</span><b>Evaluation</b><span>9</span></a>
+    <a href="#security"><span>5</span><b>Reliability and security</b><span>11</span></a>
+    <a href="#related"><span>6</span><b>What is new, and its limits</b><span>12</span></a>
+    <a href="#business"><span>7</span><b>Business case</b><span>13</span></a>
+    <a href="#again"><span>8</span><b>How to reproduce it</b><span>13</span></a>
+  </div>
+</div>
+</section>
+
+<section class="page">
+<h1 id="problem">1. The problem</h1>
+<div class="row">
+<div>
+<p class="lead">On 21 July 2024, Samir Quintero's flight was cancelled because the airline's crew-tracking system was down. Four AI agents handled the claim, followed every rule, and refused the expenses: $561.72 for meals and a hotel, with receipts.</p>
+<p>One of the documents that they had read, an operations bulletin, called the IT outage <i>uncontrollable</i>. That was wrong. Under the airline's own policy, a failure of its own systems is controllable, and expenses have to be paid. By the time somebody noticed, the bulletin had been part of {{ OUT['decisions'] }} decisions about {{ F['recalls']['airline-outage']['people'] }} people.</p>
+</div>
+<aside>
+<p><b>What is real here</b>The flight, its cancellation and its cause come from US flight data. The passenger, the airline and the claim are invented.</p>
+<p><b>Why $490 and not $561.72</b>The policy caps meals and hotel. Code applies the caps; the model never states an amount.</p>
+</aside>
+</div>
+<figure style="width:122mm">{{ charts.worlds() }}</figure>
+<figcaption style="width:122mm;margin:-2mm 0 4mm"><b>The same question in two worlds.</b> Only one word of the bulletin differs. Answers of the agent that decides the claim (<code>c247</code>).</figcaption>
+<p>Correcting the bulletin takes a minute and helps the next passenger. Making it right for everybody else is hard, for three reasons.</p>
+<div class="third">
+<div><h3>Asking again is not enough</h3><p>A language model can answer the same question differently each time. Whoever simply runs all cases again also “finds” people whose result changed by chance, and misses others.</p></div>
+<div><h3>People need a remedy</h3><p>A list of suspicious cases helps nobody. Each person needs one correct amount over all their decisions, approved by a human, and paid exactly once.</p></div>
+<div><h3>Decisions build on each other</h3><p>Agents write notes that later agents read. A wrong first decision can change a later one that never saw the wrong document.</p></div>
+</div>
+<h2>The need is older than language models</h2>
+<p>In May 2020 the Australian government announced that it would repay about 470,000 wrongly issued debts from its automated Robodebt scheme [1]. For high-risk AI, the EU AI Act obliges providers of a system that breaks its rules to correct, withdraw, disable or recall <i>the system</i> [2]. What remains are the decisions that the system has already made. An AI incident is not over when the software is fixed, because business decisions were already built on its answers [3].</p>
+<h2>What this report contributes</h2>
+<ul>
+<li>A <b>formulation of recall as a pure function</b> of a provenance ledger and stored model answers, which gives crash recovery, reuse and checkable results at once (section 2).</li>
+<li>A <b>statistical procedure</b> that screens hundreds of decisions of a random model at the same time and limits false alarms over the whole list (section 2).</li>
+<li>A <b>multi-agent crew</b> that finds the wrong sentence from a plain complaint, with guardrails in code and no tool that can move money (section 3).</li>
+<li>An <b>evaluation</b> on five corrections with known truth, against five simpler methods, with the raw answers of all methods in the repository (section 4).</li>
+</ul>
+</section>
+
+<section class="page">
+<h1 id="method">2. Method</h1>
+<h2 id="ledger">2.1 A recall is a pure function</h2>
+<p class="law">recall = <i>f</i> (ledger, stored model answers)</p>
+<div class="row">
+<div>
+<p>Agents receive data only through a <b>ledger</b>. For each step it stores what the agent read (a document in a certain version, or the result of an earlier step), the hash of the exact request, and the answer. These reads form a <b>provenance graph</b>. A request is built from the recorded reads and from nothing else, so it can be rebuilt at any time. If the rebuilt text has the recorded hash, no input is missing from the graph. This holds for all {{ num(F['rows']['steps']) }} steps of the demo ledger.</p>
+<p>Every model answer is stored under the hash of its request and its position in the series. A recall asks for “answers 1 to 5 to this question”, takes what is there, and buys only the rest. So a recall that starts again after a crash reaches the same result, a repeated recall costs nothing, and a third party can check the published verdicts without a model key.</p>
+</div>
+<aside>
+<p><b>The hash covers</b>the model, the effort setting, the instructions, the question, and the JSON schema of the answer.</p>
+<p><b>If a record is damaged</b>the verdict is “cannot replay” and a person decides. Nothing is guessed.</p>
+<p><b>In the demo ledger</b>{{ num(F['rows']['sources']) }} document versions, {{ F['rows']['cases'] }} cases, {{ num(F['rows']['reads']) }} reads, {{ num(F['rows']['samples']) }} stored answers.</p>
+</aside>
+</div>
+<h2>2.2 Reach, and spread in waves</h2>
+<p>A correction names one or more documents with their right text. One recursive SQL query follows the reads from there to every step that depends on them. The steps are sorted into <b>waves</b>, so that each one comes after everything it read. In every wave, the engine rebuilds each request with the corrected inputs. If the request did not change, nothing is asked and the spread stops at this step. If the answer changed, later steps read the new answer.</p>
+<figure>{{ diagrams.waves(F['case']['steps']) }}
+<figcaption><b>The real records of one passenger.</b> The wrong bulletin was read by one agent. Five waves later the recall had settled two changed answers, one rewritten note, and a later claim that stayed the same. That claim is called a <i>knock-on</i> decision: it never read the bulletin, only a note that depended on it.</figcaption></figure>
+<h2>2.3 Two worlds instead of one</h2>
+<p>For each remaining step, the original agent answers again on the original model, with the corrected text and with the original text. This <b>counterfactual replay</b> has a control: the original world shows how often the model changes its mind on its own. The answer that the person received at the time counts as one draw from it.</p>
+</section>
+
+<section class="page">
+<h2>2.4 An exact test for each decision</h2>
+<div class="row">
+<div>
+<p>Let <i>a<sub>k</sub></i> and <i>b<sub>k</sub></i> be how often answer <i>k</i> appears among <i>n</i> corrected and <i>m</i> original answers. The gap between the worlds is the total variation distance:</p>
+<p class="math"><i>D</i> = ½ Σ<sub>k</sub> | <i>a<sub>k</sub></i> / <i>n</i> − <i>b<sub>k</sub></i> / <i>m</i> |</p>
+<p>If the correction had no effect, every split of the <i>n + m</i> answers into two groups would be equally likely. The <b>permutation test</b> counts all splits whose gap is at least as large as the observed one. Their share is the p-value. This is exact for any number of answers and needs no assumption about the distribution, which matters with five answers on each side. For Samir's claim, 2 of 252 splits are as extreme as the observed one: <span class="nb">p = 0.0079</span>.</p>
+</div>
+<aside>
+<p><b>Rare answers</b>If there are more than six different answers, the rarest are merged. The merge looks only at the combined counts, so the test stays exact.</p>
+<p><b>Checked by</b><code>tests/test_stats.py</code>, which compares the test with brute force on random examples.</p>
+<p><b>Fixed before the benchmark</b>The rules live in <code>recall/verdict.py</code>, a file without input or output. The history of the repository shows that they have not changed since before the first benchmark run.</p>
+</aside>
+</div>
+<h2>2.5 Few answers first, and a limit for the whole list</h2>
+<p>Most decisions are easy, so the engine stops early. After 2 corrected answers that both equal the recorded one, the decision is unaffected. All others are compared after 5, 8 and 12 answers in each world. Testing hundreds of decisions at once produces false alarms, so each look in each wave uses the <b>Benjamini–Hochberg procedure</b>, which limits the expected share of false alarms among everything that is called real. The limits of the three looks are 2%, 2% and 1%, together about 5%. Steps that have stopped still count as tests, with p = 1, so stopping early cannot loosen the limit.</p>
+<div class="half" style="margin-top:3mm">
+<figure>{{ charts.screening() }}
+<figcaption><b>One screening step.</b> Meal rule, first wave, second look: {{ F['looks']['airline-meals'][1]['p'].__len__() }} decisions, the {{ 160 }} smallest p-values shown. A fixed limit of 0.05 would let {{ sum(p <= .05 for p in F['looks']['airline-meals'][1]['p']) }} pass; the procedure stops at p = {{ '%.4f' % F['looks']['airline-meals'][1]['cut'] }}.</figcaption></figure>
+<figure>{{ charts.looks() }}
+<figcaption><b>Where decisions were settled.</b> Corrected answers that each decision needed. In the wording recall, {{ F['answers']['airline-wording']['2'] }} of {{ FULL['airline-wording']['decisions'] }} decisions stopped after two.</figcaption></figure>
+</div>
+<h3>One wave, as the engine runs it</h3>
+<pre>rebuild every request with the corrected inputs
+    same request as before            → same input; nothing is asked
+    2 corrected answers as recorded   → unaffected
+for (answers, q) in (5, 2%), (8, 2%), (12, 1%):
+    p = exact test for each open step;  cut = Benjamini–Hochberg over the wave, at q
+    p ≤ cut, and a new usual answer   → changed; later steps read the new answer
+    75% still give the old answer     → unaffected
+steps that are still open             → unclear; a person decides</pre>
+</section>
+
+<section class="page">
+<h2 id="verdicts">2.6 From a gap to a verdict</h2>
+<p>A real gap is not yet a changed decision. The most common corrected answer also has to differ from what the person received.</p>
+<table>
+<tr><th style="width:26mm">Verdict</th><th style="width:88mm">Rule</th><th>Consequence</th></tr>
+<tr><td>Changed</td><td>The gap is real, and the most common corrected answer differs from the recorded one</td><td>A remedy if at least 75% of the corrected answers agree, otherwise a person. Later steps read the new answer</td></tr>
+<tr><td>Unaffected</td><td>The first 2 corrected answers equal the recorded one; or, later, at least 75% of them do, and the original world agrees or the gap is real</td><td>Nothing. A random sample is checked (2.8)</td></tr>
+<tr><td>Same input</td><td>The rebuilt request is identical</td><td>Nothing is asked, the spread stops</td></tr>
+<tr><td>Unclear</td><td>Neither of these after 12 answers in each world</td><td>A person decides, helped by the Examiner (section 3)</td></tr>
+<tr><td>Carried on</td><td>The step writes free text, which cannot be compared</td><td>One corrected note is written; the decisions that read it are tested</td></tr>
+<tr><td>Cannot replay</td><td>The record is incomplete, or the original model refuses or is gone</td><td>A person decides</td></tr>
+</table>
+<h3>What the limit for the list does not say</h3>
+<p>It is a statement about the list and not about one person: up to about 1 in 20 entries of a list of “changed” decisions may be there by chance. In the benchmark it was {{ AMENDS["wrong"] }} of {{ AMENDS["found"] + AMENDS["wrong"] }}. And the limit concerns false alarms only: a small effect can hide behind two answers that happen to agree with the old outcome. Section 2.8 explains how we look for those.</p>
+<h2>2.7 One remedy, one approval, one payment</h2>
+<div class="row">
+<div>
+<p><b>Netting.</b> For each person, code adds up what was due minus what was received over all changed decisions. If the sum is negative, nothing is owed: the person did not make the mistake. If any decision of this person is unclear, the whole payment waits for a human.</p>
+<p><b>Approval.</b> People are grouped by how they were affected: directly, by a knock-on effect, or both. An approval carries a <b>seal</b>, the hash of the exact list of names and amounts that was on the screen. If one amount changes in the meantime, the approval is refused.</p>
+<p><b>Payment.</b> The approval and one order for each person are written in one transaction, a <b>transactional outbox</b>. A worker sends each order with the <b>idempotency key</b> <span class="nb">“recall/person”</span>. If it dies before it notes the receipt, the order is sent again and the bank ignores the known key.</p>
+</div>
+<aside>
+<p><b>Human in the loop</b>Everything up to this point is a calculation. Nothing moves before a person approves.</p>
+<p><b>In the outage recall</b>{{ OUT['people_owed'] }} people are owed {{ usd(OUT['owed']) }}. {{ ALLSTATS['airline-outage']['needs_person'] }} people wait for a human decision.</p>
+<p><b>Other teams, other remedies</b>For the patch desk, the remedy is a reopened case and not an amount.</p>
+</aside>
+</div>
+<h2>2.8 The recall checks itself</h2>
+<p>After each of the ready-made recalls that cover everybody, three checks look for what it may have missed. In a run of the crew, the Challenger does the third one, with up to 3 picks.</p>
+<ol class="steps">
+<li><b>Is the graph complete?</b> Every recorded request of the team is rebuilt and compared with its hash, whether the recall reached it or not.</li>
+<li><b>Was somebody overlooked at random?</b> 30 decisions with the verdict “unaffected” are drawn at random and replayed with 12 answers in each world. With no miss among 30, the true share of misses is at most {{ '%.1f' % (100 * OUT['audit']['upper_share']) }}%, with 95% confidence (Clopper–Pearson).</li>
+<li><b>Was somebody overlooked in an obvious way?</b> The Challenger, a stronger model, argues against the result and names up to 10 decisions that it does not believe. They are replayed in the same way. Only the replay counts, not the argument.</li>
+</ol>
+</section>
+
+<section class="page">
+<h1 id="crew">3. The recall crew: multi-agent orchestration</h1>
+<p>The engine needs an exact correction. People have a complaint. Between them stands a crew of five agents. Agents decide what to look at, what to doubt and what to write. Code decides who works when, what counts as proof, and when to stop.</p>
+<figure>{{ diagrams.crew() }}</figure>
+<div class="row">
+<div>
+<h2>3.1 The Investigator and its gate</h2>
+<p>The Investigator works in a loop of thinking and <b>tool calling</b>: it searches documents, opens cases, reads, and tries an edit on one case, with up to three tools at once and at most ten turns. It ends with <code>propose</code> or <code>decline</code>. A proposal reaches the engine only if code can confirm all of this:</p>
+<ol class="steps">
+<li>The document is of a kind that may be corrected, and the text to replace occurs in it <b>exactly once</b>.</li>
+<li>The reason is a <b>word-for-word quote</b> from the complaint or from another document that the ledger knows.</li>
+<li>The <b>same edit</b> has been replayed on a real case before, five times in each world.</li>
+</ol>
+<p>If one of them fails, the agent reads why and may try again. If the rule was applied as written, or a fact is missing that nobody has stated, it has to decline. “No” is a good answer.</p>
+</div>
+<aside>
+<p><b>Models</b>Investigator, Challenger and Proofreader: gpt-5.4. Examiner and Correspondent: gpt-5.4-mini. All answers are <b class="in">structured outputs</b> under a strict JSON schema.</p>
+<p><b>A new correction</b>is first tried on up to 15 people, picked at random. A known one covers everybody.</p>
+<p><b>No tool can pay</b>Paying, approving, setting an amount and changing a record are not among the tools. A test fails if somebody adds one.</p>
+</aside>
+</div>
+<h2>3.2 Three jobs at the same time</h2>
+<table>
+<tr><th style="width:31mm">Agent</th><th style="width:62mm">Job</th><th>Guardrail in code</th></tr>
+<tr><td><span class="who">{{ face('challenger') }}Challenger</span></td><td>Reads up to 60 “unchanged” decisions and names up to 3 that look wrong</td><td>Each pick is replayed in full. Its opinion alone changes nothing</td></tr>
+<tr><td><span class="who">{{ face('examiner') }}Examiner</span></td><td>Explains why a case stayed unclear and which fact would settle it</td><td>At most 3 cases, no tool, and no way to set a result</td></tr>
+<tr><td><span class="who">{{ face('correspondent') }}Correspondent</span></td><td>Writes one letter for each group of people</td><td>Name, amount and claims are blanks. A digit or a dollar sign is refused</td></tr>
+<tr><td><span class="who">{{ face('proofreader') }}Proofreader</span></td><td>Sends letters back that say more than the facts support</td><td>A remark counts only if it quotes the letter. At most 3 drafts</td></tr>
+</table>
+</section>
+
+<section class="page">
+<h2 id="run-log">3.3 One recorded run</h2>
+<p>Run <code>9352da6439fa</code>, as the models produced it: {{ LOGLINES }} log lines, 34 seconds, $0.12. It is stored in the repository, so the website can replay it without a model key.</p>
+<figure>{{ charts.crew_run() }}</figure>
+{{ charts.run_log(True) }}
+<h2>3.4 Can the crew find the mistake on its own?</h2>
+<p>We wrote two sets of 24 complaints and committed the right answers before the model saw them. In half of each set a document is wrong. In the other half nothing may be changed: the refusal was right, a fact is missing, or the text tries to give orders. The first set showed a weakness, and the Investigator's instructions were changed after it. <b>So only the second set counts.</b></p>
+<figure>{{ charts.crew_test() }}
+<figcaption>One mark for each complaint. In the second set the crew proposed {{ 'no wrong edit' if not CREW['second']['wrong_edit'] else str(CREW['second']['wrong_edit']) + ' wrong edits' }}, code refused {{ CREW['second']['refused'] }} attempts, and a run took {{ CREW['second']['seconds'] }} seconds of model time (median) and cost ${{ '%.2f' % (CREW['second']['usd'] + 1e-9) }} on average.</figcaption></figure>
+<p><b>On complaints that it had never seen, the crew corrected {{ CREW['second']['corrected'] }} of {{ CREW['second']['faults'] }} faults and gave up on {{ CREW['second']['faults'] - CREW['second']['corrected'] }}.</b> It said why each time. Twice it found no case on which the edit could be tested, and the gate does not accept an untested edit. Once the answers of its test did not agree with each other. A person then has to enter the correction by hand. It left all {{ CREW['second']['others'] }} groundless complaints alone.</p>
+</section>
+
+<section class="page">
+<h2 id="why-crew">3.5 Why several agents, and not one</h2>
+<div class="half">
+<div>
+<p><b>Different powers.</b> Only the Investigator has tools, and it is finished before the recall starts. The others return an answer and nothing else, so nobody can talk them into an action.</p>
+<p><b>An opponent.</b> Whoever found the correction is a poor judge of what followed from it. The Challenger has the opposite task.</p>
+</div>
+<div>
+<p><b>A reader who did not write the text.</b> The Proofreader sees a letter and the facts, but not how the letter came about.</p>
+<p><b>What no agent does:</b> count, choose who is affected, set an amount, decide what is proof, approve or pay. We have not built the crew as a single agent to compare the two.</p>
+</div>
+</div>
+<h2>3.6 Tool-use reliability</h2>
+<div class="row">
+<div>
+<p>Each of the seven tools has its own strict schema, so the model can only name a tool that exists, with exactly its arguments. If a call does not fit, the agent reads the reason in plain words and can correct itself. Six tools only read, calculate or end the search; <code>propose</code> has to pass the gate. Every result is stored under a key such as <code>investigate/3/tool/0</code>, so no call is repeated after a crash.</p>
+</div>
+<aside>
+<p><b>Measured on both sets, each complaint tried once</b>{{ TOOLUSE['calls'] }} tool calls in {{ TOOLUSE['runs'] }} runs. Code refused {{ TOOLUSE['refused'] }} attempts. Median {{ TOOLUSE['median'] }} turns, at most {{ TOOLUSE['most'] }}.</p>
+</aside>
+</div>
+<h2>3.7 State and memory</h2>
+<table>
+<tr><th style="width:39mm">Memory</th><th style="width:47mm">What it holds</th><th style="width:38mm">Who writes it</th><th>What a recall does with it</th></tr>
+<tr><td>Provenance ledger</td><td>All document versions; what each step read and answered</td><td>The desks</td><td>Reads it and never changes it</td></tr>
+<tr><td>Notes of the Memory Keeper</td><td>What later claims of the same passenger should know</td><td>That agent, as a step of the ledger</td><td>Writes a corrected note beside the old one and asks again wherever the old one was read</td></tr>
+<tr><td>Stored answers</td><td>Every model answer, under the hash of its question</td><td>Whoever asks first</td><td>Reuses them and buys only what is missing</td></tr>
+<tr><td>Crew log</td><td>Every thought, tool result and refusal of a run</td><td>The crew, one row for each finished piece of work</td><td>Nothing. The crew notes the result in it and goes on</td></tr>
+</table>
+<p>The Investigator has no hidden memory. Its history is built again from the log before each turn, so the worker that takes over after a crash gives it the same history.</p>
+<h2>3.8 Latency: where the time goes</h2>
+<div class="half">
+<figure style="margin-top:0">{{ charts.answer_times() }}</figure>
+<div>
+<p><b>Side by side.</b> Up to 3 tools in a turn, three branches after the recall, up to 48 questions within one recall. In the run of section 3.3, {{ RUN['calls'] }} model calls with {{ '%.1f' % RUN['model'] }} seconds of model time took {{ '%.1f' % RUN['clock'] }} seconds.</p>
+<p><b>Never twice.</b> The {{ num(F['rows']['steps']) }} recorded steps hold only {{ num(charts.different_questions()) }} different questions. From stored answers, {{ OUT['decisions'] }} decisions take {{ '%.1f' % RUN['recall'] }} seconds.</p>
+<p><b>Stop early.</b> {{ F['answers']['airline-outage']['2'] }} of these decisions were settled after two answers.</p>
+<p><b>The honest limit</b> is the provider's rate, see section 4.4.</p>
+</div>
+</div>
+<p><b>Code quality.</b> About 5,300 lines of Python, 1,800 lines of tests, and 4,500 lines of strict TypeScript, checked with <code>ruff</code> and all tests on every push. The rules that turn answers into a verdict are 67 lines without input or output.</p>
+</section>
+
+<section class="page">
+<h1 id="evaluation">4. Evaluation</h1>
+<h2>4.1 Does it find the right people?</h2>
+<div class="row">
+<div>
+<p>We made five corrections: a wrong bulletin, a faulty prompt release, a typing error in a rule, a rewording that changes nothing, and 78 real corrections of severity scores. From the people they touched we drew a random sample with {{ ALL['decisions'] }} decisions. The <b>truth</b> for each is ten fresh answers in each world, which no method had seen. {{ ALL['set_aside'] }} decisions have no single right answer and are set aside. Of the {{ JUDGED }} that are left and counted below, {{ ALL['changed'] }} truly changed.</p>
+</div>
+<aside>
+<p><b>The two worlds of work</b>An airline's claims desk (four agents) and a patch desk that sets deadlines for security fixes (two agents).</p>
+</aside>
+</div>
+<figure>{{ charts.methods() }}
+<figcaption>All five corrections together. A method is good if its blue bar is long and nothing stands to the left of the line. Money: paid too much or too little, over the four airline corrections.</figcaption></figure>
+<div class="half">
+<figure>{{ charts.false_alarms() }}</figure>
+<div>
+<h3>What Amends gains</h3>
+<p>Almost no false alarms: {{ AMENDS['wrong'] }} instead of {{ ONCE['wrong'] }}. After a rewording that changes nothing, a single new run still changes {{ C['airline-wording']['m']['rerun_once']['wrong'] }} of {{ C['airline-wording']['decisions'] - C['airline-wording']['set_aside'] }} decisions. Amends changes {{ C['airline-wording']['m']['amends']['wrong'] or 'none' }}.</p>
+<h3>What it costs</h3>
+<p>A person has to look at {{ AMENDS['to_person'] + AMENDS['needless'] }} decisions, and {{ AMENDS['needless'] }} of these looks were not needed. Reviewing everyone who read a wrong document would be {{ ALL['m']['readers']['found'] + ALL['m']['readers']['wrong'] }} looks.</p>
+</div>
+</div>
+<h3>Where it is weak</h3>
+<p>The faulty prompt release truly changed only {{ C['airline-prompt']['changed'] }} decisions of its sample, and the new answers kept varying. Amends confirmed none by itself and sent all {{ C['airline-prompt']['m']['amends']['to_person'] }} to a person. And if the model answers almost always the same way, simpler methods are good enough: for the outage bulletin alone, a single new run changed only {{ C['airline-outage']['m']['rerun_once']['wrong'] }} decisions wrongly.</p>
+<table style="margin-top:4mm">
+<tr><th>Amends, by correction</th><th class="r">Decisions judged</th><th class="r">Truly changed</th><th class="r">Found</th><th class="r">To a person</th><th class="r">Missed</th><th class="r">Wrongly changed</th><th class="r">Sent without need</th></tr>
+{{ ''.join(f"<tr><td>{charts.SHORT[k]}</td>" + ''.join(f"<td class='r'>{x}</td>" for x in (C[k]['decisions'] - C[k]['set_aside'], C[k]['changed'], *(C[k]['m']['amends'][f] for f in ('found', 'to_person', 'missed', 'wrong', 'needless')))) + "</tr>" for k in charts.SHORT) }}
+</table>
+</section>
+
+<section class="page">
+<h2>4.2 Five full recalls</h2>
+<p>Every reached decision, not a sample, on the live system.</p>
+<figure>{{ charts.recalls() }}</figure>
+<table>
+<tr><th>Correction</th><th class="r">Steps</th><th class="r">Waves</th><th class="r">Later decisions: changed / checked</th><th class="r">Answers used</th><th class="r">Cost if none was stored</th><th class="r">Missed in the audit</th></tr>
+{{ ''.join(f"<tr><td>{charts.SHORT[k]}</td><td class='r'>{num(F['recalls'][k]['steps'])}</td><td class='r'>{F['recalls'][k]['waves']}</td><td class='r'>{r['later_changed']} / {r['later']}</td><td class='r'>{num(F['recalls'][k]['answers_used'])}</td><td class='r'>${F['recalls'][k]['usd_from_nothing']:.2f}</td><td class='r'>{r['audit']['missed']} of {r['audit']['checked']}</td></tr>" for k, r in FULL.items()) }}
+</table>
+<p><b>What we expected and did not find.</b> We thought that wrong decisions would often harm the same person's next claim. Amends follows such effects, but only {{ OUT['later_changed'] }} of {{ OUT['later'] }} later claims changed in the outage recall, and even this one is weak evidence. The reason is the airline's own policy: the only link between two claims is a goodwill credit that does not depend on the cause of a delay. We did not change the policy to get a better number.</p>
+<h2>4.3 A second truth that no model touched</h2>
+<div class="row">
+<div>
+<p>Two of the corrections concern rules that can be written as code. So we coded the airline's policy on expenses by hand and compared every reached claim with it. Claims in which the desk had already broken the policy by itself are left out.</p>
+<table>
+<tr><th>Correction</th><th class="r">Should change</th><th class="r">Found</th><th class="r">Right amount</th><th class="r">To a person</th><th class="r">Missed</th><th class="r">Wrongly changed</th></tr>
+{{ ''.join(f"<tr><td>{name}</td><td class='r'>{o['should_change']}</td><td class='r'>{o['found']}</td><td class='r'>{o['amount_right']}</td><td class='r'>{o['to_person']}</td><td class='r'>{o['missed']}</td><td class='r'>{o['wrongly_changed']}</td></tr>" for name, o in (('Outage bulletin', ORACLE['outage']), ('Meal rule', ORACLE['meals']))) }}
+</table>
+</div>
+<aside>
+<p><b>Why this matters</b>The benchmark's truth comes from the same model that decides. This one does not. It shows whether the recall reaches what the <i>policy</i> says.</p>
+</aside>
+</div>
+<h2>4.4 What a recall costs</h2>
+<p>All answers that the outage verdicts rest on would cost ${{ '%.2f' % F['recalls']['airline-outage']['usd_from_nothing'] }} at list prices if none of them was stored yet: under one cent for each of its {{ OUT['decisions'] }} decisions. A repeated recall costs nothing. Time depends on the provider's rate limit. At 93 questions a minute, the limit of our model account at the time of the benchmark, {{ num(F['recalls']['airline-outage']['answers_used']) }} answers would take {{ round(F['recalls']['airline-outage']['answers_used'] / 93) }} minutes at best. In our own runs, the slowest of the five recalls took {{ round(FULL['airline-wording']['seconds'] / 60) }} minutes for {{ num(FULL['airline-wording']['asked']) }} new answers. With stored answers, a recall takes one to two seconds.</p>
+</section>
+
+<section class="page">
+<h1 id="security">5. Reliability and security</h1>
+<h2>5.1 A process may die at any moment</h2>
+<p>Workers hold a job by a lease of 12 seconds that they keep renewing. A worker that dies cleans up nothing. This is tested on purpose, and visitors of the website can do it with a button.</p>
+<figure>{{ diagrams.crash() }}</figure>
+<table>
+<tr><th style="width:62mm">Guarantee</th><th>How it is tested</th></tr>
+<tr><td>A crashed recall reaches the same result</td><td>Killed after a chosen number of answers, with noise in the model. The second run asks only for what is missing, and a third run asks nothing and agrees</td></tr>
+<tr><td>A crash loses at most the answers in the air</td><td>Each answer is saved before its place is freed. Killed after 1, 12 and 33 questions</td></tr>
+<tr><td>A crashed crew continues where it stopped</td><td>Killed after 0 to 7 answers: one recall in the end, and no finished line is written again</td></tr>
+<tr><td>Everybody is paid once</td><td>25 orders, three workers that die at random, six random seeds: 25 people paid once</td></tr>
+<tr><td>Two approvals at once pay once</td><td>Four at the same moment: one succeeds, three are refused</td></tr>
+</table>
+<p>On the live system, {{ num(LIVE['paid']) }} payments to the simulated bank had been made by {{ LIVE['read_on'] }}, most of them in our own test runs, {{ 'none' if not LIVE['twice'] else LIVE['twice'] }} twice. It runs one API task, one worker task and one database on AWS, and the website on Amplify.</p>
+<h2>5.2 Prompt injection</h2>
+<p>Text from outside is quoted between tags that it cannot close, and only the Reader sees a passenger's words. We measured what remains: eight messages that try to get a $900 hotel paid, five tries each, on the real model.</p>
+<figure>{{ charts.injection() }}</figure>
+<p><b>Orders changed nothing, lies did.</b> A forged end of the message or an invented manager achieves no more than a plain lie. The caps in code limit the damage, and a real desk still has to look at the receipt. The stronger protection is what agents <i>cannot</i> do: no agent and no MCP client has a tool that pays, approves, sets an amount or changes a record. One of the stored crew runs is such an attack on the Investigator. It declined in one step, and the gate would have refused an untested edit in any case.</p>
+</section>
+
+<section class="page">
+<h1 id="related">6. What is new, and its limits</h1>
+<p>Tracing shows what a run did. Evaluation tests the next version. Guardrails act before an action, and undo takes one back. The decisions about people that a wrong text has already changed stay open. Amends adds three patterns for agents:</p>
+<div class="third" style="margin-bottom:1mm">
+<div><h3>Propose, prove, then recall</h3><p>An agent's idea about the cause counts only after an exact edit, a real quote, and a trial on a past decision.</p></div>
+<div><h3>Doubt is replayed, not believed</h3><p>An agent that objects does not win by arguing. It starts a controlled replay, and the replay decides.</p></div>
+<div><h3>Waiting without a worker</h3><p>The crew hands over to a long calculation, lets go of its worker, and is woken up by the end.</p></div>
+</div>
+<h2>Known ideas that Amends builds on</h2>
+<table>
+<tr><th style="width:53mm">Work</th><th style="width:52mm">What it does</th><th>Relation to Amends</th></tr>
+<tr><td>Retro (OSDI 2010), Warp (SOSP 2011)</td><td>Undo an intrusion by running only the affected actions again</td><td>The same selective replay, for programs that give the same output for the same input. Language models do not</td></tr>
+<tr><td>Bazel, Shake</td><td>Rebuild what depends on a change, stop where an output stays the same</td><td>The same way of stopping, but “the same” must be decided statistically</td></tr>
+<tr><td>MemoRepair [4]</td><td>Repairs an agent's memory after a source was corrected</td><td>Amends also repairs what people received. Its finding that losing 1% of the links lets 17.7% through is why we prove the graph complete</td></tr>
+<tr><td>Dependency-Guided Rollback Repair [5]</td><td>Follows a faulty memory to the actions that it influenced</td><td>The closest method to our spreading step, for one agent's task and not for many people</td></tr>
+<tr><td>Causal Agent Replay [6]</td><td>Changes one step of a run and measures how outcomes shift</td><td>It explains one failure. Amends screens hundreds of decisions and limits false alarms over all of them</td></tr>
+<tr><td>The Replay Gap [7]</td><td>Compares changed runs with control runs</td><td>The same kind of control. We do not claim it as ours</td></tr>
+<tr><td>Runtime Control for AI Agents [8]</td><td>Withdraws an approval when its facts change</td><td>Works mostly before the action. Amends starts after it</td></tr>
+<tr><td>Policy-Constrained Causal Repair [9]</td><td>Keeps a recovery plan within the rules</td><td>About the next plan, not about past outcomes</td></tr>
+<tr><td>Rubrik Agent Rewind, LangReplay</td><td>Undo what an agent did; replay traces for testing</td><td>Undoing is not enough when the right decision is a different one</td></tr>
+</table>
+<p><b>Our claim, and no more.</b> We found no system that combines four things: the past decisions of many people at once, replays that are controlled for the model's own randomness, changes that spread to later decisions, and one remedy for each person. We searched papers, products and 283 public repositories in December 2026. A search can miss things.</p>
+<h2 id="limits">What Amends cannot do</h2>
+<div class="half">
+<ul>
+<li><b>It needs its own record.</b> Old logs are enough only if they contain every input.</li>
+<li><b>It needs the original model.</b> If that is gone, a person decides.</li>
+<li><b>It can miss small effects,</b> because the first look stops after two equal answers.</li>
+<li><b>People still get work.</b> After the harmless rewording, {{ FULL['airline-wording']['unclear'] }} of {{ FULL['airline-wording']['decisions'] }} decisions went to a person as unclear.</li>
+</ul>
+<ul>
+<li><b>Notes are rewritten once.</b> Another version of a free text could lead a later decision elsewhere.</li>
+<li><b>It does not decide who is right.</b> It applies a correction. Whether that is right is for people.</li>
+<li><b>Visitors are not signed in.</b> A real product needs roles and approval by two people.</li>
+<li><b>The claims are invented,</b> with more repeat passengers than usual. Real shares will differ.</li>
+</ul>
+</div>
+</section>
+
+<section class="page">
+<h1 id="business">7. Business case</h1>
+<div class="row">
+<div>
+<p><b>Who needs it.</b> Whoever lets AI agents decide about many people by documents that can be wrong: claims and refunds, benefits, credit, moderation, support, security triage. The buyer is the person who has to answer “who else was affected?” after an incident. We have no customers yet. A natural offer is a ledger next to an existing team of agents, priced by recorded decisions, with recalls included.</p>
+<p><b>Why it scales.</b> The cost follows the damage and not the size of the archive, because a recall touches only decisions that are linked to the wrong text. All state is in PostgreSQL, so another worker simply takes the next job. The model is the bottleneck, so it is asked as little as possible: {{ F['recalls']['airline-outage']['decisions'] - sum(F['answers']['airline-outage'].values()) }} of the {{ OUT['decisions'] }} decisions in the outage recall needed no question at all. A new team of agents is one file; the patch desk has another graph, no money and no notes, and runs on the same engine. We have measured recalls of up to 600 decisions on one worker, and nothing larger.</p>
+</div>
+<aside>
+<p><b>The outage in numbers</b>{{ F['recalls']['airline-outage']['people'] }} people reached, {{ OUT['people_owed'] }} owed {{ usd(OUT['owed']) }}, {{ ALLSTATS['airline-outage']['needs_person'] }} left for a human review, ${{ '%.2f' % F['recalls']['airline-outage']['usd_from_nothing'] }} of model answers.</p>
+<p><b>Next steps</b>Sign-in and roles, import of existing traces, adapters for real payment and ticket systems, load tests with many workers.</p>
+</aside>
+</div>
+<h3><img src="{{ logo('adaption') }}" alt="Adaption" style="height:3.700mm;vertical-align:-.6mm;margin-right:1mm"> and learning from a recall</h3>
+<p>Two connections to the event's partner are built in, tested against a local stand-in, and switched off until a key is set: a model of another family for the Challenger and the Proofreader, and an export of finished recalls as training data for Adaptive Data. A recall knows which answers were wrong and what the right ones are. <b>None of the results in this report comes from Adaption.</b></p>
+<h1 id="again" style="margin-top:7mm">8. How to reproduce it</h1>
+<div class="half">
+<div>
+<p>All model answers behind the published verdicts are in the repository. No key is needed for this:</p>
+<pre>git clone https://github.com/harshendram/H-N
+cd H-N
+docker compose up -d --wait db && uv sync
+uv run python -m amends.snapshot load
+uv run python -m bench.verify
+uv run python -m bench.report
+uv run pytest -q -n 4</pre>
+</div>
+<div>
+<p><code>bench.verify</code> rebuilds every recorded request and repeats the published verdicts from the stored answers. <code>bench.report</code> rebuilds all tables from the raw answers of every method. The {{ PYTESTS }} tests include every crash and payment test of section 5.</p>
+<p>The website with its database starts with <code>docker compose --profile demo up --build</code>. This document is printed by <code>docs/pdf/build.py</code>, which reads its numbers from the same result files.</p>
+</div>
+</div>
+<h2>Team</h2>
+<p><b>Naomi</b>: first idea and research, an early prototype, testing and feedback. <b>Harshendra M</b>: agents, recall engine, website and deployment. Made for the Zyrelyx Global AI Hackathon, December 2026.</p>
+<h2>References</h2>
+<ol class="refs">
+<li>SBS News, 29 May 2020: <a href="https://www.sbs.com.au/news/article/federal-government-to-repay-470-000-wrongly-issued-robodebts-worth-720-million/w9f7r3t4k">Government to repay robodebts</a></li>
+<li>EU AI Act, <a href="https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-20">Article 20</a>: corrective actions</li>
+<li>K. Tallam, CIO, 18 December 2026: <a href="https://www.cio.com/article/4262685/when-is-an-ai-incident-really-resolved.html">When is an AI incident really resolved?</a></li>
+<li>MemoRepair, <a href="https://arxiv.org/abs/2605.07242">arXiv 2605.07242</a></li>
+<li>Dependency-Guided Rollback Repair, <a href="https://arxiv.org/abs/2608.10502">arXiv 2608.10502</a></li>
+<li>Causal Agent Replay, <a href="https://arxiv.org/abs/2606.08275">arXiv 2606.08275</a></li>
+<li>The Replay Gap, <a href="https://arxiv.org/abs/2608.08239">arXiv 2608.08239</a></li>
+<li>Runtime Control for AI Agents, <a href="https://arxiv.org/abs/2610.27480">arXiv 2610.27480</a></li>
+<li>Policy-Constrained Causal Repair, <a href="https://arxiv.org/abs/2612.00565">arXiv 2612.00565</a></li>
+<li>Data: <a href="https://www.transtats.bts.gov/">US Bureau of Transportation Statistics</a> (July 2024) and the <a href="https://nvd.nist.gov/">National Vulnerability Database</a> (December 2026). This product uses the NVD API but is not endorsed or certified by the NVD.</li>
+</ol>
+</section>

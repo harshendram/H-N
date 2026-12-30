@@ -1,0 +1,25 @@
+name: The crew got a complaint wrong
+description: It corrected something that was right, or declined something that was wrong
+labels: [agents]
+body:
+  - type: dropdown
+    id: team
+    attributes:
+      label: Which team of agents?
+      options: [Claims desk (airline), Patch desk (security)]
+    validations: { required: true }
+  - type: textarea
+    id: report
+    attributes:
+      label: Your complaint, word for word
+    validations: { required: true }
+  - type: textarea
+    id: right
+    attributes:
+      label: What should have happened?
+      description: Which document is wrong and what should it say? Or why should nothing change?
+    validations: { required: true }
+  - type: input
+    id: link
+    attributes:
+      label: Address of the run

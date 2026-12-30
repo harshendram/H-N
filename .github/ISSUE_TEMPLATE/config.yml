@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem
+    url: https://github.com/harshendram/H-N/security/advisories/new
+    about: Please report it in private, not as an issue.
+  - name: Try it first
+    url: https://main.d2pgnv4imf6l2c.amplifyapp.com
+    about: The live site needs no login.

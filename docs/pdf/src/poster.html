@@ -1,0 +1,65 @@
+<section class="page">
+<div class="band">
+  <div class="pic" style="background-image:url({{ img('house.jpg') }})"></div>
+  <span class="brand">{{ MARK }}Amends</span>
+  <span class="host"><b>Zyrelyx</b> Global AI Hackathon <i></i> Event partner <img src="{{ logo('adaption') }}" alt="Adaption"></span>
+  <p><b>Product recall for AI decisions.</b> When a document that AI agents relied on turns out to be wrong, Amends finds every past decision that it changed, works out what each person is owed, and pays it once, after a person has approved.</p>
+</div>
+<div class="grid">
+<div>
+  <h2>The idea</h2>
+  <p class="law">recall = <i>f</i> (ledger, stored&nbsp;answers)</p>
+  <p>A recall is a pure function of what the agents read and what the model answered. After a crash it simply runs again. No stored answer is bought twice, and anybody can check the result without a model key.</p>
+  <h2>A recall in nine steps</h2>
+  <ol class="steps">
+  <li><b>Record</b> what every agent reads, asks and answers.</li>
+  <li><b>Find the cause.</b> An agent turns a complaint into one exact, tested edit.</li>
+  <li><b>Reach.</b> Follow the provenance graph to every step that depends on the wrong text.</li>
+  <li><b>Waves.</b> Sort the steps so that each one comes after everything it read.</li>
+  <li><b>Same question?</b> Then nothing is asked, and the spread stops.</li>
+  <li><b>Counterfactual replay.</b> Ask the same agent with the corrected and with the original text.</li>
+  <li><b>Exact test,</b> with false discovery rate control over the whole list.</li>
+  <li><b>One remedy</b> for each person. Nothing is ever taken back.</li>
+  <li><b>A person approves</b> the exact list. Everybody is paid once.</li>
+  </ol>
+  <h2>What runs today</h2>
+  <p>One API task, one worker task and one database, with the website on Amplify. The API and the workers keep nothing that a result depends on, so more workers need no change to the code. The cost of a recall follows the damage and not the size of the archive: the outage recall needs ${{ '%.2f' % F['recalls']['airline-outage']['usd_from_nothing'] }} of model answers for {{ OUT['decisions'] }} decisions.</p>
+</div>
+<figure>{{ diagrams.architecture() }}</figure>
+<div>
+  <h2>Measured, not promised</h2>
+  <div class="big"><b>{{ AMENDS['wrong'] }} of {{ JUDGED }}</b><span>decisions wrongly changed in the benchmark. Running everything again once: {{ ONCE['wrong'] }}. The price: a person looks at {{ AMENDS['to_person'] + AMENDS['needless'] }}.</span></div>
+  <div class="big"><b>{{ ORACLE['outage']['missed'] + ORACLE['meals']['missed'] }} of {{ ORACLE['outage']['should_change'] + ORACLE['meals']['should_change'] }}</b><span>claims that had to change were missed. A policy coded by hand tells which. {{ ORACLE['outage']['to_person'] + ORACLE['meals']['to_person'] }} went to a person, {{ ORACLE['outage']['wrongly_changed'] + ORACLE['meals']['wrongly_changed'] }} others were changed wrongly.</span></div>
+  <div class="big"><b>{{ CREW['second']['corrected'] }} of {{ CREW['second']['faults'] }}</b><span>faults corrected by the crew, from complaints that it had never seen. {{ CREW['second']['wrong_edit'] or 'No' }} wrong edits, and {{ CREW['second']['left_alone'] }} of {{ CREW['second']['others'] }} groundless complaints left alone.</span></div>
+  <div class="big"><b>{{ LIVE['twice'] }} of {{ num(LIVE['paid']) }}</b><span>payments made twice on the live system by {{ LIVE['read_on'] }}, including runs in which we stopped its worker. The bank is simulated.</span></div>
+  <h2>Guardrails in code</h2>
+  <table>
+  <tr><td>An agent invents a reason</td><td>Quotes are checked word for word</td></tr>
+  <tr><td>An agent wants to pay</td><td>No agent has such a tool, and MCP has none</td></tr>
+  <tr><td>The model varies by chance</td><td>Two worlds and an exact test</td></tr>
+  <tr><td>The answers do not settle</td><td>A person decides</td></tr>
+  <tr><td>The provider is overloaded</td><td>Shared rate limit, retries, circuit breaker</td></tr>
+  <tr><td>The list changes while you read</td><td>Its seal no longer fits: refused</td></tr>
+  </table>
+  <h2>The numbers in the picture</h2>
+  <ol class="marks">
+  <li><i>1</i>Static files. All data comes from the API.</li>
+  <li><i>2</i>Rate limit, then a private link into the network.</li>
+  <li><i>3</i>The API queues jobs and records approvals.</li>
+  <li><i>4</i>The worker claims a job and renews its claim.</li>
+  <li><i>5</i>Budget, shared rate limit, circuit breaker, JSON schema.</li>
+  <li><i>6</i>Transactional outbox, one idempotency key per person.</li>
+  </ol>
+</div>
+</div>
+<div class="low">
+  <div><h2>The recall crew: agents propose, code decides</h2><figure>{{ diagrams.crew() }}</figure></div>
+  <div><h2>How one wrong bulletin spread, and stopped</h2><figure>{{ diagrams.waves(F['case']['steps']) }}</figure></div>
+  <div><h2>A worker may die at any moment</h2><figure>{{ diagrams.crash() }}</figure></div>
+</div>
+<div class="strip">
+{{ ''.join(f'<span><img src="{logo(k)}" alt="">{v}</span>' for k, v in (('aws-cloud','AWS'),('azure-ai-foundry','Azure AI Foundry'),('openai','OpenAI models'),('mcp','MCP'),('python','Python'),('fastapi','FastAPI'),('postgresql','PostgreSQL'),('react','React'),('typescript','TypeScript'),('threejs','three.js'),('vite','Vite'),('docker','Docker'),('github-actions','GitHub Actions'))) }}
+<span class="where"><a href="{{ SITE }}">main.d2pgnv4imf6l2c.amplifyapp.com</a></span>
+</div>
+<div class="small">Benchmark: {{ ALL['decisions'] }} decisions drawn, {{ ALL['set_aside'] }} without a single right answer set aside. The airline, its passengers and the bank are invented. Flights: US Department of Transportation, July 2024. Vulnerability scores: NVD, December 2026. Adaption is built in as a second provider and switched off; no result comes from it. Team: Naomi (@paccmann218), Harshendra M (@harshendram).</div>
+</section>
