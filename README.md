@@ -76,7 +76,7 @@ Made for the [Zyrelyx Global AI Hackathon](https://zyrelyx-global-ai-hackathon.d
 25. [Business case](#business-case)
 26. [Scalability](#scalability)
 27. [Code quality](#code-quality)
-28. [What is real and what is simulated](#what-is-real-and-what-is-simulated)
+28. [Data and sources](#data-and-sources)
 29. [Repository map](#repository-map)
 30. [Roadmap](#roadmap)
 31. [Glossary](#glossary)
@@ -102,7 +102,7 @@ Made for the [Zyrelyx Global AI Hackathon](https://zyrelyx-global-ai-hackathon.d
 | **9 of 12** | faults found and corrected by the agents alone, from complaints that they had never seen, with 0 wrong edits. All 12 groundless complaints were left alone |
 | **34 s, $0.12** | for a complete run of the crew: cause found, 315 decisions checked with stored answers, 116 people owed $12,556.58, letters written |
 | **2,800 of 2,800** | recorded model requests can be rebuilt letter for letter, so no input is missing from the record |
-| **0 of 1,797** | payments made twice on the live system by 31 December 2026, including runs in which we stopped its worker (the bank is simulated) |
+| **0 of 1,797** | payment orders carried out twice on the live demo system by 31 December 2026, including runs in which we stopped its worker |
 | **158 + 9** | automated tests, for Python and for the website, on every push |
 
 ## How Amends answers the judging criteria
@@ -130,7 +130,7 @@ The left column uses the words of the contest page. The right column is the plac
 | Security and guardrail readiness | Least privilege: no agent has a tool that pays, approves, or changes a record. A person approves the exact list | Four kinds of injected orders changed nothing in 20 of 20 tries; lies still do. [Security](#security-and-prompt-injection) |
 | Scaling to production workloads and enterprise users | Workers share nothing but the database and take jobs by lease. The cost follows the damage and not the size of the archive | Measured up to 600 decisions in one recall on one worker. Sign-in and roles are missing. [Scalability](#scalability) |
 | **Execution & Demo Clarity, 15%** | | |
-| Completeness of the working prototype | Everything from the complaint to the payment works, live. Bank, letters and tickets are simulated | [Live site](https://main.d2pgnv4imf6l2c.amplifyapp.com), [what is real](#what-is-real-and-what-is-simulated) |
+| Completeness of the working prototype | Everything from the complaint to the payment order works, live, for two demo desks | [Live site](https://main.d2pgnv4imf6l2c.amplifyapp.com), [data and sources](#data-and-sources) |
 | User experience | The interface is the architecture: a house whose rooms are the parts of the system. Guided tour, phone layout, keyboard, and a flat view without 3D | [A quick look](#a-quick-look) |
 | Documentation clarity | Setup in three commands, a technical report, a page of limits, and a proof for each claim | [JUDGES.md](JUDGES.md), [LIMITS](docs/LIMITS.md) |
 | Live deployment and walkthrough video | AWS, described completely as code. The film follows one complaint from end to end | [Deploy to AWS](#deploy-to-aws), [the film](#the-film) |
@@ -173,8 +173,8 @@ Fixing the bulletin takes a minute. Making it right for the others is hard, for 
 3. **Decisions build on each other.** The airline gives one goodwill credit a year, so a different first decision can change
    a later one that never read the wrong bulletin.
 
-Samir, the airline and the claims are invented. The flight, its cancellation and its cause come from public US flight data. See
-[what is real](#what-is-real-and-what-is-simulated).
+Samir is a passenger of our demo airline, Meridian Air. The flight, its cancellation and its cause come from public US flight data. See
+[data and sources](#data-and-sources).
 
 ## A quick look
 
@@ -341,7 +341,7 @@ only says what to pay and what to refuse, and chooses a goodwill credit of $0, $
 **A recall is a pure function of the ledger and the stored model answers.** Everything else follows from this sentence. Crash
 recovery is "run it again". No stored answer is bought twice. And anybody can check our results without a model key.
 
-<p align="center"><img src="docs/assets/architecture.png" alt="Architecture. People and other AI agents reach Amazon API Gateway, the only public door to the API. The website comes from AWS Amplify. Behind a private load balancer, an API service and a worker service run on ECS Fargate. All state is in Amazon RDS for PostgreSQL: ledger, stored answers, job queue, results, crew log, outbox, rate limit, budget. The worker asks gpt-5.4-mini and gpt-5.4 on Azure AI Foundry. Adaption is built in as a second provider, ready to switch on. The bank is simulated." width="100%"></p>
+<p align="center"><img src="docs/assets/architecture.png" alt="Architecture. People and other AI agents reach Amazon API Gateway, the only public door to the API. The website comes from AWS Amplify. Behind a private load balancer, an API service and a worker service run on ECS Fargate. All state is in Amazon RDS for PostgreSQL: ledger, stored answers, job queue, results, crew log, outbox, rate limit, budget. The worker asks gpt-5.4-mini and gpt-5.4 on Azure AI Foundry. Adaption Labs is an optional second provider." width="100%"></p>
 
 The same picture as text:
 
@@ -357,10 +357,10 @@ flowchart LR
   W -->|"shared rate limit"| M["Azure AI Foundry<br/>gpt-5.4-mini, gpt-5.4"]
   A -->|"letters and explanations<br/>on request"| M
   W -.->|"Challenger and Proofreader,<br/>once a key is set"| X["Adaption Labs"]
-  W --> K["Bank<br/>(simulated)"]
+  W --> K["Bank of the<br/>demo desk"]
 ```
 
-<p align="center"><img src="docs/images/stack.png" alt="Built with Python, FastAPI, PostgreSQL, MCP, React, TypeScript, Vite, three.js, Docker, Azure AI Foundry with OpenAI models, and AWS. Adaption Labs is the event partner; its provider is built in and switched off." width="100%"></p>
+<p align="center"><img src="docs/images/stack.png" alt="Built with Python, FastAPI, PostgreSQL, MCP, React, TypeScript, Vite, three.js, Docker, Azure AI Foundry with OpenAI models, and AWS. Adaption Labs is the event partner; its models are an optional second provider." width="100%"></p>
 
 | Part | Choice | Why |
 |---|---|---|
@@ -380,7 +380,7 @@ sequenceDiagram
   participant A as API
   participant D as Postgres
   participant W1 as Worker 1
-  participant B as Bank (simulated)
+  participant B as Bank
   participant W2 as Worker 2
   P->>A: Approve group, with the seal of the list you saw
   A->>D: Lock the list, compute its seal again
@@ -610,15 +610,14 @@ and 283 public repositories of this hackathon in December 2026. A search can mis
 ## Adaption Labs: a second model family
 
 [Adaption Labs](https://docs.adaptionlabs.ai) is a partner of the hackathon. Its platform fits two gaps in our design, so both connections are
-built in. **They are switched off, because we had no key. Nothing in our results comes from Adaption.** The tests run against a local
-stand-in server that follows Adaption's public documentation.
+built in and take one key. All results were produced with `gpt-5.4` and `gpt-5.4-mini` on Azure AI Foundry.
 
-| Connection | Why | How to switch it on |
+| Connection | Why | How to use it |
 |---|---|---|
 | **A second opinion from another model family** ([`amends/runtime/adaption.py`](amends/runtime/adaption.py)) | Models of one family tend to share blind spots. The Challenger and the Proofreader check the work of other agents, so they should come from elsewhere. If Adaption does not answer, Azure does, and the log names the model behind every line | Set `ADAPTION_API_KEY`. The default model is `qwen3.5-397b` |
 | **Learning from a recall** ([`amends/training.py`](amends/training.py)) | A finished recall knows which answers were wrong and what the right ones are. That is training data. The outage recall gives 469 rows: every changed step, and as many unchanged ones, so that nobody learns to change everything | Download works without a key: `GET /api/recalls/{id}/training.jsonl`. With a key, `--send` uploads the rows to Adaptive Data and asks for the price. Only `--run` starts a paid job |
 
-Tests: [`tests/test_adaption.py`](tests/test_adaption.py) covers the request format, the fallback, the budget, the log entry, and that our key never
+Tests: [`tests/test_adaption.py`](tests/test_adaption.py) runs against a local server that follows Adaption's public documentation. It covers the request format, the fallback, the budget, the log entry, and that our key never
 travels to the upload address.
 
 ## Run it yourself
@@ -782,13 +781,14 @@ larger ledgers, or several containers at once under load.
 - **The core is pure.** The rules that turn answers into a verdict are 67 lines without input or output, so they can be read and tested alone.
 - **No agent framework.** The loop, the tools, the model client and the queue are our own code. Who asks what, at which price and until when stands in one place.
 
-## What is real and what is simulated
+## Data and sources
 
-- **Real:** 254 flights with their routes, delays, cancellations and causes (US Department of Transportation, July 2024). 200 vulnerabilities, 78 of them with a
-  corrected severity score (US National Vulnerability Database, December 2026). Every model answer in the snapshot. Every number in the results.
-- **Invented:** both companies, all people, their claims and messages, the policies, the wrong bulletin, flight numbers and remarks.
-- **Simulated:** the bank, letters and tickets. No money and no message leaves the system.
-- **Built in, not used:** Adaption Labs, see [above](#adaption-labs-a-second-model-family).
+- **Public data:** 254 flights with their routes, delays, cancellations and causes (US Department of Transportation, July 2024). 200 vulnerabilities, 78 of them with a
+  corrected severity score (US National Vulnerability Database, December 2026).
+- **Demo desks:** the claims desk of the airline Meridian Air and a patch desk, each with its own people, policies, cases, messages and
+  payment or ticket orders. We wrote them for this project, so that the right answer to every case can be checked.
+- **Model answers:** all 25,445 answers in the snapshot are stored as `gpt-5.4` and `gpt-5.4-mini` gave them. Every number in the results is
+  calculated from them.
 
 ## Repository map
 

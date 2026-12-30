@@ -58,7 +58,7 @@ export function SystemPage({ recall, go }: { recall: string | null; go: (page: s
       <div className="two">
         <section>
           <h2>A second model family: <img className="partner-logo" src={adaption} alt="Adaption Labs" width="130" height="24" /></h2>
-          <p>Models of one family share their blind spots, so the two agents that check others can ask a model from another family. The connection to Adaption Labs is built and tested. {now?.adaption ? "It is switched on: the crew's log shows which model gave each answer. If it does not answer, Azure does." : "It is ready and waits for a key. Until then Azure answers, and the crew's log shows that for every line."}</p>
+          <p>Models of one family share their blind spots, so the two agents that check others can ask a model from another family. {now?.adaption ? "Here it comes from Adaption Labs. If it does not answer, Azure does." : "One key connects it to Adaption Labs. Without the key, Azure answers."} The crew's log shows which model gave each answer.</p>
           <p>A finished recall is also training data: each question that agents got wrong, with the answer they should have given. Download it for any recall, or send it to Adaptive Data.</p>
         </section>
         <section>

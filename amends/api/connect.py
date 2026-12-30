@@ -42,7 +42,7 @@ def build(pool_of: Callable[[], Any], allow: Callable[[str], None], site: str) -
             "Amends is product recall for AI decisions. If agents decided with a wrong document, report it here in plain "
             "words. A crew of agents finds the wrong sentence, tests the correction and replays every decision that "
             "depended on it. Payments and corrections are always approved by a person on the website, never through "
-            "this server. All people and payments are invented."
+            "this server. All people and payments are demo data."
         ),
         log_level="WARNING",
     )

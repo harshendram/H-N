@@ -12,8 +12,8 @@ Exact versions are in [`uv.lock`](uv.lock), [`web/pnpm-lock.yaml`](web/pnpm-lock
 | 200 vulnerabilities with scores and vectors, and their changes in December 2026 | [National Vulnerability Database](https://nvd.nist.gov/), NIST | **This product uses the NVD API but is not endorsed or certified by the NVD** |
 | CVE identifiers and descriptions | [CVE Program](https://www.cve.org/), © The MITRE Corporation | [CVE terms of use](https://www.cve.org/Legal/TermsOfUse): free to copy and to publish, if MITRE's copyright notice and the licence go along |
 
-Flight numbers and the remarks on flights were invented for this project. The airline, the people, their claims and the policies are invented
-too. They do not describe a real company or person.
+Flight numbers and the remarks on flights were written for this project, and so were the airline, the people, their claims and the
+policies. They do not describe a real company or person.
 
 ## Service (Python)
 

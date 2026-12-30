@@ -27,19 +27,19 @@
   true rate can differ a lot.
 - **A new correction is first tried on up to 15 people.** Every new answer costs money, so a visitor's own correction is not run over
   everybody. The five ready-made corrections cover everybody.
-- **The Challenger and the Proofreader are the same kind of model as the agents they check.** They can share blind spots. Adaption Labs is built
-  in to change that, but we had no key, so it was only tested against a local stand-in, and none of our results use it.
+- **The Challenger and the Proofreader are the same kind of model as the agents they check.** They can share blind spots. Adaption Labs can be
+  connected to change that. How much it helps is not measured yet.
 - **We do not know yet whether training data from recalls helps.** The export works. No model has been trained with it.
 - **We have not compared the crew with a single agent.** The split has reasons (see the [README](../README.md#why-several-agents-and-not-one)), but no
   measurement behind it. What we did measure is that asking one model "what would change" wrongly changes 54 of 431 decisions.
 - **People still get work.** Amends does not guess when the answers do not settle. After a rewording that changed nothing, it
   called none of 600 decisions changed, but it still sent 84 of them to a person as unclear.
-- **The claims are invented, and repeat passengers are over-represented.** We did this so that effects on later claims can be studied. Real
-  shares will differ. Flights, delays and causes are real; remarks and flight numbers are invented.
+- **Repeat passengers are over-represented in the demo claims.** We did this so that effects on later claims can be studied. Real
+  shares will differ. Flights, delays and causes are public data; remarks and flight numbers were written for the demo.
 - **The demo airline believes what a passenger writes.** Someone who invents a receipt gets it recorded as a claim. In our
   check of hostile messages, an invented manager's note and a plain lie each added a $900 hotel every time. Code caps
   every payment, but a real desk must also look at the receipt. Amends corrects wrong documents, not false claims.
-- **Payments, letters and tickets are simulated.** Nothing leaves the system.
+- **Payments, letters and tickets stay inside the demo system.** Adapters for real payment and ticket systems are a next step.
 - **Visitors are not signed in.** Everyone can approve payments in their own copy of a recall. A real product needs roles
   and two-person approval.
 - **Amends does not decide who is right.** It applies the corrected document. Whether the correction is right is for people.

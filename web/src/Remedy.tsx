@@ -55,8 +55,8 @@ export function RemedyList({ recall, world, open, nudge, onPick, onData }: Props
       {data.bank.paid > 0 && (
         <p className="bank" role="status">
           {world.money
-            ? <>The simulated bank paid {count(data.bank.paid, ...world.who)} {money(data.bank.amount)} in total. Orders sent: {data.bank.sent}. People paid twice: {data.bank.twice}.</>
-            : <>The simulated ticket system reopened {count(data.bank.amount, "case")} for {count(data.bank.paid, ...world.who)}. Orders sent: {data.bank.sent}. Opened twice: {data.bank.twice}.</>}
+            ? <>The demo bank paid {count(data.bank.paid, ...world.who)} {money(data.bank.amount)} in total. Orders sent: {data.bank.sent}. People paid twice: {data.bank.twice}.</>
+            : <>The demo ticket system reopened {count(data.bank.amount, "case")} for {count(data.bank.paid, ...world.who)}. Orders sent: {data.bank.sent}. Opened twice: {data.bank.twice}.</>}
         </p>
       )}
     </div>

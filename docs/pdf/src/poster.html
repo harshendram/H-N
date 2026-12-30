@@ -31,7 +31,7 @@
   <div class="big"><b>{{ AMENDS['wrong'] }} of {{ JUDGED }}</b><span>decisions wrongly changed in the benchmark. Running everything again once: {{ ONCE['wrong'] }}. The price: a person looks at {{ AMENDS['to_person'] + AMENDS['needless'] }}.</span></div>
   <div class="big"><b>{{ ORACLE['outage']['missed'] + ORACLE['meals']['missed'] }} of {{ ORACLE['outage']['should_change'] + ORACLE['meals']['should_change'] }}</b><span>claims that had to change were missed. A policy coded by hand tells which. {{ ORACLE['outage']['to_person'] + ORACLE['meals']['to_person'] }} went to a person, {{ ORACLE['outage']['wrongly_changed'] + ORACLE['meals']['wrongly_changed'] }} others were changed wrongly.</span></div>
   <div class="big"><b>{{ CREW['second']['corrected'] }} of {{ CREW['second']['faults'] }}</b><span>faults corrected by the crew, from complaints that it had never seen. {{ CREW['second']['wrong_edit'] or 'No' }} wrong edits, and {{ CREW['second']['left_alone'] }} of {{ CREW['second']['others'] }} groundless complaints left alone.</span></div>
-  <div class="big"><b>{{ LIVE['twice'] }} of {{ num(LIVE['paid']) }}</b><span>payments made twice on the live system by {{ LIVE['read_on'] }}, including runs in which we stopped its worker. The bank is simulated.</span></div>
+  <div class="big"><b>{{ LIVE['twice'] }} of {{ num(LIVE['paid']) }}</b><span>payment orders carried out twice on the live demo system by {{ LIVE['read_on'] }}, including runs in which we stopped its worker.</span></div>
   <h2>Guardrails in code</h2>
   <table>
   <tr><td>An agent invents a reason</td><td>Quotes are checked word for word</td></tr>
@@ -61,5 +61,5 @@
 {{ ''.join(f'<span><img src="{logo(k)}" alt="">{v}</span>' for k, v in (('aws-cloud','AWS'),('azure-ai-foundry','Azure AI Foundry'),('openai','OpenAI models'),('mcp','MCP'),('python','Python'),('fastapi','FastAPI'),('postgresql','PostgreSQL'),('react','React'),('typescript','TypeScript'),('threejs','three.js'),('vite','Vite'),('docker','Docker'),('github-actions','GitHub Actions'))) }}
 <span class="where"><a href="{{ SITE }}">main.d2pgnv4imf6l2c.amplifyapp.com</a></span>
 </div>
-<div class="small">Benchmark: {{ ALL['decisions'] }} decisions drawn, {{ ALL['set_aside'] }} without a single right answer set aside. The airline, its passengers and the bank are invented. Flights: US Department of Transportation, July 2024. Vulnerability scores: NVD, December 2026. Adaption is built in as a second provider and switched off; no result comes from it. Team: Naomi (@paccmann218), Harshendra M (@harshendram).</div>
+<div class="small">Benchmark: {{ ALL['decisions'] }} decisions drawn, {{ ALL['set_aside'] }} without a single right answer set aside. Demo airline: Meridian Air. Flights: US Department of Transportation, July 2024. Vulnerability scores: NVD, December 2026. All results were produced with gpt-5.4 and gpt-5.4-mini on Azure AI Foundry. Team: Naomi (@paccmann218), Harshendra M (@harshendram).</div>
 </section>

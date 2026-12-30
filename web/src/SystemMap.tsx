@@ -186,9 +186,9 @@ export function SystemMap({ live, now, paying, team }: { live: Live; now: System
         <g className={`part second ${now?.adaption ? "" : "off"}`}>
           <rect x={ax} y={ay} width={aw} height={ah} rx="14" />
           <image href={adaption} x={ax + 12} y={ay + (wide ? 11 : 14)} width={wide ? 92 : 98} height={wide ? 17 : 18} />
-          <text className="sub" x={wide ? ax + 12 : ax + 124} y={ay + (wide ? 47 : 28)}>{now?.adaption ? "second opinion" : wide ? "ready, no key yet" : "second opinion: ready, no key yet"}</text>
+          <text className="sub" x={wide ? ax + 12 : ax + 124} y={ay + (wide ? 47 : 28)}>{now?.adaption ? "second opinion" : wide ? "optional" : "optional second opinion"}</text>
         </g>
-        {box(plan.bank, "bank", Boolean(paying?.waiting), "Bank", wide ? ["simulated, takes each order once"] : ["simulated, takes", "each order once"], "bank")}
+        {box(plan.bank, "bank", Boolean(paying?.waiting), "Bank", wide ? ["takes each order once"] : ["takes each", "order once"], "bank")}
         <g className={`part worker ${going && !live.dead ? "on" : ""} ${live.dead ? "dead" : ""}`}>
           <rect x={plan.worker[0]} y={plan.worker[1]} width={plan.worker[2]} height={plan.worker[3]} rx="18" />
           <text className="name" x={plan.worker[0] + (wide ? 16 : 12)} y={plan.worker[1] + 27}>Worker</text>

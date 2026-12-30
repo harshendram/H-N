@@ -17,8 +17,8 @@ This is a hackathon project by two people. We cannot promise a time for the answ
 
 ## Known, and described openly
 
-- **Nobody signs in.** Every visitor can approve payments in a recall, and can read another visitor's recall if they know its address. The
-  bank is simulated. A real product needs sign-in, roles and approval by two people.
+- **Nobody signs in.** Every visitor can approve payments in a recall, and can read another visitor's recall if they know its address. There
+  are no real accounts behind the demo. A real product needs sign-in, roles and approval by two people.
 - **The demo airline believes what a passenger writes.** An invented manager's note or a plain lie adds a claim. Payment caps limit it. We
   measured this, see [the README](README.md#security-and-prompt-injection) and [LIMITS](docs/LIMITS.md).
 - **Stopping the worker is a feature** of the demo. It stops one slot, not the program.

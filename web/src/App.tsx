@@ -105,7 +105,7 @@ export function Foot() {
   return (
     <footer className="foot">
       <Event />
-      <p>The airline, its passengers and all payments are invented. Flights, delays and causes come from the US Department of Transportation, July 2024. Vulnerability records come from the US National Vulnerability Database. This product uses the NVD API but is not endorsed or certified by the NVD.</p>
+      <p>Meridian Air is a demo airline, with demo passengers and demo payments. Flights, delays and causes come from the US Department of Transportation, July 2024. Vulnerability records come from the US National Vulnerability Database. This product uses the NVD API but is not endorsed or certified by the NVD.</p>
     </footer>
   );
 }

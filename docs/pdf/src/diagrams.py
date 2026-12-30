@@ -199,13 +199,13 @@ def architecture(numbers: bool = True) -> str:
     o.append(
         rect(406, 252, 87, 40, PAPER, 6, GOLD, 0.8, "3 2.4")
         + logo("adaption", 413, 258, 56, 10.4)
-        + lines(413, 277.500, ["second provider: built in,", "ready to switch on"], 6.2, 7.6, fill=SOFT)
+        + lines(413, 277.500, ["optional second", "model family"], 6.2, 7.6, fill=SOFT)
     )
     o.append(
         rect(406, 302, 87, 36, WHITE, 6, HAIR)
         + face(419, 315, "bank", 14)
         + text(430, 317.4, "Bank", 7.6, INK, 680)
-        + text(413, 331, "simulated, own table", 6.2, SOFT)
+        + text(413, 331, "of the demo desk", 6.2, SOFT)
     )
     o.append(
         rect(406, 348, 87, 42, WHITE, 6, HAIR)
@@ -234,7 +234,7 @@ def architecture(numbers: bool = True) -> str:
         "Architecture of Amends. People and other AI agents reach Amazon API Gateway, the only public door to the API; the website comes from AWS "
         "Amplify. Behind a private load balancer, an API service and a worker service run on ECS Fargate. All state is in Amazon RDS for PostgreSQL: "
         "ledger, stored answers, job queue, results, crew log, payment outbox, rate limit and budget. The worker asks gpt-5.4-mini and gpt-5.4 on Azure "
-        "AI Foundry. Adaption Labs is built in as a second provider, ready to be switched on. The bank is simulated."))  # fmt: skip
+        "AI Foundry. Adaption Labs is an optional second provider."))  # fmt: skip
 
 
 def crew() -> str:

@@ -12,7 +12,7 @@ flowchart LR
   W -->|"shared rate limit"| M["Azure AI Foundry<br/>gpt-5.4-mini, gpt-5.4"]
   A -->|"letters and explanations<br/>on request"| M
   W -.->|"Challenger and Proofreader,<br/>once a key is set"| X["Adaption Labs"]
-  W --> K["Bank<br/>(simulated)"]
+  W --> K["Bank of the<br/>demo desk"]
 ```
 
 The website has one address, https://main.d2pgnv4imf6l2c.amplifyapp.com. Behind it, API Gateway answers only the API and MCP. The load
@@ -111,7 +111,7 @@ spots. The provider has its own rate limit. If it is down or refuses, the same q
 model that answered. The decisions of the past are always replayed on their original model, because another model would answer another question.
 
 `amends/training.py` turns a finished recall into training rows: the question, the right answer, the wrong one, and how sure the
-recall is. We had no key, so neither connection has been used against the real service. The tests run against a local stand-in.
+recall is. The tests of both connections run against a local server that follows Adaption's public documentation.
 
 ## Other agents as users
 

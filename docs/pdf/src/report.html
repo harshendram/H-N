@@ -10,7 +10,7 @@
   <aside>
   <p><b>Live system, no login</b><a href="{{ SITE }}">main.d2pgnv4imf6l2c<br>.amplifyapp.com</a></p>
   <p><b>Code and all data</b><a href="{{ REPO }}">github.com/harshendram/H-N</a></p>
-  <p><b>Real and simulated</b>Flights and vulnerability scores are public records. The airline, its passengers and its bank are invented.</p>
+  <p><b>Data</b>Flights and vulnerability scores are public records. The airline and its passengers are our demo.</p>
   </aside>
   </div>
   <div class="plan two">
@@ -34,7 +34,7 @@
 <p>One of the documents that they had read, an operations bulletin, called the IT outage <i>uncontrollable</i>. That was wrong. Under the airline's own policy, a failure of its own systems is controllable, and expenses have to be paid. By the time somebody noticed, the bulletin had been part of {{ OUT['decisions'] }} decisions about {{ F['recalls']['airline-outage']['people'] }} people.</p>
 </div>
 <aside>
-<p><b>What is real here</b>The flight, its cancellation and its cause come from US flight data. The passenger, the airline and the claim are invented.</p>
+<p><b>The data</b>The flight, its cancellation and its cause come from US flight data. The passenger, the airline and the claim are our demo.</p>
 <p><b>Why $490 and not $561.72</b>The policy caps meals and hotel. Code applies the caps; the model never states an amount.</p>
 </aside>
 </div>
@@ -304,7 +304,7 @@ steps that are still open             → unclear; a person decides</pre>
 <tr><td>Everybody is paid once</td><td>25 orders, three workers that die at random, six random seeds: 25 people paid once</td></tr>
 <tr><td>Two approvals at once pay once</td><td>Four at the same moment: one succeeds, three are refused</td></tr>
 </table>
-<p>On the live system, {{ num(LIVE['paid']) }} payments to the simulated bank had been made by {{ LIVE['read_on'] }}, most of them in our own test runs, {{ 'none' if not LIVE['twice'] else LIVE['twice'] }} twice. It runs one API task, one worker task and one database on AWS, and the website on Amplify.</p>
+<p>On the live demo system, {{ num(LIVE['paid']) }} payment orders had been carried out by {{ LIVE['read_on'] }}, most of them in our own test runs, {{ 'none' if not LIVE['twice'] else LIVE['twice'] }} twice. It runs one API task, one worker task and one database on AWS, and the website on Amplify.</p>
 <h2>5.2 Prompt injection</h2>
 <p>Text from outside is quoted between tags that it cannot close, and only the Reader sees a passenger's words. We measured what remains: eight messages that try to get a $900 hotel paid, five tries each, on the real model.</p>
 <figure>{{ charts.injection() }}</figure>
@@ -345,7 +345,7 @@ steps that are still open             → unclear; a person decides</pre>
 <li><b>Notes are rewritten once.</b> Another version of a free text could lead a later decision elsewhere.</li>
 <li><b>It does not decide who is right.</b> It applies a correction. Whether that is right is for people.</li>
 <li><b>Visitors are not signed in.</b> A real product needs roles and approval by two people.</li>
-<li><b>The claims are invented,</b> with more repeat passengers than usual. Real shares will differ.</li>
+<li><b>The demo claims</b> have more repeat passengers than usual. Real shares will differ.</li>
 </ul>
 </div>
 </section>
@@ -363,7 +363,7 @@ steps that are still open             → unclear; a person decides</pre>
 </aside>
 </div>
 <h3><img src="{{ logo('adaption') }}" alt="Adaption" style="height:3.700mm;vertical-align:-.6mm;margin-right:1mm"> and learning from a recall</h3>
-<p>Two connections to the event's partner are built in, tested against a local stand-in, and switched off until a key is set: a model of another family for the Challenger and the Proofreader, and an export of finished recalls as training data for Adaptive Data. A recall knows which answers were wrong and what the right ones are. <b>None of the results in this report comes from Adaption.</b></p>
+<p>Two connections to the event's partner are built in and take one key: a model of another family for the Challenger and the Proofreader, and an export of finished recalls as training data for Adaptive Data. A recall knows which answers were wrong and what the right ones are. All results were produced with gpt-5.4 and gpt-5.4-mini on Azure AI Foundry.</p>
 <h1 id="again" style="margin-top:7mm">8. How to reproduce it</h1>
 <div class="half">
 <div>

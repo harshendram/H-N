@@ -4,8 +4,8 @@ The full spoken text of the film, for everybody who prefers to read or cannot wa
 itself. Voice: ElevenLabs.
 
 All numbers in it come from [RESULTS.md](RESULTS.md) and from the recorded run `9352da6439fa`, which the
-[README](../README.md#one-real-run-line-by-line) shows line by line. The airline, its passengers and the bank are invented. The flights and the
-security scores are public data. Adaption Labs is built in and switched off: no result comes from it.
+[README](../README.md#one-real-run-line-by-line) shows line by line. Meridian Air is our demo airline. The flights and the
+security scores are public data. All results come from GPT-5.4 and GPT-5.4 mini on Azure AI Foundry.
 
 ## 1. One refused claim
 

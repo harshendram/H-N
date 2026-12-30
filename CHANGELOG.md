@@ -13,7 +13,7 @@ Every commit is in the [history](https://github.com/harshendram/H-N/commits/main
   instructions were changed: a plain statement by the reporter counts as a reason. On the second, unseen set it corrected 9 of 12 faults,
   proposed no wrong edit, and left all 12 groundless complaints alone
 - MCP server with five tools, none of which can approve
-- Adaption Labs as a second model provider, and training data from every finished recall. Built and tested against a local stand-in, switched off
+- Adaption Labs as a second model provider, and training data from every finished recall. One key connects it
 - Six complete runs of the crew in the repository, among them an attack and a corrected score at the patch desk
 - Phone layout, upright and sideways
 - Three PDFs: architecture and setup summary, technical report, architecture poster. They take their numbers from the result files
@@ -48,7 +48,7 @@ Every commit is in the [history](https://github.com/harshendram/H-N/commits/main
 
 ### Added
 - **The ledger and the recall engine**: replay in two worlds, exact permutation test, control of the false discovery rate, spread to later decisions
-- The claims desk of an invented airline on real US flight data, and a patch desk on real corrections of the US National Vulnerability Database
+- The claims desk of a demo airline on real US flight data, and a patch desk on real corrections of the US National Vulnerability Database
 - One net remedy per person, approval of the exact list, payments through a transactional outbox
 - Buttons that stop the worker during a recall and during payments
 - An audit with a random sample and an opponent

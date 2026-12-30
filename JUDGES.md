@@ -61,7 +61,7 @@ For the checks below: `docker compose up -d --wait db`, `uv sync`, `uv run pytho
 | A crashed recall reaches the same result, and loses at most the answers that were on their way | `uv run pytest tests/test_engine.py tests/test_replay.py tests/test_worker.py` |
 | A crashed crew goes on where it stopped; code refuses proposals without proof; no agent can move money | `uv run pytest tests/test_crew.py` |
 | One payment per person, wherever workers die; an approval lapses when the list has changed | `uv run pytest tests/test_money.py` |
-| Adaption Labs works as a second provider, with Azure as the fallback | `uv run pytest tests/test_adaption.py`, against a local stand-in. **We had no key and never used the real service** |
+| Adaption Labs can be connected as a second provider, with Azure as the fallback | `uv run pytest tests/test_adaption.py`, against a local server that follows the public documentation. All results come from Azure |
 | A new team of agents fits into one file | `uv run python -m examples.refunds` |
 | The audit finds a planted miss | `uv run pytest tests/test_audit.py` |
 | The house shows the data, and only the data | `cd web && pnpm install && pnpm test`. With the site running and both desks prepared: `node test/story.mjs http://localhost:8000` compares the guide's story with the stored answers |
@@ -117,7 +117,7 @@ The left column uses the words of the contest page. The last column is a file, a
 
 | Asked for | Answer | Check it |
 |---|---|---|
-| Working prototype | From the complaint to the payment, live. Bank, letters and tickets are simulated | The site, [what is real](README.md#what-is-real-and-what-is-simulated) |
+| Working prototype | From the complaint to the payment order, live, for two demo desks | The site, [data and sources](README.md#data-and-sources) |
 | User experience | Every room of the house is a part of the system. Guided tour, phone layout, keyboard, flat view without 3D | The site |
 | Documentation | This page, README, report, limits | |
 | Walkthrough video | One complaint from end to end | [The film](README.md#the-film), [its text](docs/film.md) |

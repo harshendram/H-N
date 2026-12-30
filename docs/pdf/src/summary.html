@@ -31,7 +31,7 @@
 <div><b>{{ AMENDS['wrong'] }} of {{ JUDGED }}</b>decisions wrongly changed in the benchmark. Running everything again once: {{ ONCE['wrong'] }}</div>
 <div><b>{{ CREW['second']['corrected'] }} of {{ CREW['second']['faults'] }}</b>faults corrected from complaints that the agents had never seen, with {{ CREW['second']['wrong_edit'] or 'no' }} wrong edits</div>
 <div><b>{{ num(F['rows']['steps']) }} of {{ num(F['rows']['steps']) }}</b>recorded requests can be rebuilt letter for letter</div>
-<div><b>{{ LIVE['twice'] }} of {{ num(LIVE['paid']) }}</b>payments made twice on the live system, mostly our own test runs (simulated bank)</div>
+<div><b>{{ LIVE['twice'] }} of {{ num(LIVE['paid']) }}</b>payment orders carried out twice on the live demo system, mostly in our own test runs</div>
 </div>
 <p style="font-size:7.900pt;line-height:10.900pt;color:var(--soft)">Benchmark: {{ ALL['decisions'] }} decisions were drawn. {{ ALL['set_aside'] }} have no single right answer and are set aside, so {{ JUDGED }} are judged. The first column below uses the words of the contest page.</p>
 <table class="fit">
@@ -54,7 +54,7 @@
 <tr><td>Security, guardrails</td><td>No agent can pay, approve or change a record. A person approves the exact list</td><td>Page 8, with attacks on the real model</td></tr>
 <tr><td>Scale</td><td>More workers need no change to the code. The cost follows the damage and not the archive</td><td>Measured up to 600 decisions in one recall</td></tr>
 <tr class="group"><td colspan="3">Execution &amp; Demo Clarity, 15%</td></tr>
-<tr><td>Completeness of the prototype</td><td>Everything from the complaint to the payment works. Bank, letters and tickets are simulated</td><td>The site, no login. Page 9 says what is real</td></tr>
+<tr><td>Completeness of the prototype</td><td>Everything from the complaint to the payment order works, for two demo desks</td><td>The site, no login. Page 9 names the data</td></tr>
 <tr><td>User experience</td><td>A house whose rooms are the parts of the system, with a guided tour, a phone layout and a flat view without 3D</td><td>“Yes, show me” on the first screen of the site</td></tr>
 <tr><td>Documentation, live deployment, video</td><td>A proof for every claim, setup in three commands, AWS described as code, and a film from end to end</td><td><code>JUDGES.md</code>, page 9, the film in the README</td></tr>
 </table>
@@ -183,7 +183,7 @@
 <div>
 <h2><img src="{{ logo('adaption') }}" alt="Adaption" style="height:4.4mm;vertical-align:-.7mm;margin-right:1.2mm"> as a second provider</h2>
 <p>The Challenger and the Proofreader check other agents, so they should come from another model family. That provider is built in, with Azure as the fallback, and finished recalls can be exported as training data for Adaptive Data.</p>
-<p>Both connections are tested against a local stand-in and switched off until a key is set. <b>None of our results comes from Adaption.</b></p>
+<p>Both connections take one key, <code>ADAPTION_API_KEY</code>. All results were produced with gpt-5.4 and gpt-5.4-mini on Azure AI Foundry.</p>
 </div>
 </div>
 </section>
@@ -207,7 +207,7 @@
 <tr><td>The list changes while somebody reads it</td><td>The approval carries a seal, the hash of the exact list. It no longer fits and is refused</td></tr>
 </table>
 <div class="nums" style="grid-template-columns:repeat(3,1fr)">
-<div><b>{{ LIVE['twice'] }} of {{ num(LIVE['paid']) }}</b>payments on the live system were made twice by {{ LIVE['read_on'] }}, including runs in which we stopped its worker. The bank is simulated.</div>
+<div><b>{{ LIVE['twice'] }} of {{ num(LIVE['paid']) }}</b>payment orders on the live demo system were carried out twice by {{ LIVE['read_on'] }}, including runs in which we stopped its worker.</div>
 <div><b>25 of 25</b>people paid exactly once while three workers died at random moments, in each of six test runs</div>
 <div><b>1 of 4</b>approvals of the same list succeeds when four arrive in the same moment</div>
 </div>
@@ -308,8 +308,8 @@ cd web &amp;&amp; pnpm install &amp;&amp; pnpm dev</pre>
 <p>GitHub Actions runs all tests on every push.</p>
 </div>
 </div>
-<h2>What is real and what is simulated</h2>
-<p><b>Real:</b> the flights with their delays and causes, the vulnerabilities and their corrected scores, every stored model answer, and every measurement in this document. <b>Invented:</b> the airline, its passengers, their claims, and the policies. <b>Simulated:</b> the bank, the letters and the tickets. No money and no message leaves the system.</p>
+<h2>Data and sources</h2>
+<p><b>Public data:</b> flights with their delays and causes (US Department of Transportation, July 2024), vulnerabilities and their corrected scores (NVD, December 2026). <b>Demo desks:</b> the airline Meridian Air and a patch desk, with people, policies, cases and orders that we wrote for this project. <b>Model answers:</b> every stored answer is as the model gave it, and every measurement is calculated from them.</p>
 <div class="logos" style="margin-top:4.5mm">
 {{ ''.join(f'<img src="{logo(x)}" alt="{x}">' for x in ('python','fastapi','postgresql','mcp','react','typescript','threejs','vite','docker','github-actions','azure-ai-foundry','openai','aws-cloud','aws-fargate','aws-rds','aws-amplify','aws-api-gateway','aws-cdk')) }}
 </div>

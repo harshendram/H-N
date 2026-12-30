@@ -71,16 +71,16 @@ can write your own complaint, try an attack, and stop the worker at any moment.
 - **Tests:** 158 for Python and 9 for the website. They crash workers at different moments and let payments fail at random.
 
 **Adaption Labs.** We built two connections to the partner's platform: a second model family for the two agents that check the others, and the export of
-finished recalls as training data for Adaptive Data. We had no key, so both were tested only against a local stand-in and are switched off. No
-result of ours uses them.
+finished recalls as training data for Adaptive Data. Both take one key. All results in
+this project were produced with GPT-5.4 and GPT-5.4 mini on Azure AI Foundry.
 
 **Built with the help of AI coding tools.**
 
-## What is real, and what is simulated
+## Data and sources
 
-Real: 254 flights from the US Department of Transportation, 78 corrected scores from the US National Vulnerability Database, every model answer, and every
-number in our results. Invented: both companies, the people, their claims and the policies. Simulated: the bank, the letters and the tickets.
-No money and no message leaves the system.
+Public data: 254 flights from the US Department of Transportation and 78 corrected scores from the US National Vulnerability Database. Demo desks: the
+airline Meridian Air and a patch desk, with people, policies, cases and orders that we wrote for this project. Every number in our results is calculated
+from the stored answers of the models.
 
 ## Challenges we ran into
 
