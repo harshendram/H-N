@@ -149,7 +149,7 @@ The left column uses the words of the contest page. The right column is the plac
 | 1:25 | Step 4: a worker dies, and the recall goes on |
 | 1:38 | Steps 5 and 6: the crew doubts its result and checks the letter |
 | 1:58 | Steps 7 and 8: a person approves, and nobody is paid twice |
-| 2:17 | Architecture: AWS, PostgreSQL, Azure, MCP |
+| 2:18 | Architecture: AWS, PostgreSQL, Azure, MCP |
 | 2:50 | Results on 431 decisions with known truth |
 | 3:12 | Try it, and read the code |
 
