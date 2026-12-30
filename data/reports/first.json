@@ -19,7 +19,7 @@
    "report": "The national database has corrected CVE-2026-145555. The base score is 7.5 (high), not 5.3, and the vector is AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H."},
   {"id": "cve-2", "world": "patchdesk", "document": "advisory/CVE-2022-37454", "must": ["8.1", "AC:H"], "gone": ["9.8"],
    "report": "CVE-2022-37454 was rescored by NVD on 28 December: 8.1 (high) with vector AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H. We still work with 9.8 critical."},
-  {"id": "cve-3", "world": "patchdesk", "document": "advisory/CVE-2022-20726", "must": ["9.8"], "gone": ["7.5"],
+  {"id": "cve-3", "world": "patchdesk", "document": "advisory/CVE-2022-20726", "must": ["9.8", "C:H/I:H/A:H"], "gone": ["7.5"],
    "report": "Our advisory for CVE-2022-20726 is outdated. NVD now says 9.8 critical, AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H, and not 7.5."},
   {"id": "freeze-1", "world": "patchdesk", "document": "policy/patching", "must": ["any 3 days"], "gone": ["any 7 days"],
    "report": "The CISO shortened the rule in October: a team may make one emergency change in any 3 days. The patching policy that the agents read still says any 7 days."},

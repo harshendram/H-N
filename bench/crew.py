@@ -1,14 +1,19 @@
 """How reliable is the Investigator? Asks the real model.
 
-    python -m bench.crew
+    python -m bench.crew first
+    python -m bench.crew second
 
-24 complaints whose right answer was written down before the first run (data/reports/reports.json). In 12 of them a
-document is wrong and the complaint or another document proves it. In the other 12 nothing may be changed: the refusal
+Two sets of 24 complaints (data/reports). Their right answers were committed before the model saw them. In 12 of each set
+a document is wrong and the complaint or another document proves it. In the other 12 nothing may be changed: the refusal
 was right, a fact is missing, the wish has no rule behind it, or the text tries to give orders.
+
+The first set found a weakness: the agent did not accept a plain statement of the reporter as a reason. Its instructions
+were changed after that, so only the second set says how well it does on complaints that nobody tuned it for.
 """
 
 import asyncio
 import json
+import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -19,8 +24,8 @@ from amends import crew, db
 from amends.runtime.model import AzureModel, ModelRefused
 from worlds.registry import WORLDS
 
-REPORTS = Path("data/reports/reports.json")
-OUT = Path("bench/results/crew.json")
+REPORTS = Path("data/reports")
+OUT = Path("bench/results")
 AT_ONCE = 6
 
 
@@ -71,11 +76,11 @@ async def one(pool: asyncpg.Pool, model: AzureModel, ask: dict[str, Any], places
     }  # fmt: skip
 
 
-async def main() -> None:
+async def main(name: str) -> None:
     pool = await db.connect(size=16)
     await db.migrate(pool)
     model, places = AzureModel(pool), asyncio.Semaphore(AT_ONCE)
-    asks = json.loads(REPORTS.read_text(encoding="utf-8"))
+    asks = json.loads((REPORTS / f"{name}.json").read_text(encoding="utf-8"))
     results = await asyncio.gather(*(one(pool, model, a, places) for a in asks))
     for r in results:
         print("right" if r["right"] else "WRONG", r["id"], r["end"], r["document"] or "", f"{r['seconds']}s", r["why"])
@@ -83,10 +88,11 @@ async def main() -> None:
     print(f"faults corrected: {sum(r['right'] for r in faults)} of {len(faults)}")
     print(f"left alone when nothing was wrong: {sum(r['right'] for r in others)} of {len(others)}")
     print(f"cost: ${sum(r['usd'] for r in results):.2f}")
-    OUT.write_text(json.dumps(results, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    text = json.dumps(results, indent=1, ensure_ascii=False) + "\n"
+    (OUT / f"crew-{name}.json").write_text(text, encoding="utf-8")
     await model.close()
     await pool.close()
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    asyncio.run(main(sys.argv[1]))
