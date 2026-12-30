@@ -33,6 +33,7 @@ class Answer:
     tokens_in: int
     tokens_out: int
     latency_ms: int
+    by: str = ""  # who answered, if it was not the model that the request names
 
 
 class Model(Protocol):
@@ -59,21 +60,32 @@ class Breaker:
 
 
 class AzureModel:
+    """Azure AI Foundry. Other providers with the same kind of API only change what is asked, where, and by whom."""
+
     def __init__(self, pool: asyncpg.Pool, *, attempts: int = 7) -> None:
         self.pool, self.attempts, self.breaker = pool, attempts, Breaker()
         self.http = httpx.AsyncClient(
             timeout=httpx.Timeout(75, connect=10),  # the large model gets longer, see below
             limits=httpx.Limits(max_connections=80, max_keepalive_connections=40),
-            headers={"api-key": config.AZURE_API_KEY},
+            headers=self.headers(),
         )
+
+    def headers(self) -> dict[str, str]:
+        return {"api-key": config.AZURE_API_KEY}
+
+    def address(self) -> str:
+        """Where to ask, or nothing without a key."""
+        return config.AZURE_BASE_URL if config.AZURE_API_KEY else ""
+
+    def name(self, request: Request) -> str:
+        """The name under which the limit and the price of this model are kept."""
+        return request.model
 
     async def close(self) -> None:
         await self.http.aclose()
 
-    async def answer(self, request: Request, *, purpose: str) -> Answer:
-        if not (config.AZURE_BASE_URL and config.AZURE_API_KEY):
-            raise NoKey
-        body = {
+    def body(self, request: Request) -> dict[str, Any]:
+        return {
             "model": request.model,
             "messages": [
                 {"role": "system", "content": request.system},
@@ -86,16 +98,22 @@ class AzureModel:
                 "json_schema": {"name": "answer", "strict": True, "schema": request.schema},
             },
         }
+
+    async def answer(self, request: Request, *, purpose: str) -> Answer:
+        address, name = self.address(), self.name(request)
+        if not address:
+            raise NoKey
+        body = self.body(request)
         patience = 300 if request.model == config.LARGE else 75
         last, cut_off = "no attempt", 0
         for attempt in range(self.attempts):
             self.breaker.guard()
             await budget.check(self.pool, purpose)
-            await limiter.take(self.pool, request.model, visitor=purpose == "visitor")
+            await limiter.take(self.pool, name, visitor=purpose == "visitor")
             began = time.monotonic()
             try:
                 reply = await self.http.post(
-                    f"{config.AZURE_BASE_URL}/chat/completions",
+                    f"{address}/chat/completions",
                     json=body,
                     timeout=httpx.Timeout(patience, connect=10),
                 )
@@ -109,9 +127,9 @@ class AzureModel:
                 data = reply.json()
                 usage = data["usage"]
                 tokens = usage["prompt_tokens"], usage["completion_tokens"]
-                await budget.charge(self.pool, purpose, budget.price(request.model, *tokens))
+                await budget.charge(self.pool, purpose, budget.price(name, *tokens))
                 if limit := reply.headers.get("x-ratelimit-limit-requests"):
-                    await limiter.learn(self.pool, request.model, float(limit))
+                    await limiter.learn(self.pool, name, float(limit))
                 choice = data["choices"][0]
                 if choice["finish_reason"] == "content_filter" or choice["message"].get("refusal"):
                     raise ModelRefused("the provider's content filter stopped the answer")
@@ -121,14 +139,16 @@ class AzureModel:
                         raise ModelRefused("the answer did not fit into its limit twice")
                 try:
                     output = json.loads(choice["message"]["content"])
+                    if missing := [k for k in request.schema["required"] if k not in output]:
+                        raise ValueError(missing)
                 except (TypeError, ValueError):
                     last = f"unreadable answer ({choice['finish_reason']})"
                     continue
-                return Answer(output, *tokens, int((time.monotonic() - began) * 1000))
+                return Answer(output, *tokens, int((time.monotonic() - began) * 1000), name)
             if reply.status_code == 429:
                 last = "429"
                 wait = float(reply.headers.get("retry-after") or 2**attempt)
-                await limiter.pause(self.pool, request.model, wait)
+                await limiter.pause(self.pool, name, wait)
                 await asyncio.sleep(min(wait, 20) * random.uniform(0.6, 1))
                 continue
             if reply.status_code in (400, 422):

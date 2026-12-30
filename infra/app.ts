@@ -58,7 +58,8 @@ const database = new rds.DatabaseInstance(stack, "Database", {
 const cluster = new ecs.Cluster(stack, "Cluster", { vpc });
 const image = ecs.ContainerImage.fromAsset("..", {
   platform: Platform.LINUX_AMD64,
-  exclude: ["infra", ".venv", ".git", "tests", "docs", "web/node_modules", "web/dist"],
+  target: "api", // without the website, which has an address of its own
+  exclude: ["infra", ".venv", ".git", "tests", "docs", "web"],
 });
 const model = secrets.Secret.fromSecretNameV2(stack, "Model", "amends/azure");
 const login = database.secret!;
@@ -66,11 +67,14 @@ const environment = {
   DB_HOST: database.dbInstanceEndpointAddress,
   BUDGET_TOTAL_USD: "45", // building the demo on a laptop used part of the 60 dollars
   BUDGET_VISITOR_DAY_USD: "5",
+  SITE_URL: process.env.SITE_URL ?? "", // the API's own address only forwards to the website
 };
 const hidden = {
   DB_PASSWORD: ecs.Secret.fromSecretsManager(login, "password"),
   AZURE_OPENAI_BASE_URL: ecs.Secret.fromSecretsManager(model, "base_url"),
   AZURE_OPENAI_API_KEY: ecs.Secret.fromSecretsManager(model, "api_key"),
+  // scripts/deploy.sh sets this if .env holds a key of Adaption Labs. The reviewing agents then ask their models.
+  ...(process.env.WITH_ADAPTION && { ADAPTION_API_KEY: ecs.Secret.fromSecretsManager(model, "adaption_key") }),
 };
 const logGroup = new logs.LogGroup(stack, "Logs", {
   retention: logs.RetentionDays.TWO_WEEKS,

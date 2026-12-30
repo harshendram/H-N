@@ -15,3 +15,5 @@ CORRECTIONS: dict[str, dict[str, dict[str, Any]]] = {
 }
 # What visitors may edit. Messages and prompts are left out: they belong to other people.
 EDITABLE = {"airline": ("policy", "bulletin"), "patchdesk": ("policy",)}
+# What the recall crew may propose to correct. It has to quote a source for every correction, so it may do more.
+CORRECTABLE = {"airline": ("policy", "bulletin"), "patchdesk": ("policy", "advisory")}

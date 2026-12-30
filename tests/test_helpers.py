@@ -1,31 +1,36 @@
 import pytest
 
-from amends.agents.helpers import NoMatch, Rejected, checked_letter, checked_scope, fill_letter
+from amends.agents.helpers import Rejected, checked_edit, checked_letter, checked_quote, fill_letter
 
-SOURCES = [{"id": "policy/a", "version": 1, "body": "Pay after 4 hours. Refuse after 4 days."}]
+SOURCE = {"kind": "policy", "body": "Pay after 4 hours. Refuse after 4 days."}
 GOOD = {"subject": "We made a mistake", "body": "Dear {name}, we owe you {amount} for {claims}."}
 
 
-def scope(**kw):
-    base = {"reason": "", "source_id": "policy/a", "version": 1, "find": "after 4 hours", "replace": "after 3 hours"}
-    return checked_scope({**base, **kw}, SOURCES)
+def edit(find="after 4 hours", replace="after 3 hours", source=SOURCE):
+    return checked_edit({"find": find, "replace": replace}, source, ("policy",), 100)
 
 
 def test_an_exact_edit_is_accepted():
-    assert scope()["body"] == "Pay after 3 hours. Refuse after 4 days."
+    assert edit() == "Pay after 3 hours. Refuse after 4 days."
 
 
 @pytest.mark.parametrize(
-    "bad", [{"find": "after 4"}, {"find": "after 9 hours"}, {"find": ""}, {"replace": "after 4 hours"}]
-)
+    "bad",
+    [
+        {"find": "after 4"}, {"find": "after 9 hours"}, {"find": ""}, {"replace": "after 4 hours"},
+        {"replace": "x" * 200}, {"source": None}, {"source": {**SOURCE, "kind": "message"}},
+    ],
+)  # fmt: skip
 def test_an_edit_that_does_not_fit_is_refused(bad):
     with pytest.raises(Rejected):
-        scope(**bad)
+        edit(**bad)
 
 
-def test_no_match_is_a_normal_answer():
-    with pytest.raises(NoMatch):
-        scope(source_id="none")
+def test_a_reason_must_be_quoted_word_for_word():
+    checked_quote("“Pay  after 4 HOURS”", SOURCE["body"])
+    for quote, text in (("Pay after 5 hours", SOURCE["body"]), ("Pay", SOURCE["body"]), ("anything", None)):
+        with pytest.raises(Rejected):
+            checked_quote(quote, text)
 
 
 @pytest.mark.parametrize(

@@ -132,3 +132,15 @@ async def get_steps(pool: Any, world: str, step_ids: list[str]) -> dict[str, Ste
         )
         for r in rows
     }  # fmt: skip
+
+
+async def people_who_read(pool: Any, world: str, source_id: str, version: int, most: int) -> list[str]:
+    """People with at least one decision that read this source, picked at random but the same way every time."""
+    rows = await pool.fetch(
+        """select subject_id from (
+             select distinct s.subject_id from reads r join steps s on s.world = r.world and s.id = r.step_id
+             where r.world = $1 and r.kind = 'source' and r.ref_id = $2 and r.ref_version = $3) x
+           order by md5(subject_id || 'visitor') limit $4""",
+        world, source_id, version, most,
+    )  # fmt: skip
+    return [r["subject_id"] for r in rows]

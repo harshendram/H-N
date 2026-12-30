@@ -6,14 +6,17 @@ import random
 import asyncpg
 
 START_PER_MINUTE = 90.0
-KEPT_FOR_VISITORS = 3.0  # requests that background work must leave, so that a waiting visitor always goes first
+ADAPTION_PER_MINUTE = 23.0  # its free plan allows 25
+# Requests that background work must leave, so that a waiting visitor always goes first. At most half of what fits.
+KEPT_FOR_VISITORS = 3.0
 
 _TAKE = """
 update limiter set
   tokens = least(per_minute / 6, tokens + extract(epoch from clock_timestamp() - updated_at) * per_minute / 60) - 1,
   updated_at = clock_timestamp()
 where model = $1
-  and least(per_minute / 6, tokens + extract(epoch from clock_timestamp() - updated_at) * per_minute / 60) >= 1 + $2
+  and least(per_minute / 6, tokens + extract(epoch from clock_timestamp() - updated_at) * per_minute / 60)
+      >= 1 + least($2, per_minute / 12)
 returning tokens
 """
 
@@ -28,7 +31,7 @@ async def take(pool: asyncpg.Pool, model: str, *, visitor: bool = True) -> None:
             await pool.execute(
                 "insert into limiter(model, tokens, per_minute) values ($1, 3, $2) on conflict do nothing",
                 model,
-                START_PER_MINUTE,
+                ADAPTION_PER_MINUTE if model.startswith("adaption/") else START_PER_MINUTE,
             )
             continue
         await asyncio.sleep(60 / rate * random.uniform(0.5, 1.5))

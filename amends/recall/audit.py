@@ -20,7 +20,7 @@ from amends.recall.engine import Correction, Settled
 from amends.recall.replay import Sampler
 from amends.recall.stats import permutation_p, upper_bound
 from amends.recall.verdict import Hands
-from amends.runtime.model import Model
+from amends.runtime.model import Answer, Model
 from amends.world import World
 
 FULL = 12  # answers per world
@@ -106,16 +106,16 @@ async def random_check(
     }  # fmt: skip
 
 
-async def challenge(
-    pool: asyncpg.Pool, model: Model, world: World, correction: Correction, sampler: Sampler, settled: dict[str, Settled],
-    *, title: str, seed: str, most: int = 10, shown: int = 120,
-) -> dict[str, Any]:  # fmt: skip
-    """A stronger model tries to prove the result wrong. Its picks are replayed in full, so it cannot simply assert."""
+async def doubts(
+    pool: asyncpg.Pool, model: Model, world: World, correction: Correction, settled: dict[str, Settled],
+    *, title: str, seed: str, purpose: str, most: int, shown: int,
+) -> tuple[int, list[dict[str, str]], Answer | None]:  # fmt: skip
+    """A stronger model names the unaffected decisions that it finds hardest to believe."""
     steps = await ledger.get_steps(pool, world.name, list(settled))
     pile = untouched(world, steps, settled)
     pile = sorted(random.Random(f"{seed}/challenge").sample(pile, min(shown, len(pile))))
     if not pile:
-        return {"shown": 0, "picked": [], "missed": []}
+        return 0, [], None
     texts = {
         r["hash"]: r["user"]
         for r in await pool.fetch(
@@ -131,11 +131,18 @@ async def challenge(
     )
     # The end of each request holds the facts of the case; the beginning is the policy that all of them share.
     decisions = [(i, f"{texts[steps[i].request_hash][-650:]}\nDecided: {world.label(steps[i].outcome)}") for i in pile]
-    answer = await model.answer(challenge_request(title, before, edit.body, decisions, most), purpose=sampler.purpose)
+    answer = await model.answer(challenge_request(title, before, edit.body, decisions, most), purpose=purpose)
     picks = {p["number"]: p["reason"] for p in answer.output["picks"] if 0 <= p["number"] < len(pile)}
-    chosen = [pile[n] for n in list(picks)[:most]]
-    missed = await check(pool, world, correction, sampler, settled, chosen)
-    return {
-        "shown": len(pile), "missed": missed,
-        "picked": [{"step": pile[n], "reason": r} for n, r in list(picks.items())[:most]],
-    }  # fmt: skip
+    return len(pile), [{"step": pile[n], "reason": r} for n, r in list(picks.items())[:most]], answer
+
+
+async def challenge(
+    pool: asyncpg.Pool, model: Model, world: World, correction: Correction, sampler: Sampler, settled: dict[str, Settled],
+    *, title: str, seed: str, most: int = 10, shown: int = 120,
+) -> dict[str, Any]:  # fmt: skip
+    """The picks are replayed in full, so the stronger model cannot simply assert that the result is wrong."""
+    number, picked, _ = await doubts(
+        pool, model, world, correction, settled, title=title, seed=seed, purpose=sampler.purpose, most=most, shown=shown
+    )
+    missed = await check(pool, world, correction, sampler, settled, [p["step"] for p in picked])
+    return {"shown": number, "missed": missed, "picked": picked}

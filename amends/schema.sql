@@ -173,6 +173,41 @@ create table if not exists limiter (
   updated_at timestamptz not null default now()
 );
 
+-- The recall crew: agents that take one complaint to the point where a person has to decide.
+create table if not exists crews (
+  id           text primary key,
+  world        text not null,
+  purpose      text not null default 'visitor',   -- visitor, showcase, watch
+  report       text not null,                     -- the complaint, in the reporter's own words
+  status       text not null default 'queued',    -- queued, working, waiting (for the recall), ready, declined, failed
+  correction   jsonb,                             -- what the crew wants to correct, once it is accepted by code
+  recall_id    text references recalls(id) on delete set null,
+  error        text,
+  worker       text,
+  killed       boolean not null default false,
+  lease_until  timestamptz,
+  attempts     int not null default 1,
+  created_at   timestamptz not null default now(),
+  finished_at  timestamptz
+);
+create index if not exists crews_queue on crews(status, created_at);
+
+-- Everything the crew did, in order. It is the trace that people read, and also the crew's memory: whoever takes over
+-- after a crash finds each finished piece of work under its key and goes on with the next one.
+create table if not exists crew_log (
+  crew_id text not null references crews(id) on delete cascade,
+  seq     bigserial,
+  key     text not null,
+  agent   text not null,                          -- investigator, engine, challenger, examiner, correspondent ...
+  kind    text not null,                          -- think, tool, hand, note, worker_died
+  say     text not null default '',
+  data    jsonb not null default '{}',
+  worker  text,
+  at      timestamptz not null default now(),
+  primary key (crew_id, key)
+);
+create index if not exists crew_log_order on crew_log(crew_id, seq);
+
 create table if not exists kv (key text primary key, value jsonb not null, at timestamptz not null default now());
 
 -- Columns added after the first release.

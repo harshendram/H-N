@@ -7,7 +7,10 @@ export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
 read_env() { sed -n "s/^$1=//p" .env | tr -d '\r'; }
 secret=$(mktemp)
 trap 'rm -f "$secret"' EXIT
-printf '{"base_url":"%s","api_key":"%s"}' "$(read_env AZURE_OPENAI_BASE_URL)" "$(read_env AZURE_OPENAI_API_KEY)" > "$secret"
+adaption=$(read_env ADAPTION_API_KEY) # optional
+printf '{"base_url":"%s","api_key":"%s","adaption_key":"%s"}' \
+  "$(read_env AZURE_OPENAI_BASE_URL)" "$(read_env AZURE_OPENAI_API_KEY)" "$adaption" > "$secret"
+if [ -n "$adaption" ]; then export WITH_ADAPTION=1; fi
 file="file://$(cygpath -m "$secret" 2>/dev/null || echo "$secret")"
 if aws secretsmanager describe-secret --secret-id amends/azure > /dev/null 2>&1; then
   aws secretsmanager put-secret-value --secret-id amends/azure --secret-string "$file" --query Name --output text

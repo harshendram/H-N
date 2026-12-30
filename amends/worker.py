@@ -17,19 +17,21 @@ from typing import Any
 
 import asyncpg
 
-from amends import db
+from amends import crew, db
 from amends.canonical import stable
 from amends.recall import audit, remedy
 from amends.recall.engine import Correction, Recall, Settled
 from amends.recall.payments import Bank, deliver
 from amends.recall.replay import Sampler
 from amends.recall.verdict import DEFAULT
+from amends.runtime.adaption import reviewer
 from amends.runtime.budget import BudgetSpent
 from amends.runtime.model import AzureModel, Model, ModelDown, ModelRefused, NoKey
 from worlds.registry import WORLDS
 
 LEASE = 12.0
 SLOTS = 4  # recalls at the same time
+CREWS = 4  # crews at the same time. They mostly wait for a model
 AUDIT_PAUSES = (20, 60, 0)  # seconds to wait after each failed try
 
 
@@ -261,10 +263,14 @@ async def main() -> None:
     pool = await db.connect(size=int(os.environ.get("DB_POOL", "24")))
     await db.migrate(pool)
     model = AzureModel(pool)
+    checks = reviewer(pool, model)
     host = uuid.uuid4().hex[:4]
     print(stable({"worker": host, "slots": SLOTS}), flush=True)
     await asyncio.gather(
-        *(slot(pool, model, f"{host}-{i}") for i in range(SLOTS)), pay(pool, f"{host}-pay"), beat(pool, host)
+        *(slot(pool, model, f"{host}-{i}") for i in range(SLOTS)),
+        *(crew.slot(pool, model, f"{host}-crew{i}", checks) for i in range(CREWS)),
+        pay(pool, f"{host}-pay"),
+        beat(pool, host),
     )
 
 
