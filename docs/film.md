@@ -9,7 +9,7 @@ security scores are public data. All results come from GPT-5.4 and GPT-5.4 mini 
 
 ## 1. One refused claim
 
-Samir's flight was cancelled. He sent in receipts for five hundred and sixty-one dollars. Four AI agents handled his claim, and refused it. They did their job. But one sentence that they had read was wrong.
+Samir's flight was cancelled. He sent in receipts for five hundred and sixty-one dollars. Four AI agents handled his claim, and refused it. But one sentence that they had read was wrong.
 
 ## 2. The question, and the name
 
@@ -21,11 +21,11 @@ It starts with a complaint, in plain words. Five agents take it from here. The I
 
 ## 4. The gate in code
 
-It changes one word, and replays Samir's case. Zero dollars become four hundred and ninety. But its word alone is never enough. Code demands an exact edit, a real quote, and a passed test.
+It changes one word, and replays Samir's case. Zero dollars become four hundred and ninety. Code demands an exact edit, a real quote, and a passed test.
 
 ## 5. Two worlds and a test
 
-Now the recall engine finds every decision that this sentence touched, and asks the same agents the same questions, in two worlds. On the left, with the original text. On the right, with the corrected one. Models are random, so one new answer proves nothing. Amends keeps asking, until statistics can tell a real change from luck.
+Now the recall engine finds every decision that this sentence touched, and asks the same agents the same questions, in two worlds. Models are random, so one new answer proves nothing. Amends keeps asking, until statistics can tell a real change from luck.
 
 ## 6. A worker dies
 
@@ -45,7 +45,7 @@ All of this runs on AWS, today. Postgres is the single source of truth: the ledg
 
 ## 10. Does it find the right people?
 
-Does it find the right people? We measured the truth for four hundred and thirty-one decisions. Simply running everything again changed twenty-seven that were fine. Amends changed one. It missed two, and we publish that too. The flights, and the security scores in our second world, are real public data.
+We measured the truth for four hundred and thirty-one decisions. Simply running everything again changed twenty-seven that were fine. Amends changed one. It missed two, and we publish that too. The flights, and the security scores in our second world, are real public data.
 
 ## 11. The end
 

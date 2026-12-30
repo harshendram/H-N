@@ -142,16 +142,16 @@ The left column uses the words of the contest page. The right column is the plac
 | Time | Chapter |
 |---|---|
 | 0:00 | A refused claim, and one wrong sentence |
-| 0:15 | Amends: product recall for AI decisions |
-| 0:26 | Steps 1 and 2: the complaint, and the crew investigates |
-| 0:46 | Step 3: one word is changed, one case is replayed |
-| 1:01 | Step 4: the recall, in two worlds |
-| 1:25 | Step 4: a worker dies, and the recall goes on |
-| 1:38 | Steps 5 and 6: the crew doubts its result and checks the letter |
-| 1:58 | Steps 7 and 8: a person approves, and nobody is paid twice |
-| 2:18 | Architecture: AWS, PostgreSQL, Azure, MCP |
-| 2:50 | Results on 431 decisions with known truth |
-| 3:12 | Try it, and read the code |
+| 0:12 | Amends: product recall for AI decisions |
+| 0:23 | Steps 1 and 2: the complaint, and the crew investigates |
+| 0:40 | Step 3: one word is changed, one case is replayed |
+| 0:52 | Step 4: the recall, in two worlds |
+| 1:09 | Step 4: a worker dies, and the recall goes on |
+| 1:22 | Steps 5 and 6: the crew doubts its result and checks the letter |
+| 1:39 | Steps 7 and 8: a person approves, and nobody is paid twice |
+| 1:57 | Architecture: AWS, PostgreSQL, Azure, MCP |
+| 2:26 | Results on 431 decisions with known truth |
+| 2:44 | Try it, and read the code |
 
 You would rather read? Here is [everything that is said in the film](docs/film.md).
 
