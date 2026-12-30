@@ -1,4 +1,4 @@
-"""Small modelling kit on top of Blender. Everything is in metres, y up, z towards the viewer, as in web/src/world/plan.json.
+"""Small modelling kit on top of Blender. Everything is in metres, y up, z towards the viewer, as in web/src/world/house.json.
 
 A Part is plain arrays (points, normals, triangles, material per point), so a finished piece can be copied a thousand times
 at no cost. Bevels come from Blender. Normals are weighted by face area: large faces stay flat and only bevels shine.
@@ -14,9 +14,10 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 MATERIALS = [
-    "wall", "plinth", "cut", "green", "mint", "pale", "steel", "roller", "pan", "rubber", "black", "yellow", "white", "wood",
-    "leather", "pane", "lamp", "screen", "blue", "leaf", "paper", "cabin_a", "cabin_b", "scan_a", "scan_b", "gate", "beacon",
-    "body", "strap", "trim", "card", "tape", "window",
+    "wall", "steel", "pan", "leather", "pane", "lamp", "leaf", "paper", "body", "plaster", "outside", "parquet",
+    "oak", "oakdark", "petrol", "petroldeep", "petrolpale", "brass", "shell", "ink", "cream", "same", "face",
+    "eye", "lens", "clay", "grass", "path", "deck", "linen", "leafpale", "bark", "soil", "hollow", "dial",
+    "light_a", "light_b", "signal", "felt", "print", "screen_a", "screen_b", "beacon_a", "beacon_b",
 ]  # fmt: skip
 
 
@@ -173,6 +174,14 @@ def turned(profile, material, sides=20) -> Part:
     bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=5e-4)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     return finish(bm, material, 50)
+
+
+def ball_mesh(r, material, sides=12, rings=7) -> Part:
+    return turned(
+        [(r * math.sin(math.pi * i / rings), -r * math.cos(math.pi * i / rings)) for i in range(rings + 1)],
+        material,
+        sides,
+    )
 
 
 def tube(points, r, material, sides=8, closed=False) -> Part:

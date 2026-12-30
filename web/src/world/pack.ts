@@ -9,7 +9,7 @@ const files = import.meta.glob<string>("./made/*.bin", { query: "?url", import: 
 const small = matchMedia("(max-width: 700px)").matches;
 export const PHONE = small || matchMedia("(pointer: coarse) and (max-width: 1000px)").matches;
 
-/** Starts downloads before the code of the hall has arrived. */
+/** Starts downloads before the code of the house has arrived. */
 const early = new Map<string, Promise<Response | null>>();
 export function prepare(...names: string[]) {
   for (const n of names) early.set(n, fetch(files[`./made/${n}`]!).catch(() => null));

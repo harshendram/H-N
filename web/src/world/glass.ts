@@ -43,8 +43,8 @@ export class Glass {
 
   constructor() { this.quad.frustumCulled = false; }
 
-  /** Draws all panels of the page into the picture that has just been drawn. */
-  draw(renderer: WebGLRenderer, canvas: HTMLCanvasElement) {
+  /** Draws all panels of the page into the picture that has just been drawn. Without `fresh`, they show what was blurred a frame ago. */
+  draw(renderer: WebGLRenderer, canvas: HTMLCanvasElement, fresh = true) {
     const panels = document.querySelectorAll("[data-glass]");
     if (!panels.length) return;
     const size = renderer.getDrawingBufferSize(new Vector2()), box = canvas.getBoundingClientRect();
@@ -55,13 +55,14 @@ export class Glass {
       const w = Math.max(1, Math.round(box.width / 4)), h = Math.max(1, Math.round(box.height / 4));
       this.a.setSize(w, h);
       this.b.setSize(w, h);
+      fresh = true;
     }
-    renderer.copyFramebufferToTexture(this.seen);
+    if (fresh) renderer.copyFramebufferToTexture(this.seen);
     const { width: w, height: h } = this.a, clear = renderer.autoClear, auto = renderer.info.autoReset, shadows = renderer.shadowMap.needsUpdate;
     renderer.autoClear = renderer.info.autoReset = false;
     renderer.shadowMap.needsUpdate = false;
-    this.run(renderer, this.down, this.seen, 1 / w / 4, 1 / h / 4, this.b);
-    for (const wide of [1, 1.7]) {
+    if (fresh) this.run(renderer, this.down, this.seen, 1 / w / 4, 1 / h / 4, this.b);
+    if (fresh) for (const wide of [1, 1.7]) {
       this.run(renderer, this.blur, this.b.texture, wide / w, 0, this.a);
       this.run(renderer, this.blur, this.a.texture, 0, wide / h, this.b);
     }
@@ -72,7 +73,7 @@ export class Glass {
     this.quad.material = this.pane;
     for (const el of panels) {
       const r = el.getBoundingClientRect();
-      if (!r.width || r.bottom < box.top || r.top > box.bottom) continue;
+      if (!r.width || r.bottom < box.top || r.top > box.bottom || r.right < box.left || r.left > box.right) continue;
       let round = this.rounds.get(el);
       if (round === undefined) this.rounds.set(el, round = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0);
       (u.uBox!.value as Vector4).set((r.left - box.left) / box.width, 1 - (r.bottom - box.top) / box.height, (r.right - box.left) / box.width, 1 - (r.top - box.top) / box.height);

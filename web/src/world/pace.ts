@@ -3,7 +3,7 @@ export class Pace {
   private readonly most: number;
   private readonly least: number;
   private sum = 0;
-  private n = 0;
+  private seen: number[] = [];
   private skip = 30; // the first frames are busy with loading
   private first = 0; // mean time of a frame with all pixels
   private settled = false;
@@ -15,9 +15,11 @@ export class Pace {
     if (gap > 1000) return null; // the tab was hidden
     if (this.skip > 0) { this.skip--; return null; }
     this.sum += gap;
-    if (++this.n < 90 && this.sum < 3000) return null;
-    const mean = this.sum / this.n;
-    this.sum = this.n = 0;
+    if (this.seen.push(gap) < 90 && this.sum < 3000) return null;
+    // Without the slowest tenth: one hiccup while something loads says nothing about the device.
+    const usual = this.seen.sort((a, b) => a - b).slice(0, Math.max(1, Math.floor(this.seen.length * 0.9))), mean = usual.reduce((a, b) => a + b, 0) / usual.length;
+    this.sum = 0;
+    this.seen = [];
     const smallest = this.ratio <= this.least;
     if (mean > 55 && (this.settled || smallest)) return ++this.crawling === 2 ? "stop" : null;
     this.crawling = 0;

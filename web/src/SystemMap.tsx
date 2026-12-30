@@ -9,7 +9,7 @@ const STORE = ["queue", "ledger", "answers", "limit", "results", "orders"] as co
 const WORK = ["find", "ask", "compare", "pay"] as const;
 type Shelf = (typeof STORE)[number];
 type Task = (typeof WORK)[number];
-type Way = "enter" | "inside" | "write" | "claim" | "read" | "reuse" | "allow" | "question" | "save" | "order" | "transfer";
+export type Way = "enter" | "inside" | "write" | "claim" | "read" | "reuse" | "allow" | "question" | "save" | "order" | "transfer";
 
 // The rows of the worker lie next to the parts of the database that they use, so that no two lines cross.
 const WIDE: Plan = (() => {
@@ -55,7 +55,7 @@ const useSmall = () => useSyncExternalStore((f) => { small.addEventListener("cha
 type Pulse = { way: Way; at: number; text: string; gold: boolean };
 
 /** What a change in the recall means for the parts of the system. Nothing moves here without a real event. */
-function pulses(a: Live, b: Live): [way: Way, wait: number, text: string, gold?: boolean][] {
+export function pulses(a: Live, b: Live): [way: Way, wait: number, text: string, gold?: boolean][] {
   if (b.recall?.id !== a.recall?.id) return [];
   const out: [Way, number, string, boolean?][] = [];
   if (b.worker && b.worker !== a.worker) out.push(["claim", 0, "job"], ["read", 700, "graph"]);

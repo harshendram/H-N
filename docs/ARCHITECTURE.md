@@ -2,16 +2,18 @@
 
 ```mermaid
 flowchart LR
-  V[Browser] -->|HTTPS| G[API Gateway]
+  V[Browser] -->|site| S[AWS Amplify<br/>static files]
+  V -->|data| G[API Gateway]
   G -->|private link| B[Load balancer]
-  B --> A[API and site<br/>ECS Fargate]
+  B --> A[API<br/>ECS Fargate]
   A --> D[(Postgres<br/>ledger, queue, outbox, budget)]
-  W[Worker<br/>ECS Fargate] --> D
+  W[Worker, 4 places<br/>ECS Fargate] --> D
   W -->|rate-limited| M[Azure AI Foundry<br/>gpt-5.4-mini, gpt-5.4]
   A -->|helper agents| M
 ```
 
-Only API Gateway has a public address. The load balancer and the database are private.
+Only the static site and API Gateway have public addresses. The load balancer and the database are private. The browser calls
+the API directly and not through Amplify, so that limits count per visitor.
 
 ## The main idea
 
@@ -89,20 +91,33 @@ The orchestrator is not an agent. It is plain code, and only it writes state.
 - Visitors can edit policies and bulletins only, up to 4,000 characters, and are limited per address and per day.
 - The model key is in AWS Secrets Manager. A commit hook refuses files that contain it.
 
-## The baggage hall
+## The Recall House
 
-The interface shows a recall as what it is, a product recall. It draws only what the API reports: a suitcase starts to move
-when its decision is being replayed, and its place at the end is its verdict.
+The interface is the architecture. Each room is one part of the system, and each capsule is one decision.
 
-- **Models and light are computed once** (`art/`). Python scripts build every object in Blender, then compute the light from
-  the sky, from lamps, and from floor and walls. The browser adds only the sun and its shadows, because suitcases move.
-- **Small and quick.** The hall adds about 1.3 MB to a visit, code included. Whatever does not move is drawn as one
-  object, and panels hide what lies behind them from the graphics card. When nothing moves, nothing is drawn. On a laptop
-  with integrated graphics (Intel Iris Xe, 1080p), 99% of frames took at most 17 ms during a whole recall.
-- **It adapts.** Slow devices get fewer pixels if that helps, and phones simpler suitcases. Browsers without 3D graphics get
-  the plain view, as does any device below about 18 frames a second. With reduced motion, results appear at once. The panel
-  says everything that the hall shows, as text.
-- **It is tested** (`web/test/`): no two suitcases share a place, each ends where its verdict says, and only approved ones leave.
+| Room | Part of the system |
+|---|---|
+| Archive | The ledger: every decision, in the order of time |
+| Two rooms with the same agents | The replay in both worlds: one wall shows the original text, the other the corrected text |
+| Scales | The verdict: do both worlds give the same answers? |
+| Your desk | Results that wait for an approval, and unclear cases for a person |
+| Cashier | The payment orders and the bank |
+| Cabin on the roof | The worker, and the one that takes over after a crash |
+
+- **It shows only what the API reports.** A capsule leaves the archive when its decision has a verdict, and its place at the end
+  is that verdict. Agents speak in the stored words of the model. If answers come from storage, the guide says so. Slowed-down
+  replays say so too.
+- **Models and light are computed once** (`art/`). Python scripts build every object in Blender and compute the light from the
+  sky, from lamps, and from floor and walls. The browser adds only the sun and its shadows, because capsules and robots move.
+- **Small and quick.** The house adds about 1.1 MB to a visit, code included. What stands still is drawn as one object, near
+  things first, so that hidden ones cost little. The frosted glass of the panels is blurred inside the 3D picture, once for all
+  of them. When nothing moves, nothing is drawn. On a laptop with integrated graphics (Intel Iris Xe, 1080p), 99% of frames
+  took at most 17.1 ms during a whole recall, with about 300,000 triangles in 21 to 24 draw calls, shadows included.
+- **It adapts.** Slow devices get fewer pixels if that helps. Browsers without 3D graphics get the flat view, as does any device
+  below about 18 frames a second. With reduced motion, results appear at once. The panel says everything that the house shows,
+  as text, and everything can be reached with the keyboard.
+- **It is tested** (`web/test/`): no two capsules share a place, each ends where its verdict says, only approved ones leave, the
+  boards say what the API says, and a visitor can walk into every room, but never through a wall.
 
 ## Adding another team of agents
 

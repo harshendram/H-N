@@ -3,21 +3,23 @@ import { api, ApiError, count, type Correction, type Source, type World } from "
 import { Diff } from "./Diff";
 
 /** One real person or team from the stored results, so that the first sentence is about somebody. Checked by web/test/story.mjs. */
-export const STORY: Record<string, { step: string; text: ReactNode; button: string }> = {
+export const STORY: Record<string, { step: string; name: string; text: ReactNode; hello: ReactNode; button: string }> = {
   "airline/outage": {
-    step: "c247/adjudicator", button: "Recall that bulletin",
+    step: "c247/adjudicator", name: "Samir Quintero", button: "Recall that bulletin",
+    hello: <>Hello, I am Remy. Samir Quintero had receipts for $561.72, and four AI agents refused to pay. Shall we find out why?</>,
     text: <>Samir Quintero's flight was cancelled. The receipts for meals and a hotel came to $561.72. The AI agents refused both, because a bulletin they had read was wrong. <b>Samir is owed $490.</b></>,
   },
   "patchdesk/december": {
-    step: "v028/triage", button: "Recall these scores",
+    step: "v028/triage", name: "Payroll team 1", button: "Recall these scores",
+    hello: <>Hello, I am Remy. Payroll team 1 had a dangerous hole in its portal, and two AI agents gave it a whole week. Shall we find out why?</>,
     text: <>AI agents told Payroll team 1 to patch a hole in its portal this week. Then the official severity score was corrected. <b>It had to be patched within 24 hours.</b></>,
   },
 };
 
-type Props = { world: World; onStart: (id: string) => void; choice: string; onChoose: (c: Correction | null) => void };
+type Props = { world: World; tour: boolean; onStart: (id: string) => void; choice: string; onChoose: (c: Correction | null) => void };
 
 /** One list: the known mistakes, and last a mistake of the visitor's own. The chosen one is open. */
-export function Start({ world, onStart, choice, onChoose }: Props) {
+export function Start({ world, tour, onStart, choice, onChoose }: Props) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [crash, setCrash] = useState(false);
@@ -46,7 +48,7 @@ export function Start({ world, onStart, choice, onChoose }: Props) {
       <ol className="choices">
         {world.corrections.map((c) => {
           const story = STORY[`${world.name}/${c.key}`];
-          return c.key !== choice ? <li key={c.key}><button className="choice" onClick={() => onChoose(c)}>{c.title}</button></li> : (
+          return tour || c.key !== choice ? <li key={c.key}><button className="choice" onClick={() => onChoose(c)}>{c.title}</button></li> : (
             <li key={c.key} className="open">
               <h2>{c.title}</h2>
               <p>{story?.text ?? c.story}</p>
@@ -59,7 +61,7 @@ export function Start({ world, onStart, choice, onChoose }: Props) {
             </li>
           );
         })}
-        {choice !== "own" ? <li><button className="choice" onClick={() => onChoose(null)}>Change a rule yourself</button></li> : (
+        {tour || choice !== "own" ? <li><button className="choice" onClick={() => onChoose(null)}>Change a rule yourself</button></li> : (
           <li className="open">
             <h2>Change a rule yourself</h2>
             <p>Here nothing is prepared. The model really answers new questions while you watch.</p>

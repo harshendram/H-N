@@ -10,8 +10,7 @@ from mathutils import Matrix, Vector
 from shapes import MATERIALS, Part
 
 HERE = Path(__file__).resolve().parent
-SHARED = HERE if (HERE / "plan.json").exists() else HERE.parent / "web" / "src" / "world"
-PLAN = json.loads((SHARED / "plan.json").read_text())
+SHARED = HERE if (HERE / "house.json").exists() else HERE.parent / "web" / "src" / "world"
 PALETTE = json.loads((SHARED / "palette.json").read_text())
 
 
@@ -38,8 +37,8 @@ def sky(color, strength):
     n.inputs[0].default_value, n.inputs[1].default_value = (*color, 1), strength
 
 
-def material(name: str, tint=None, glow=0.0):
-    key = f"{name}{tint or ''}{glow or ''}"
+def material(name: str, tint=None):
+    key = f"{name}{tint or ''}"
     if key in bpy.data.materials:
         return bpy.data.materials[key]
     color, rough, metal = PALETTE[name]
@@ -48,9 +47,6 @@ def material(name: str, tint=None, glow=0.0):
     b = m.node_tree.nodes["Principled BSDF"]
     b.inputs["Base Color"].default_value = (*linear(tint or color), 1)
     b.inputs["Roughness"].default_value, b.inputs["Metallic"].default_value = rough, metal
-    if glow:
-        b.inputs["Emission Color"].default_value = (*linear(color), 1)
-        b.inputs["Emission Strength"].default_value = glow
     return m
 
 
@@ -60,7 +56,7 @@ def flip(v):
     return np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1)
 
 
-def add(part: Part, name: str, tint=None, glow=None):
+def add(part: Part, name: str, tint=None):
     """The points keep their order, so baked values can be read back one to one."""
     mesh = bpy.data.meshes.new(name)
     mesh.vertices.add(len(part.v))
@@ -71,9 +67,7 @@ def add(part: Part, name: str, tint=None, glow=None):
     mesh.polygons.foreach_set("loop_start", np.arange(0, len(part.t) * 3, 3, dtype=np.int32))
     used = sorted(set(part.m.tolist()))
     for i in used:
-        mesh.materials.append(
-            material(MATERIALS[i], tint if MATERIALS[i] == "body" else None, (glow or {}).get(MATERIALS[i], 0))
-        )
+        mesh.materials.append(material(MATERIALS[i], tint if MATERIALS[i] == "body" else None))
     lookup = np.zeros(len(MATERIALS), np.int32)
     lookup[used] = np.arange(len(used))
     mesh.polygons.foreach_set("material_index", lookup[part.m[part.t[:, 0]]])
@@ -118,6 +112,17 @@ def sun(direction, strength, color=(1, 0.86, 0.68), soft=1.5):
     o.matrix_world = Vector(flip(np.array([direction]))[0]).to_track_quat("-Z", "Y").to_matrix().to_4x4()
     bpy.context.collection.objects.link(o)
     return o
+
+
+def panel(at, to, size, watts, color):
+    """A large soft light, invisible itself."""
+    light = bpy.data.lights.new("panel", "AREA")
+    light.shape, light.size, light.size_y, light.energy, light.color = "RECTANGLE", *size, watts, color
+    o = bpy.data.objects.new("panel", light)
+    a, b = (Vector(v) for v in flip(np.array([at, to], float)))
+    o.matrix_world = Matrix.Translation(a) @ (b - a).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    o.visible_camera = o.visible_glossy = False
+    bpy.context.collection.objects.link(o)
 
 
 def picture(path, samples=48):

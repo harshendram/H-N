@@ -8,9 +8,11 @@ import { RemedyList } from "./Remedy";
 import { Start } from "./Start";
 import { says, SystemMap, type Paying } from "./SystemMap";
 import { useRecall } from "./useRecall";
+import { payable, useGuide } from "./Guide";
 import { useSystem } from "./useSystem";
-import type { View } from "./world/stage";
-import { board } from "./world/words";
+import type { RoomName } from "./world/build";
+import type { View } from "./world/home";
+import { CAST, faces, sentence } from "./world/words";
 
 /** Loads the code of the 3D scene. If that fails, for example on a bad connection, the visitor gets the flat view. */
 export const sceneCode = (): Promise<{ default: typeof import("./world/World").default }> => import("./world/World").catch(() => ({ default: NoScene }));
@@ -62,24 +64,43 @@ export function Desk({ world, recall, go, look }: Props) {
   const running = r?.status === "queued" || r?.status === "running";
 
   const [choice, setChoice] = useState<Correction | null>(world.corrections[0] ?? null), [touched, setTouched] = useState(false);
-  const [moving, setMoving] = useState(false), [reveal, setReveal] = useState(false), [opened, setOpened] = useState(false), [skip, setSkip] = useState(0);
-  const [remedies, setRemedies] = useState<Remedies | null>(null), [map, setMap] = useState(false);
+  const [moving, setMoving] = useState(false), [opened, setOpened] = useState(false), [skip, setSkip] = useState(0);
+  const [remedies, setRemedies] = useState<Remedies | null>(null), [map, setMap] = useState(false), [diagram, setDiagram] = useState(false), [room, setRoom] = useState<RoomName | null>(null), [walking, setWalking] = useState(false), [nudge, setNudge] = useState(0);
   useEffect(() => {
-    setReveal(false); setOpened(false); setMoving(false); setRemedies(null);
+    setOpened(false); setMoving(false); setRemedies(null);
     if (!r?.id) return;
-    const a = setTimeout(() => setReveal(true), 900), b = setTimeout(() => setOpened(true), 2900);
-    return () => { clearTimeout(a); clearTimeout(b); };
+    const t = setTimeout(() => setOpened(true), 2900);
+    return () => clearTimeout(t);
   }, [r?.id]);
   const shown = live.done && !moving && (!scene || opened); // the result is told once every decision has arrived
   const states = useMemo(() => (remedies?.groups ?? []).filter((g) => g.group !== "no_payment" && g.group !== "needs_person").flatMap((g) => g.people), [remedies]);
   const paid = useMemo(() => new Set(states.filter((p) => p.state === "paid").map((p) => p.id)), [states]);
   const paying: Paying = useMemo(() => ({ paid: paid.size, waiting: states.filter((p) => p.state === "approved").length }), [states, paid]);
-  const lines = useMemo(() => board({ world, choice, recall: r, counts, dead: live.dead, attempt: live.attempt, shown, remedies, reveal }), [world, choice, r, counts, live.dead, live.attempt, shown, remedies, reveal]);
-  const view: View = !r ? (touched ? "board" : "arrive") : !opened ? "board" : !shown ? "sorting" : paid.size ? "gate" : "result";
+  const walls = useMemo(() => faces({ world, choice, recall: r, counts, dead: live.dead, attempt: live.attempt, shown, remedies }), [world, choice, r, counts, live.dead, live.attempt, shown, remedies]);
+  const view: View = !r ? (touched ? "texts" : "whole") : !opened ? "texts" : !shown ? "sorting" : paid.size || paying.waiting ? "cashier" : "desk";
   const w = useWidth(), phone = w <= 900;
-  const free = useMemo(() => (phone ? { left: 0, top: 0, right: 0, bottom: 28 } : { left: Math.min(440, w * 0.36), top: 74, right: who && r ? Math.min(600, w * 0.36) : 0, bottom: 14 }), [phone, w, who, r]);
+  const [speaks, setSpeaks] = useState(false);
+  const free = useMemo(() => (phone ? { left: 0, top: speaks && !recall ? 120 : 0, right: 0, bottom: speaks && !who ? 196 : 28 } : { left: walking ? 0 : Math.min(440, w * 0.36), top: walking ? 0 : 74, right: who && r ? Math.min(600, w * 0.36) : 0, bottom: (speaks || map) && !who ? 158 : 14 }), [phone, w, who, r, speaks, map, recall, walking]);
   const pick = useCallback((p: string | null) => setWho(p), []);
-  const now = useSystem(!scene || map);
+  const now = useSystem();
+  useEffect(() => setRoom(null), [view, r?.id]);
+  const start = async (crash: boolean) => go(world.name, (await api.start({ world: world.name, preset: choice!.key, crash })).id);
+  const stamp = async (crash = false) => {
+    if (!r || !remedies) return;
+    for (const g of remedies.groups.filter(payable)) await api.approve(r.id, g.group, g.seal, crash);
+    setNudge((n) => n + 1);
+  };
+  const own = () => { setChoice(null); setTouched(false); go(world.name); };
+  const guided = useGuide({ on: scene, world, choice, decisions, live, recall: r, shown, remedies, waiting: paying.waiting, moving, view, room, walking, narrow: phone, start, stamp, own, see: phone ? setDiagram : setMap });
+  const talking = guided.says.some((s) => s.who === "guide");
+  useEffect(() => setSpeaks(talking), [talking]);
+  const walls2 = useMemo(() => {
+    const w = { ...walls }, own = guided.wall;
+    if (own === "wait") w.original = { title: "The agents read", text: [[`${choice!.edits} documents that were corrected later.`]] };
+    else if (own) { w.original = { title: "The agents read", text: sentence(...own, false) }; w.corrected = { title: "This is correct", text: sentence(...own, true) }; }
+    if (guided.veiled) w.corrected = { title: "This is correct", text: [["?", 3]] };
+    return w;
+  }, [walls, guided.wall === "wait", guided.wall?.[0], guided.veiled]); // eslint-disable-line
 
   const loading = missing && <p className={missing === "failed" ? "error" : "quiet"} role="status">{missing === "failed" ? "The decisions could not be loaded. Trying again." : "Loading the decisions."}</p>;
   const status = r && (
@@ -104,18 +125,18 @@ export function Desk({ world, recall, go, look }: Props) {
         : stats?.owed ? <>{count(stats.owed, "case")} must be reopened for {count(stats.people_owed!, ...world.who)}</>
         : counts.direct + counts.knock_on ? `${count(counts.direct + counts.knock_on, "decision")} would have been different` : "Nothing to put right"}</h2>
       {stats?.audit && <AuditNote audit={stats.audit} />}
-      <RemedyList recall={r.id} world={world} open={r.purpose === "visitor"} onPick={setWho} onData={setRemedies} />
+      <RemedyList recall={r.id} world={world} open={r.purpose === "visitor"} nudge={nudge} onPick={setWho} onData={setRemedies} />
       <p><a href={`${API}/recalls/${r.id}/report.csv`} download>Download every checked decision with its evidence (CSV)</a></p>
     </section>
   );
   const architecture = <SystemMap live={live} now={now} paying={paying} />;
 
   return (
-    <div className={`desk ${scene ? "in3d" : "inflat"} ${who && r ? "asked" : ""}`}>
+    <div className={`desk ${scene ? "in3d" : "inflat"} ${walking && scene ? "walks" : ""} ${diagram && scene ? "charted" : ""} ${who && r ? "asked" : ""} ${scene && guided.tour ? "touring" : scene && speaks ? "speaking" : ""}`}>
       {scene ? (
-        <Suspense fallback={<div className="hall" />}>
-          <World world={world} decisions={decisions} recall={r?.id ?? null} marks={marks} paid={paid} lines={lines} view={view} free={free} dead={live.dead} attempt={live.attempt}
-            busy={Boolean(r) && !live.done} who={who} skip={skip} hold={r && !opened ? 3.4 : 0} onPick={pick} onMoving={setMoving}
+        <Suspense fallback={<div className="house" />}>
+          <World world={world} decisions={decisions} recall={r?.id ?? null} marks={guided.marks ?? marks} paid={paid} faces={walls2} room={room} onRoom={setRoom} walking={walking} onWalk={setWalking} guided={guided} head={phone && guided.tour ? PROMISE : null} live={live} paying={paying} onDiagram={() => setDiagram(true)} onPlan={setMap} moves={<button className="glass pill" data-glass aria-pressed={map} onClick={() => (phone ? setDiagram(true) : setMap(!map))}>{map ? "Back to the house" : "Live architecture"}</button>} onStamp={r?.purpose === "visitor" && remedies?.groups.some(payable) ? () => void stamp() : null} view={view} free={free} dead={live.dead} attempt={live.attempt}
+            busy={Boolean(r) && !live.done} asking={running && r.asked > 0 && !live.dead} plan={map} now={now} who={who} skip={skip} hold={r && !opened ? 3.4 : 0} onPick={pick} onMoving={setMoving}
             onFail={(why) => look.setFlat(true, why === "slow" ? "The 3D view was too slow on this device, so this is the flat view. It shows the same data." : "The 3D view could not be opened, so this is the flat view. It shows the same data.")} />
         </Suspense>
       ) : (
@@ -133,9 +154,10 @@ export function Desk({ world, recall, go, look }: Props) {
       <main className="sheet glass" ref={sheet} data-glass>
         {!recall ? (
           <>
-            <h1>{PROMISE}</h1>
+            {!(scene && phone && guided.tour) && <h1>{PROMISE}</h1>}
             {scene && loading}
-            <Start world={world} onStart={(id) => go(world.name, id)} choice={choice?.key ?? "own"} onChoose={(c) => { setChoice(c); setTouched(true); }} />
+            {guided.tour && <p className="lead">{["No", "One", "Two", "Three", "Four"][Object.values(CAST[world.name] ?? {}).filter(Boolean).length]} AI agents decided {count(world.decisions, "case")} for this company. Then a fact they relied on turned out to be wrong. {scene ? "Follow Remy, or choose a mistake yourself:" : "Choose the mistake:"}</p>}
+            <Start world={world} tour={guided.tour} onStart={(id) => go(world.name, id)} choice={choice?.key ?? "own"} onChoose={(c) => { setChoice(c); setTouched(true); guided.leave(); }} />
           </>
         ) : r ? (
           <section className="run">
@@ -151,9 +173,8 @@ export function Desk({ world, recall, go, look }: Props) {
         <Foot />
       </main>
       {scene && (
-        <div className={`drawer ${map ? "open" : ""}`}>
-          {map && <section className="glass" data-glass aria-label="Architecture">{architecture}</section>}
-          <button className="glass pill" data-glass aria-expanded={map} onClick={() => setMap(!map)}>{map ? "Close the architecture" : "Live architecture"}</button>
+        <div className={`drawer ${diagram ? "open" : ""}`}>
+          {diagram && <section className="glass" data-glass aria-label="Architecture"><button className="close" onClick={() => setDiagram(false)} aria-label="Close">×</button>{architecture}</section>}
         </div>
       )}
       {who && r && <PersonPanel recall={r.id} world={world} who={who} onClose={() => setWho(null)} />}

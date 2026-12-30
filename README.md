@@ -3,11 +3,11 @@
 **Product recall for AI decisions.** When a fact turns out to be wrong, Amends finds every past AI decision that would have
 been different, and makes it right.
 
-**[Open the live site](https://tj9tcc0043.execute-api.us-east-1.amazonaws.com)** (no login) ·
+**[Open the live site](https://main.d2pgnv4imf6l2c.amplifyapp.com)** (no login) ·
 [Results](docs/RESULTS.md) · [For judges](JUDGES.md) · [Architecture](docs/ARCHITECTURE.md) ·
 [What already exists](docs/PRIOR_ART.md) · [Limits](docs/LIMITS.md)
 
-![A finished recall in the baggage hall: 315 decisions checked, 116 people owed $12,556.58](docs/hall.jpg)
+![The Recall House during a recall: capsules carry decisions through glass tubes between six rooms](docs/house.jpg)
 
 ## The problem
 
@@ -35,16 +35,18 @@ Three things make this hard:
 
 ## Try it in two minutes
 
-The site is a baggage hall. Each suitcase is one real decision, standing in the lane of the day on which it was made.
+The site is a house that is cut open. Every room is a part of the running system, and glass tubes carry decisions between
+the rooms, one capsule each.
 
-1. Choose **The outage bulletin was wrong**. Suitcases that relied on the bulletin roll through two scanners, one for each
-   version of the text, and are sorted: recalled, a person decides, or back to their lane.
-2. Click a suitcase to see the person, both sets of answers, and why the decision counts as changed or not.
-3. Approve a group. Choose the button that also kills the worker, and watch that nobody is paid twice. Paid suitcases leave
-   through the gate.
-4. Choose **Change a rule yourself**, edit a sentence, and see who would have been affected.
+1. Press **Yes, show me**. Remy, the guide, takes you through one case: Samir Quintero was refused $490, because a bulletin was
+   wrong. You correct the sentence, and the same agents answer again.
+2. Let all 600 decisions be checked, and stop the worker halfway. Another one takes over and arrives at the same result.
+3. Stamp the approval, and stop the worker again while it pays. Orders are sent twice, and nobody is paid twice.
+4. Choose **Change a rule yourself**. Now the model is really asked, about a rule that you changed.
 
-**Plain view** shows the same data as flat dots. The site chooses it by itself in browsers without 3D graphics.
+**Live architecture** shows the same house as a drawing of the system, with live numbers. **Walk inside** lets you look around.
+Click a capsule or a person for the full **trace** of a decision: what each agent read, the exact request, and every answer.
+**Flat view** shows the same data without 3D. The site chooses it by itself in browsers without 3D graphics.
 
 The second desk, **Patch desk**, uses the same engine on real corrections of severity scores from the US National Vulnerability
 Database.
@@ -106,7 +108,7 @@ For development: `docker compose up -d db`, `uv sync`, `uv run pytest -n 4`. To 
 | `examples/` | A new desk in one file |
 | `bench/` | The benchmark, and the answers of every method |
 | `web/`, `infra/` | Interface (React, three.js) and AWS setup (CDK) |
-| `art/` | The baggage hall: every model and its light, made by Python scripts for Blender |
+| `art/` | The Recall House: every model and its light, made by Python scripts for Blender |
 
 ## What is real and what is not
 
@@ -120,6 +122,7 @@ For development: `docker compose up -d db`, `uv sync`, `uv run pytest -n 4`. To 
 Data: [US Bureau of Transportation Statistics](https://www.transtats.bts.gov/) and the
 [National Vulnerability Database](https://nvd.nist.gov/). This product uses the NVD API but is not endorsed or certified by
 the NVD. Models: `gpt-5.4-mini` and `gpt-5.4` on Azure AI Foundry. Libraries: FastAPI, asyncpg, httpx, Pydantic, Uvicorn,
-React, Vite, three.js and AWS CDK. All 3D models are our own, made with Blender. Font: Archivo (SIL Open Font License). Built with the help of AI coding tools.
+React, Vite, three.js and AWS CDK. All 3D models and surfaces are our own, made with Blender. Font: Archivo (SIL Open Font
+License). Built with the help of AI coding tools.
 
 MIT License.

@@ -17,13 +17,13 @@ const TICKETS: Partial<Record<GroupName, [string, string]>> = {
 };
 const ORDER: GroupName[] = ["both", "knock_on", "direct", "needs_person", "no_payment"];
 
-type Props = { recall: string; world: World; open: boolean; onPick: (person: string) => void; onData?: (data: Remedies) => void };
+type Props = { recall: string; world: World; open: boolean; nudge?: number; onPick: (person: string) => void; onData?: (data: Remedies) => void };
 
-export function RemedyList({ recall, world, open, onPick, onData }: Props) {
+export function RemedyList({ recall, world, open, nudge, onPick, onData }: Props) {
   const [data, setData] = useState<Remedies | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(() => api.remedies(recall).then((d) => { setData(d); onData?.(d); }, (e) => setError(e.message)), [recall, onData]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(); }, [load, nudge]);
   const waiting = data?.groups.some((g) => (g.states.approved ?? 0) > 0) ?? false;
   useEffect(() => {
     if (!waiting) return;

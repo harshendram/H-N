@@ -1,63 +1,55 @@
-import { money, type Correction, type Recall, type Remedies, type World } from "../api";
+import { count, money, type Correction, type Recall, type Remedies, type World } from "../api";
 import { split } from "../Diff";
 import type { Mark } from "../Field";
-import P from "./plan.json";
-import type { Words } from "./paint";
+import type { BoardName, Face, Piece, RoomName } from "./build";
+import type { Job } from "./robots";
 
-/** Texts inside the hall. The board has 4 lines of 30 letters. */
-export type Line = string | [text: string, tone: number][];
-export const PLAIN = 0, WRONG = 1, RIGHT = 2, IMPORTANT = 3;
-const { cols, rows } = P.board;
+/** Everything that is written in the house. */
 
-export const signsFor = (w: World): Words => ({
-  corrected: "CORRECTED TEXT", original: "ORIGINAL TEXT", owed: "RECALLED", person: "A PERSON DECIDES", out: w.money ? "PAID" : "REOPENED", hall: w.money ? "B7" : "K2",
+/** Which robot does the work of which agent. The patch desk has only two agents. */
+export const CAST: Record<string, Record<Job, [agent: string, name: string] | null>> = {
+  airline: { reader: ["reader", "Reader"], analyst: ["cause", "Cause Analyst"], adjudicator: ["adjudicator", "Adjudicator"], keeper: ["memory", "Memory Keeper"] },
+  patchdesk: { reader: ["analyst", "Analyst"], analyst: null, adjudicator: ["triage", "Triage"], keeper: null },
+};
+
+export const roomNames = (w: World): Record<RoomName, string> => ({
+  original: "With the original text", scales: "Same answer?", corrected: "With the corrected text",
+  archive: `Archive: ${count(w.decisions, "decision")}`, desk: "Your desk", cashier: w.money ? "Cashier" : "Work orders",
 });
 
-/** Breaks a text with marked parts into lines, only between words. */
-export function wrap(parts: [string, number][], lines: number): [string, number][][] {
-  const words = parts.flatMap(([t, tone]) => t.replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-").replace(/…/g, "...").split(/\s+/).filter(Boolean).map((w) => [w, tone] as [string, number]));
-  const out: [string, number][][] = [[]];
-  let used = 0;
-  for (const [word, tone] of words) {
-    const w = word.slice(0, cols);
-    if (used && used + 1 + w.length > cols) {
-      if (out.length === lines) return out;
-      out.push([]);
-      used = 0;
-    }
-    if (used) out.at(-1)!.push([" ", tone]);
-    out.at(-1)!.push([w, tone]);
-    used += w.length + (used ? 1 : 0);
-  }
-  return out;
-}
-
-/** The sentence around an edit, short enough for the board. */
-export function sentence(before: string, after: string, corrected: boolean): Line[] {
+const near = (text: string, n: number, end: "head" | "tail") => {
+  if (text.length <= n) return text;
+  return end === "head" ? `…${text.slice(-n).replace(/^\S*\s+/, "")}` : `${text.slice(0, n).replace(/\s+\S*$/, "")}…`;
+};
+/** The sentence around an edit, short enough to be read from a distance. */
+export function sentence(before: string, after: string, corrected: boolean): Piece[] {
   const a = before.split("\n"), b = after.split("\n"), i = a.length === b.length ? a.findIndex((l, k) => l !== b[k]) : -1;
-  const [head, gone, added, tail] = i >= 0 ? split(a[i]!, b[i]!) : split(before, after);
-  const word = corrected ? added : gone, room = Math.max(12, (rows - 1) * cols - word.length - 14);
-  const near = head.slice(-Math.min(head.length, Math.round(room * (tail.trim().length > 6 ? 0.6 : 0.95)))), start = near.length < head.length ? near.replace(/^\S*\s+/, "") : near;
-  return [corrected ? "CORRECTED" : "THE AGENTS READ", ...wrap([[start, PLAIN], [word || "(nothing)", corrected ? RIGHT : WRONG], [tail, PLAIN]], rows - 1)];
+  const [head, gone, added, tail] = i >= 0 ? split(a[i]!, b[i]!) : split(before, after), word = near(corrected ? added : gone, 120, "tail");
+  const room = Math.max(24, 118 - word.length), short = tail.trim().length < 6;
+  return [[near(head, short ? room : Math.round(room * 0.6), "head")], [word || "(nothing)", corrected ? 2 : 1], [near(tail, Math.round(room * 0.4), "tail")]];
 }
 
-const row = (label: string, value: string | number, tone = PLAIN): Line => [[label.padEnd(cols - String(value).length).slice(0, cols - String(value).length), PLAIN], [String(value), tone]];
+export const num = (n: number) => n.toLocaleString("en-US");
+const BLUE = "#1f5fbf", GREEN = "#0f6a43";
+export type Now = { world: World; choice: Correction | null; recall: Recall | null; counts: Record<Mark, number>; dead: boolean; attempt: number; shown: boolean; remedies: Remedies | null };
 
-type Now = { world: World; choice: Correction | null; recall: Recall | null; counts: Record<Mark, number>; dead: boolean; attempt: number; shown: boolean; remedies: Remedies | null; reveal: boolean };
-
-export function board({ world, choice, recall: r, counts, dead, attempt, shown, remedies, reveal }: Now): Line[] {
-  if (!r) return choice ? sentence(choice.find, choice.replace, false) : [world.title.toUpperCase(), "", row("DECISIONS BY AI AGENTS", world.decisions), row(world.who[1].toUpperCase(), world.people)];
-  if (r.status === "failed") return ["THIS RECALL FAILED"];
-  if (dead) return [[["WORKER 1 STOPPED", WRONG]], "WORKER 2 WAITS UNTIL ITS CLAIM", "ON THE JOB RUNS OUT"];
-  const checked = counts.same + counts.direct + counts.knock_on + counts.person;
-  if (!reveal || (!checked && r.status !== "review")) return sentence(r.source.before, r.source.after, reveal);
-  if (!shown) return [row(attempt > 1 ? "WORKER 2: CHECKED" : "DECISIONS CHECKED", checked), row("WOULD BE DIFFERENT", counts.direct + counts.knock_on, IMPORTANT), row("UNCLEAR", counts.person), row("THE SAME", counts.same)];
-  const bank = remedies?.bank;
-  if (bank && bank.paid > 0) {
-    const sum = world.money ? money(bank.amount) : String(bank.amount);
-    return [row(world.money ? "PAID" : "CASES REOPENED", sum, RIGHT), row(world.who[1].toUpperCase(), bank.paid), row("ORDERS SENT", bank.sent), row(world.money ? "PAID TWICE" : "OPENED TWICE", bank.twice)];
-  }
-  const s = r.stats;
-  if (s.owed) return [row(world.money ? "PEOPLE OWED MONEY" : world.who[1].toUpperCase(), s.people_owed!), row(world.money ? "IN TOTAL" : "CASES TO REOPEN", world.money ? money(s.owed) : s.owed, IMPORTANT), row("UNCLEAR", counts.person), "WAITING FOR APPROVAL"];
-  return [row("DECISIONS CHECKED", checked), row("WOULD BE DIFFERENT", counts.direct + counts.knock_on), "", "NOTHING TO PUT RIGHT"];
+export function faces({ world: w, choice, recall: r, counts, dead, attempt, shown, remedies }: Now): Record<BoardName, Face> {
+  const from = r ? [r.source.before, r.source.after] : choice ? [choice.find, choice.replace] : null;
+  const checked = counts.same + counts.direct + counts.knock_on + counts.person, differ = counts.direct + counts.knock_on, s = r?.stats, bank = remedies?.bank;
+  const scales: Face = r?.status === "failed" ? { title: "Same answer?", text: [["This recall failed."]] }
+    : dead ? { title: `Worker ${attempt} stopped`, text: [["Worker 2 takes over when the claim on the job runs out."]] }
+    : r ? { numbers: [{ n: num(checked), text: "checked" }, { n: num(differ), text: "different", color: BLUE }] }
+    : { title: "On the scales", text: [["What was decided, and what would have been decided."]] };
+  const desk: Face = shown && s?.owed ? { numbers: [{ n: num(s.people_owed!), text: s.people_owed === 1 ? `${w.who[0]} affected` : `${w.who[1]} affected` }, w.money ? { n: money(s.owed), text: "owed", color: BLUE } : { n: num(s.owed), text: "cases to reopen", color: BLUE }, { n: num(counts.person), text: "unclear" }] }
+    : shown ? { text: [["Nothing to put right."]] }
+    : r ? { numbers: [{ n: num(differ), text: "would be different", color: BLUE }, { n: num(counts.person), text: "unclear" }] }
+    : { text: [[w.money ? "Nothing is paid before you approve it." : "Nothing is reopened before you approve it.", 3]] };
+  const cashier: Face = bank && bank.paid > 0
+    ? { numbers: [{ n: w.money ? money(bank.amount) : num(bank.amount), text: w.money ? `paid to ${count(bank.paid, "person", "people")}` : "cases reopened", color: GREEN }, { n: num(bank.twice), text: w.money ? "paid twice" : "opened twice" }] }
+    : { text: [[w.money ? "Every payment is made once." : "Every case is reopened once.", 3]] };
+  return {
+    original: from ? { title: "The agents read", text: sentence(from[0]!, from[1]!, false) } : { title: "The agents read", text: [["The rule as it was. Choose it in the panel."]] },
+    corrected: from ? { title: "This is correct", text: sentence(from[0]!, from[1]!, true) } : { title: "This is correct", text: [["You write this one."]] },
+    scales, desk, cashier,
+  };
 }

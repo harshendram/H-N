@@ -43,7 +43,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Amends", lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json")
 app.add_middleware(GZipMiddleware, minimum_size=1000)
-mimetypes.add_type("application/gzip", ".bin")  # the models of the hall are packed already, so not once more
+mimetypes.add_type("application/gzip", ".bin")  # the models of the house are packed already, so not once more
 
 SITE = Path(__file__).resolve().parents[2] / "web" / "dist"
 _CSP = (

@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Vector3 } from "three";
 
-/** A view of the hall: what must fit into the free part of the screen, and from where it is seen (in degrees). */
+/** A view of the house: what must fit into the free part of the screen, and from where it is seen (in degrees). */
 export type Shot = { at: [number, number, number]; wide: number; tall: number; side: number; up: number };
 export type Free = { left: number; top: number; right: number; bottom: number }; // pixels covered by panels
 
@@ -31,6 +31,7 @@ export class Crane {
   }
 
   go(shot: Shot, seconds = 1.5) {
+    if (shot !== this.shot) this.orbit = { side: 0, up: 0 };
     this.shot = shot;
     this.seconds = seconds;
     this.aim();
@@ -42,12 +43,22 @@ export class Crane {
     this.lean.wantY = y;
   }
 
+  /** Turns around what is shown, as far as the view makes sense. */
+  turn(side: number, up: number) {
+    const o = this.orbit, s = this.shot;
+    o.side = Math.max(-62 - s.side, Math.min(62 - s.side, o.side + side));
+    o.up = Math.max(1 - s.up, Math.min(58 - s.up, o.up + up));
+    this.seconds = 0.5;
+    this.aim();
+  }
+  private orbit = { side: 0, up: 0 };
+
   private aim() {
     const { free: f, shot: s, width: w, height: h } = this;
     const freeW = Math.max(120, w - f.left - f.right), freeH = Math.max(120, h - f.top - f.bottom);
     const perMetre = Math.min(freeW / s.wide, freeH / s.tall); // pixels
     const far = h / perMetre / (2 * Math.tan((this.camera.fov / 2) * RAD));
-    this.goal = { x: s.at[0], y: s.at[1], z: s.at[2], side: s.side, up: s.up, far, left: (f.left - f.right) / 2, top: (f.top - f.bottom) / 2 };
+    this.goal = { x: s.at[0], y: s.at[1], z: s.at[2], side: s.side + this.orbit.side, up: s.up + this.orbit.up, far, left: (f.left - f.right) / 2, top: (f.top - f.bottom) / 2 };
   }
 
   /** Returns false once the camera stands still. */
@@ -73,7 +84,7 @@ export class Crane {
     const n = this.now, side = (n.side + l.x * 2.6) * RAD, up = (n.up - l.y * 1.4) * RAD, cam = this.camera;
     this.target.set(n.x, n.y, n.z);
     cam.position.set(n.x + n.far * Math.cos(up) * Math.sin(side), n.y + n.far * Math.sin(up), n.z + n.far * Math.cos(up) * Math.cos(side));
-    cam.near = Math.max(0.5, n.far - 42);
+    cam.near = Math.max(0.3, n.far - 16);
     cam.far = n.far + 70;
     cam.setViewOffset(this.width, this.height, -n.left, -n.top, this.width, this.height);
     cam.lookAt(this.target);

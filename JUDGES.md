@@ -4,7 +4,9 @@ Every claim we make, and how to check it. The first table needs only a browser.
 
 ## In the browser
 
-Site: https://tj9tcc0043.execute-api.us-east-1.amazonaws.com
+Site: https://main.d2pgnv4imf6l2c.amplifyapp.com
+
+The same version also runs directly on our API: https://tj9tcc0043.execute-api.us-east-1.amazonaws.com
 
 | Claim | How to check |
 |---|---|
@@ -13,8 +15,11 @@ Site: https://tj9tcc0043.execute-api.us-east-1.amazonaws.com
 | A crash changes nothing | Tick **Kill the worker halfway** before you start |
 | Every checked decision can be filed with its evidence | **Download every checked decision** under a finished recall |
 | Nobody is paid twice | Approve with the button that kills the worker. The page then shows orders sent, people paid, and payments made twice |
-| The hall shows real data, not an animation | Its counts are those of `/api/recalls/airline-outage-a320`: 141 suitcases recalled, 11 for a person, 163 back in their lanes |
-| A correction that changes nothing flags almost nobody | Recall **A rewording that changes nothing** |
+| Every decision has a full trace | Finish a recall, click a capsule or a person, then **Open the full trace**: what each agent read, the exact request, every answer in both worlds, time, tokens and cost |
+| The architecture view is live | Start a recall, then open **Live architecture**. The numbers come from `/api/system`, and a link lights up only when `/api/recalls/{id}` reports an event |
+| The house shows real data, not an animation | Its counts are those of `/api/recalls/airline-outage-a320`: 141 capsules on the shelf above your desk, 11 in the tray for a person, 163 back in the archive |
+| The agents say only what the model wrote | Click an agent, then compare its words with the same step in the trace |
+| A correction that changes nothing puts nobody in the wrong | Recall **A rewording that changes nothing**: 0 of 600 decisions are changed. The price of that caution: 84 stayed unclear and wait for a person |
 
 ## On your machine
 
@@ -30,6 +35,7 @@ Start with `docker compose up -d --wait db`, `uv sync` and `uv run python -m ame
 | An approval lapses when the list has changed | the same file |
 | A new team of agents fits into one file | `uv run python -m examples.refunds` |
 | The audit finds a planted miss | `uv run pytest tests/test_audit.py` |
+| The house shows the data, and only the data | `cd web && pnpm install && pnpm test`. With the site running: `node test/story.mjs http://localhost:8000` compares the guide's story with the stored answers |
 | The decision rules were fixed before the benchmark | `git log --follow amends/recall/verdict.py` compared with `git log bench/results` |
 
 ## By the criteria

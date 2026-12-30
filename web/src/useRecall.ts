@@ -17,7 +17,7 @@ export type Live = {
 };
 
 const EMPTY: Live = { recall: null, settled: new Map(), wave: 0, asked: 0, reused: 0, log: [], events: 0, worker: null, attempt: 1, dead: false, done: false, error: null };
-const PACE = 420; // ms between two shown events: stored answers settle faster than anyone can follow
+const PACE = 420; // ms between two shown moments: stored answers settle faster than anyone can follow. A long story is told in larger steps
 
 function apply(live: Live, e: RecallEvent): Live {
   switch (e.kind) {
@@ -68,7 +68,7 @@ export function useRecall(id: string | null): Live {
     poll();
     const quick = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const play = window.setInterval(() => {
-      const next = queue.current.splice(0, quick || queue.current.length > 60 ? queue.current.length : 1);
+      const next = queue.current.splice(0, quick ? queue.current.length : Math.ceil(queue.current.length / 16));
       if (next.length) setLive((l) => ({ ...next.reduce(apply, l), events: l.events + next.length }));
     }, PACE);
     return () => { stop = true; clearTimeout(timer); clearInterval(play); };

@@ -1,10 +1,12 @@
 {
-  "about": "Colour, roughness and metalness of every material, by day and by night the same. Read by the website and by the Blender scripts.",
-  "wall": ["#e9e7e1", 0.9, 0], "plinth": ["#4f7f78", 0.55, 0], "cut": ["#2c4b48", 0.8, 0], "green": ["#2f6b64", 0.42, 0.1], "mint": ["#a9c6be", 0.5, 0],
-  "pale": ["#eceae4", 0.45, 0], "steel": ["#a3a9ab", 0.35, 0.85], "roller": ["#b4babb", 0.3, 0.8], "pan": ["#6d787a", 0.62, 0.25], "rubber": ["#3f4548", 0.92, 0], "black": ["#17191b", 0.45, 0],
-  "yellow": ["#d9ab35", 0.5, 0], "white": ["#f6f5f1", 0.5, 0], "wood": ["#b98a5a", 0.55, 0], "leather": ["#5d3a24", 0.55, 0], "pane": ["#8fa5a8", 0.1, 0],
-  "lamp": ["#fff4dd", 0.4, 0], "screen": ["#10191d", 0.2, 0], "blue": ["#257de0", 0.5, 0], "leaf": ["#4f6f45", 0.7, 0], "paper": ["#f4f2ec", 0.8, 0],
-  "cabin_a": ["#fff1d6", 0.6, 0], "cabin_b": ["#fff1d6", 0.6, 0], "scan_a": ["#ffffff", 0.4, 0], "scan_b": ["#ffffff", 0.4, 0], "gate": ["#7fd6a2", 0.4, 0],
-  "beacon": ["#d9493a", 0.3, 0], "body": ["#ffffff", 0.48, 0], "strap": ["#ffffff", 0.6, 0], "trim": ["#2d3033", 0.6, 0], "card": ["#c9a173", 0.85, 0],
-  "tape": ["#b8935f", 0.35, 0], "window": ["#dfe9ee", 0.1, 0]
+  "about": "Colour, roughness and metalness of every material. Read by the website and by the Blender scripts.",
+  "wall": ["#e9e7e1", 0.9, 0], "steel": ["#a3a9ab", 0.35, 0.85], "pan": ["#6d787a", 0.62, 0.25], "leather": ["#5d3a24", 0.55, 0], "pane": ["#8fa5a8", 0.1, 0],
+  "lamp": ["#fff4dd", 0.4, 0], "leaf": ["#6f9458", 0.6, 0], "paper": ["#f4f2ec", 0.8, 0], "body": ["#ffffff", 0.48, 0], "plaster": ["#f7f3ea", 0.92, 0],
+  "outside": ["#f0e7d8", 0.92, 0], "parquet": ["#d2ab7a", 0.42, 0], "oak": ["#cfa674", 0.5, 0], "oakdark": ["#7d5636", 0.45, 0], "petrol": ["#17616f", 0.34, 0],
+  "petroldeep": ["#0f4350", 0.4, 0], "petrolpale": ["#8fb9bd", 0.35, 0], "brass": ["#d9a850", 0.26, 0.9], "shell": ["#f4efe6", 0.28, 0], "ink": ["#e8662a", 0.5, 0],
+  "cream": ["#f7efdd", 0.7, 0], "same": ["#8ea4ab", 0.6, 0], "face": ["#0d2a33", 0.12, 0], "eye": ["#ffe9bd", 0.4, 0], "lens": ["#cfe6e8", 0.08, 0],
+  "clay": ["#c9714a", 0.8, 0], "grass": ["#93ab62", 0.95, 0], "path": ["#ddd2bd", 0.9, 0], "deck": ["#b98d5f", 0.65, 0], "linen": ["#e9dfcc", 0.95, 0],
+  "leafpale": ["#a9c07c", 0.6, 0], "bark": ["#7a634c", 0.9, 0], "soil": ["#5b4636", 0.95, 0], "hollow": ["#8fb0b0", 0.85, 0], "dial": ["#fbf6ea", 0.5, 0],
+  "light_a": ["#ffe7b8", 0.6, 0], "light_b": ["#ffe7b8", 0.6, 0], "signal": ["#f0a62b", 0.35, 0], "felt": ["#1d4a55", 0.95, 0], "print": ["#4d6a72", 0.8, 0],
+  "screen_a": ["#0f3b46", 0.2, 0], "screen_b": ["#0f3b46", 0.2, 0], "beacon_a": ["#c9503f", 0.3, 0], "beacon_b": ["#c9503f", 0.3, 0]
 }

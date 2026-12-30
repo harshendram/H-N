@@ -43,7 +43,7 @@ const COMPANIES = ["airline", "patchdesk"];
 // The scene is large, so its code and models start to load at once, next to the data.
 if (able && kept("view") !== "flat" && !/^#\/(evidence|system)/.test(location.hash)) {
   void sceneCode();
-  prepare("hall.bin", "day.bin", location.hash.startsWith("#/patchdesk") ? "freight.bin" : "suitcases.bin");
+  prepare("house.bin", "morning.bin", "robots.bin");
 }
 
 export function App() {
