@@ -16,8 +16,9 @@ export function prepare(...names: string[]) {
 }
 
 export async function load(name: string, onBytes?: (n: number) => void): Promise<Pack> {
-  const ahead = await early.get(name);
+  const started = early.get(name);
   early.delete(name); // a reply can be read only once
+  const ahead = await started;
   const reply = ahead?.ok ? ahead : await fetch(files[`./made/${name}`]!);
   if (!reply.ok || !reply.body) throw new Error(`${name}: ${reply.status}`);
   const counted = reply.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({

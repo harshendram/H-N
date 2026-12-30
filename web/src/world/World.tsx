@@ -6,7 +6,7 @@ import { signsFor, type Line } from "./words";
 
 export type Free = { left: number; top: number; right: number; bottom: number };
 type Props = {
-  world: Company; decisions: Decision[]; recall: string | null; marks: Mark[]; paid: Set<string>; lines: Line[]; view: View; free: Free; night: boolean;
+  world: Company; decisions: Decision[]; recall: string | null; marks: Mark[]; paid: Set<string>; lines: Line[]; view: View; free: Free;
   dead: boolean; attempt: number; busy: boolean; who: string | null; skip: number; hold: number;
   onPick: (person: string | null) => void; onMoving: (moving: boolean) => void; onFail: (why: "slow" | "broken") => void;
 };
@@ -25,7 +25,7 @@ export default function World(p: Props) {
     let stop = false, bytes = 0;
     const el = canvas.current!, reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let s: Stage;
-    try { s = new Stage(el, reduced); } catch { props.current.onFail("broken"); return; }
+    try { s = new Stage(el, reduced); } catch (e) { console.error(e); props.current.onFail("broken"); return; }
     stage.current = s;
     s.onArrived = () => props.current.onMoving(false);
     s.onSlow = () => props.current.onFail("slow");
@@ -35,8 +35,8 @@ export default function World(p: Props) {
     };
     const size = new ResizeObserver(() => s.size(el.clientWidth, el.clientHeight, props.current.free));
     const cargo = props.current.world.money ? "suitcases" : "freight";
-    Promise.all([s.open(props.current.night ? "night" : "day", cargo, (n) => { bytes += n; bar.current?.style.setProperty("--done", String(Math.min(1, bytes / TOTAL))); }), document.fonts.load('700 40px "Archivo Variable"')])
-      .then(() => { if (!stop) { size.observe(el); setState("ready"); } }, () => { if (!stop) props.current.onFail("broken"); });
+    Promise.all([s.open("day", cargo, (n) => { bytes += n; bar.current?.style.setProperty("--done", String(Math.min(1, bytes / TOTAL))); }), document.fonts.load('700 40px "Archivo Variable"')])
+      .then(() => { if (!stop) { size.observe(el); setState("ready"); } }, (e) => { if (!stop) { console.error(e); props.current.onFail("broken"); } });
     if (new URLSearchParams(location.search).has("fps")) (window as unknown as { stage: Stage }).stage = s;
     return () => { stop = true; size.disconnect(); s.dispose(); stage.current = null; };
   }, []);
@@ -65,22 +65,23 @@ export default function World(p: Props) {
   useEffect(() => { if (here) stage.current!.workers(p.dead ? null : p.busy ? (p.attempt > 1 ? 1 : 0) : null, p.dead || (p.attempt > 1 && p.busy) ? 0 : null); }, [here, p.dead, p.busy, p.attempt]);
   useEffect(() => { if (here && p.skip) stage.current!.skip(); }, [here, p.skip]);
   useEffect(() => { if (here) { stage.current!.hall.board.show(p.lines); stage.current!.wake(); } }, [here, p.lines]);
-  useEffect(() => { if (ready) void stage.current!.time(p.night ? "night" : "day"); }, [ready, p.night]);
+
+  // The glass is part of the picture, so the picture has to follow the panels.
+  useEffect(() => {
+    if (!here) return;
+    const root = document.documentElement, desk = canvas.current!.closest(".desk")!, follow = () => stage.current?.follow();
+    root.classList.add("drawn");
+    const sizes = new ResizeObserver(follow), parts = new MutationObserver(() => { watch(); follow(); });
+    const watch = () => { sizes.disconnect(); document.querySelectorAll("[data-glass]").forEach((e) => sizes.observe(e)); };
+    watch();
+    parts.observe(desk, { childList: true, subtree: true });
+    addEventListener("scroll", follow, { passive: true });
+    document.addEventListener("transitionrun", follow);
+    return () => { root.classList.remove("drawn"); sizes.disconnect(); parts.disconnect(); removeEventListener("scroll", follow); document.removeEventListener("transitionrun", follow); };
+  }, [here]);
 
   const f = p.free;
   useEffect(() => { const el = canvas.current!; if (ready) stage.current!.size(el.clientWidth, el.clientHeight, p.free); }, [ready, f.left, f.top, f.right, f.bottom]); // eslint-disable-line
-  useEffect(() => {
-    const card = document.querySelector(".sheet"), el = canvas.current!;
-    if (!ready || !card || el.clientHeight < innerHeight) return; // on a phone, the card lies below the picture
-    const measure = () => {
-      const r = card.getBoundingClientRect(), round = 5; // its corners are round
-      stage.current?.cover([{ left: r.left + round, top: r.top + round, right: r.right - round, bottom: r.bottom - round }, ...(f.right ? [{ left: el.clientWidth - f.right, top: 0, right: el.clientWidth, bottom: el.clientHeight }] : [])]);
-    };
-    const watch = new ResizeObserver(measure);
-    watch.observe(card);
-    watch.observe(el);
-    return () => { watch.disconnect(); stage.current?.cover([]); };
-  }, [ready, f.right]);
   // The suitcase that explains most: a changed one first, then an unclear one
   const best = p.who ? (["direct", "knock_on", "person", "same", "waiting"] as Mark[]).map((m) => p.decisions.findIndex((d, i) => d[2] === p.who && p.marks[i] === m)).find((i) => i >= 0) ?? -1 : -1;
   useEffect(() => {

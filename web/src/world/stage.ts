@@ -1,8 +1,9 @@
-import { BoxGeometry, BufferAttribute, BufferGeometry, Color, CustomToneMapping, DirectionalLight, DynamicDrawUsage, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PCFShadowMap, Quaternion, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderer } from "three";
+import { BoxGeometry, Color, CustomToneMapping, DirectionalLight, DynamicDrawUsage, InstancedMesh, Matrix4, MeshBasicMaterial, PCFShadowMap, Quaternion, Scene, Vector2, Vector3, WebGLRenderer } from "three";
 import type { Mark } from "../Field";
 import { Crane, type Free, type Shot } from "./camera";
 import { Flow, lanes, spotPose, TRAYS, trayPose, type End, type Pose, type Spot } from "./flow";
 import { Hall, kinds, MOVING, STILL, Things, type Kinds, type Time } from "./hall";
+import { Glass } from "./glass";
 import { Pace } from "./pace";
 import { PHONE } from "./pack";
 import type { Words } from "./paint";
@@ -47,27 +48,6 @@ function bytes(hex: string): [number, number, number] {
   return [c.r, c.g, c.b].map((v) => Math.round(Math.sqrt(v) * 255)) as [number, number, number];
 }
 
-/** Lies directly in front of the camera where panels cover the picture. Nothing behind it has to be calculated. */
-class Curtain extends Mesh<BufferGeometry, ShaderMaterial> {
-  constructor() {
-    const g = new BufferGeometry();
-    g.setAttribute("position", new BufferAttribute(new Float32Array(24), 3));
-    g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
-    super(g, new ShaderMaterial({ vertexShader: "void main() { gl_Position = vec4( position.xy, -1.0, 1.0 ); }", fragmentShader: "void main() { gl_FragColor = vec4( 0.5, 0.5, 0.5, 1.0 ); }" }));
-    this.renderOrder = -10;
-    this.frustumCulled = false;
-  }
-  draw(width: number, height: number, panels: Panel[]) {
-    const p = this.geometry.getAttribute("position") as BufferAttribute;
-    for (let k = 0; k < 2; k++) {
-      const r = panels[k] ?? { left: 0, top: 0, right: 0, bottom: 0 }, x0 = (r.left / width) * 2 - 1, x1 = (r.right / width) * 2 - 1, y0 = 1 - (r.bottom / height) * 2, y1 = 1 - (r.top / height) * 2;
-      [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].forEach(([x, y], i) => p.setXYZ(k * 4 + i, x!, y!, 0));
-    }
-    p.needsUpdate = true;
-  }
-}
-export type Panel = { left: number; top: number; right: number; bottom: number };
-
 export class Stage {
   readonly renderer: WebGLRenderer;
   readonly crane = new Crane();
@@ -79,7 +59,6 @@ export class Stage {
   private kit: Kinds | null = null;
   private fine: Things[] = [];
   private light: Things[] = [];
-  private curtain = new Curtain();
   private trays: Things | null = null;
   private shade: InstancedMesh | null = null; // one plain box per suitcase, only for shadows
   private bags: Bag[] = [];
@@ -87,6 +66,8 @@ export class Stage {
   private spots: Spot[] = [];
   private marks: Mark[] = [];
   private flow = new Flow();
+  private glass = new Glass();
+  private busyUntil = 0; // panels of the page are moving
   private clock = 0;
   private rate = 0;
   private tempo = 1;
@@ -140,7 +121,7 @@ export class Stage {
     this.shades.shadow.camera.layers.set(MOVING);
     this.shades.shadow.mapSize.copy(PHONE ? new Vector2(1024, 672) : new Vector2(2048, 1344));
     this.sun.shadow.mapSize.copy(PHONE ? new Vector2(1536, 1024) : new Vector2(2560, 1664));
-    this.scene.add(this.sun, this.sun.target, this.shades, this.shades.target, this.hall.group, this.curtain);
+    this.scene.add(this.sun, this.sun.target, this.shades, this.shades.target, this.hall.group);
     canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); cancelAnimationFrame(this.frame); this.asleep = true; });
     canvas.addEventListener("webglcontextrestored", () => { this.sun.shadow.needsUpdate = true; this.wake(true); });
     document.addEventListener("visibilitychange", this.seen);
@@ -308,8 +289,8 @@ export class Stage {
     this.wake(true);
   }
 
-  /** Which parts of the picture are hidden behind panels? */
-  cover(panels: Panel[]) { this.curtain.draw(this.width, this.height, panels); this.wake(); }
+  /** Keeps drawing for a moment, because a glass panel moves. */
+  follow(ms = 500) { this.busyUntil = performance.now() + ms; this.wake(); }
 
   wake(dirty = false) {
     this.dirty ||= dirty;
@@ -336,9 +317,10 @@ export class Stage {
     this.renderer.shadowMap.needsUpdate = this.dirty;
     this.dirty = false;
     this.renderer.render(this.scene, this.crane.camera);
+    this.glass.draw(this.renderer, this.renderer.domElement);
     this.measure(gap);
     this.onFrame();
-    if (panning || flaps || this.rate || (this.moving && !this.halted) || (this.shown >= 0 && this.lifted < 1)) this.frame = requestAnimationFrame(this.tick);
+    if (now < this.busyUntil || panning || flaps || this.rate || (this.moving && !this.halted) || (this.shown >= 0 && this.lifted < 1)) this.frame = requestAnimationFrame(this.tick);
     else this.asleep = true;
   };
 
@@ -448,6 +430,7 @@ export class Stage {
     cancelAnimationFrame(this.frame);
     document.removeEventListener("visibilitychange", this.seen);
     this.scene.traverse((o) => (o as unknown as { geometry?: { dispose(): void } }).geometry?.dispose());
+    this.glass.dispose();
     this.renderer.dispose();
   }
 }

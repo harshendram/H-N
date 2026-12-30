@@ -1,5 +1,6 @@
 import asyncio
 import contextlib
+from collections import Counter
 
 import httpx
 import pytest
@@ -134,6 +135,11 @@ async def test_shared_recalls_cannot_be_approved_or_killed(site, pool):
     assert (await site.post(f"/api/recalls/{made['id']}/kill")).json() == {"killed": False}
 
 
+async def test_browsers_may_ask_before_they_post(site):
+    assert (await site.options("/api/recalls")).status_code == 204
+    assert (await site.options("/api/recalls/abc/approve")).status_code == 204
+
+
 async def test_answers_carry_safe_headers(site):
     headers = (await site.get("/api/health")).headers
     assert "default-src 'self'" in headers["content-security-policy"] and headers["x-content-type-options"] == "nosniff"
@@ -166,3 +172,45 @@ async def test_errors_are_never_kept_by_the_browser(site):
     reply = await site.get("/assets/World-of-another-version.js")
     assert reply.status_code == 404
     assert reply.headers["cache-control"] == "no-cache"
+
+
+async def test_a_trace_shows_the_exact_questions_and_every_answer(site, pool):
+    made = (await site.post("/api/recalls", json={"world": "shop", "preset": "blue"})).json()
+    await finish(site, made["id"])
+
+    wrong = (await site.get(f"/api/recalls/{made['id']}/trace/p01a/judge")).json()
+    assert wrong["matches"] and (wrong["verdict"], wrong["via"]) == ("changed", "direct")
+    assert RULE in wrong["original"]["user"] and FIXED in wrong["corrected"]["user"]
+    assert [r["changed"] for r in wrong["reads"] if r["ref"] == "rule"] == [True]
+    # The trace must tell the same story as the numbers next to the person.
+    person = (await site.get(f"/api/recalls/{made['id']}/people/p01")).json()
+    for step in person["steps"]:
+        t = (await site.get(f"/api/recalls/{made['id']}/trace/{step['id']}")).json()
+        shown = {
+            "corrected": (t["corrected"] or {}).get("answers", []),
+            "control": [t["original"]["recorded"], *t["original"]["answers"]],
+        }
+        for side in ("corrected", "control"):
+            if side in step["evidence"]:
+                counted = {x["label"]: x["n"] for x in step["evidence"][side]}
+                assert counted == Counter(a["label"] for a in shown[side])
+        hashes = await pool.fetchval("select evidence from recall_steps where step_id = $1", step["id"])
+        if hashes and "requests" in hashes:
+            assert hashes["requests"] == [t["original"]["hash"], t["corrected"]["hash"]]
+    assert wrong["corrected"]["answers"][0]["fresh"] and wrong["corrected"]["answers"][0]["tokens"] == [10, 10]
+
+    untouched = (await site.get(f"/api/recalls/{made['id']}/trace/p00a/judge")).json()
+    assert untouched["verdict"] in ("unaffected", "same_input")
+    assert (await site.get(f"/api/recalls/{made['id']}/trace/nobody/judge")).status_code == 404
+
+
+async def test_the_system_reports_what_it_is_doing(site, pool):
+    made = (await site.post("/api/recalls", json={"world": "shop", "preset": "blue"})).json()
+    await finish(site, made["id"])
+    beat = asyncio.create_task(worker.beat(pool, "abcd"))
+    await asyncio.sleep(0.2)
+    beat.cancel()
+    api._live["until"] = 0
+    now = (await site.get("/api/system")).json()
+    assert (now["workers"], now["finished"], now["queued"], now["twice"]) == (1, 1, 0, 0)
+    assert now["answers"] == await pool.fetchval("select count(*) from samples")

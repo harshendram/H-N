@@ -244,13 +244,28 @@ async def pay(pool: asyncpg.Pool, name: str) -> None:
             await asyncio.sleep(2)
 
 
+async def beat(pool: asyncpg.Pool, name: str) -> None:
+    """A sign of life for the architecture view. Nothing depends on it: a lease alone decides who owns a recall."""
+    while True:
+        with contextlib.suppress(asyncpg.PostgresError, asyncpg.InterfaceError, OSError):
+            await pool.execute(
+                """insert into kv(key, value) values ('worker/' || $1, $2)
+                   on conflict (key) do update set at = now()""",
+                name, {"slots": SLOTS},
+            )  # fmt: skip
+            await pool.execute("delete from kv where key like 'worker/%' and at < now() - interval '1 hour'")
+        await asyncio.sleep(5)
+
+
 async def main() -> None:
     pool = await db.connect(size=int(os.environ.get("DB_POOL", "24")))
     await db.migrate(pool)
     model = AzureModel(pool)
     host = uuid.uuid4().hex[:4]
     print(stable({"worker": host, "slots": SLOTS}), flush=True)
-    await asyncio.gather(*(slot(pool, model, f"{host}-{i}") for i in range(SLOTS)), pay(pool, f"{host}-pay"))
+    await asyncio.gather(
+        *(slot(pool, model, f"{host}-{i}") for i in range(SLOTS)), pay(pool, f"{host}-pay"), beat(pool, host)
+    )
 
 
 if __name__ == "__main__":

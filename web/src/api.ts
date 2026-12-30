@@ -44,15 +44,30 @@ export type Person = {
   id: string; name: string; steps: PersonStep[]; texts: Record<string, string>;
   remedy: { amount: number; grp: GroupName; state: string } | null;
 };
+export type Answer = { output: Record<string, unknown>; label: string; ms: number | null; tokens: [number, number] | null; usd: number | null; fresh: boolean };
+export type Trace = {
+  id: string; agent: string; at: string; model: string; effort: string; system: string; matches: boolean; verdict: Verdict | null; via: Via | null; wave: number | null;
+  p: number | null; why: string | null; clear: boolean | null; passed_on: { old: unknown; new: unknown };
+  reads: { kind: "source" | "step"; ref: string; slot: string; version: number | null; title: string; changed: boolean }[];
+  original: { hash: string; user: string; recorded: Answer; answers: Answer[] }; corrected: { hash: string; user: string; answers: Answer[] } | null;
+};
+/** What every part of the system is doing now. */
+export type System = {
+  queued: number; running: number; finished: number; workers: number; busy: number; steps: number; answers: number; last_minute: number; calls_today: number;
+  per_minute: number | null; unpaid: number; paid: number; twice: number;
+};
 export type Letter = { example: { subject: string; body: string } };
 export type Scope = { reason: string; source_id: string; version: number; find: string; replace: string; body: string };
+
+// Empty when the API serves this page itself. On Amplify, the page and the API have different addresses.
+export const API = `${import.meta.env.VITE_API}/api`;
 
 export class ApiError extends Error {}
 
 async function call<T>(path: string, body?: unknown): Promise<T> {
   let reply: Response;
   try {
-    reply = await fetch(`/api${path}`, body === undefined ? undefined : {
+    reply = await fetch(`${API}${path}`, body === undefined ? undefined : {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
     });
   } catch {
@@ -77,6 +92,8 @@ export const api = {
   approve: (id: string, group: string, seal: string, crash: boolean) => call<{ approved: number }>(`/recalls/${id}/approve`, { group, seal, crash }),
   kill: (id: string) => call<{ killed: boolean }>(`/recalls/${id}/kill`, {}),
   person: (id: string, who: string) => call<Person>(`/recalls/${id}/people/${who}`),
+  trace: (id: string, step: string) => call<Trace>(`/recalls/${id}/trace/${step}`),
+  system: () => call<System>("/system"),
   letter: (id: string, group: string) => call<Letter>(`/recalls/${id}/letters/${group}`),
   examine: (id: string, step: string) => call<{ why: string; check: string }>(`/recalls/${id}/examine/${step}`),
   showcase: () => call<{ id: string; world: string; title: string; stats: Stats }[]>("/showcase"),

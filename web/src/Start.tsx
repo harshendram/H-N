@@ -1,12 +1,23 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { api, ApiError, count, type Correction, type Source, type World } from "./api";
 import { Diff } from "./Diff";
 
-type Props = { world: World; onStart: (id: string) => void; choice?: string; onChoose?: (c: Correction) => void }; // with `onChoose`, only the chosen card is open
+/** One real person or team from the stored results, so that the first sentence is about somebody. Checked by web/test/story.mjs. */
+export const STORY: Record<string, { step: string; text: ReactNode; button: string }> = {
+  "airline/outage": {
+    step: "c247/adjudicator", button: "Recall that bulletin",
+    text: <>Samir Quintero's flight was cancelled. The receipts for meals and a hotel came to $561.72. The AI agents refused both, because a bulletin they had read was wrong. <b>Samir is owed $490.</b></>,
+  },
+  "patchdesk/december": {
+    step: "v028/triage", button: "Recall these scores",
+    text: <>AI agents told Payroll team 1 to patch a hole in its portal this week. Then the official severity score was corrected. <b>It had to be patched within 24 hours.</b></>,
+  },
+};
 
-/** Choose a ready-made correction, or change a sentence of the rules yourself. */
+type Props = { world: World; onStart: (id: string) => void; choice: string; onChoose: (c: Correction | null) => void };
+
+/** One list: the known mistakes, and last a mistake of the visitor's own. The chosen one is open. */
 export function Start({ world, onStart, choice, onChoose }: Props) {
-  const [mode, setMode] = useState<"ready" | "own">("ready");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [crash, setCrash] = useState(false);
@@ -22,35 +33,41 @@ export function Start({ world, onStart, choice, onChoose }: Props) {
       setBusy(null);
     }
   };
+  const survive = (
+    <label className="tick-box">
+      <input type="checkbox" checked={crash} onChange={(e) => setCrash(e.target.checked)} />
+      Kill the worker halfway, to see whether the result survives
+    </label>
+  );
 
   return (
     <section className="start">
-      <div className="switch" role="tablist" aria-label="Kind of correction">
-        <button role="tab" aria-selected={mode === "ready"} onClick={() => setMode("ready")}>Pick a known mistake</button>
-        <button role="tab" aria-selected={mode === "own"} onClick={() => setMode("own")}>Change a rule yourself</button>
-      </div>
-      <label className="tick-box">
-        <input type="checkbox" checked={crash} onChange={(e) => setCrash(e.target.checked)} />
-        Kill the worker halfway, to see whether the result survives
-      </label>
       {error && <p className="error" role="alert">{error}</p>}
-      {mode === "ready" ? (
-        <ol className={onChoose ? "choices" : "cards"}>
-          {world.corrections.map((c) => onChoose && c.key !== choice ? <li key={c.key}><button className="choice" onClick={() => onChoose(c)}>{c.title}</button></li> : (
+      <ol className="choices">
+        {world.corrections.map((c) => {
+          const story = STORY[`${world.name}/${c.key}`];
+          return c.key !== choice ? <li key={c.key}><button className="choice" onClick={() => onChoose(c)}>{c.title}</button></li> : (
             <li key={c.key} className="open">
-              <h3>{c.title}</h3>
-              <p>{c.story}</p>
+              <h2>{c.title}</h2>
+              <p>{story?.text ?? c.story}</p>
               <Diff before={c.find} after={c.replace} near={60} />
-              {c.edits > 1 && <p className="quiet">And {c.edits - 1} more like this one.</p>}
+              {c.edits > 1 && <p className="quiet">And {c.edits - 1} more corrected documents like this one.</p>}
               <button className="go" disabled={busy !== null} onClick={() => start(c.key, { preset: c.key })}>
-                {busy === c.key ? "Starting…" : "Recall these decisions"}
+                {busy === c.key ? "Starting…" : story?.button ?? "Recall these decisions"}
               </button>
+              {survive}
             </li>
-          ))}
-        </ol>
-      ) : (
-        <Own world={world} busy={busy !== null} onError={setError} start={(ask) => start("own", ask)} />
-      )}
+          );
+        })}
+        {choice !== "own" ? <li><button className="choice" onClick={() => onChoose(null)}>Change a rule yourself</button></li> : (
+          <li className="open">
+            <h2>Change a rule yourself</h2>
+            <p>Here nothing is prepared. The model really answers new questions while you watch.</p>
+            <Own world={world} busy={busy !== null} onError={setError} start={(ask) => start("own", ask)} />
+            {survive}
+          </li>
+        )}
+      </ol>
     </section>
   );
 }
@@ -102,33 +119,30 @@ function Own({ world, busy, onError, start }: OwnProps) {
     <div className="own">
       <form onSubmit={(e) => { e.preventDefault(); void ask(); }}>
         <label htmlFor="report">Say what was wrong, and an agent finds the sentence</label>
-        <div className="row">
-          <input id="report" value={report} maxLength={800} onChange={(e) => setReport(e.target.value)}
-            placeholder={world.money ? "Meals should have been paid after 2 hours, not 4" : "High severity should always be patched within 24 hours"} />
-          <button disabled={asking || report.trim().length < 8}>{asking ? "Looking…" : "Find it"}</button>
-        </div>
+        <input id="report" value={report} maxLength={800} onChange={(e) => setReport(e.target.value)}
+          placeholder={world.money ? "Meals should have been paid after 2 hours, not 4" : "High severity should always be patched within 24 hours"} />
+        <button disabled={asking || report.trim().length < 8}>{asking ? "Looking…" : "Find the sentence"}</button>
       </form>
-      <div className="pair">
-        <div>
-          <label htmlFor="source">Or edit a document directly</label>
-          <select id="source" value={at} onChange={(e) => pick(Number(e.target.value))}>
-            {sources.map((s, i) => <option key={`${s.id}${s.version}`} value={i}>{s.title} (read {s.readers} times)</option>)}
-          </select>
-          <textarea aria-label="Document text" value={text} maxLength={4000} rows={10} onChange={(e) => setText(e.target.value)} />
-        </div>
-        <div>
-          <h3>Your correction</h3>
-          {changed ? <Diff before={source.body} after={text.trim()} near={220} /> : <p className="quiet">Nothing changed yet.</p>}
-          {reason && <p className="quiet">The agent's reason: {reason}</p>}
-          <label htmlFor="people">Try it on {count(people, ...world.who)}, picked at random</label>
-          <input id="people" type="range" min={10} max={Math.min(80, world.people)} step={5} value={Math.min(people, world.people)} onChange={(e) => setPeople(Number(e.target.value))} />
-          <button className="go" disabled={!changed || busy}
-            onClick={() => start({ source_id: source.id, version: source.version, body: text.trim(), people })}>
-            {busy ? "Starting…" : "See who would be affected"}
-          </button>
-          <p className="quiet">These are new questions for the model. {people} {world.who[1]} take about {count(Math.ceil(people / 10), "minute")}, and results appear as they come in.</p>
-        </div>
+      <div>
+        <label htmlFor="source">Or edit a document directly</label>
+        <select id="source" value={at} onChange={(e) => pick(Number(e.target.value))}>
+          {sources.map((s, i) => <option key={`${s.id}${s.version}`} value={i}>{s.title} (read {s.readers} times)</option>)}
+        </select>
+        <textarea aria-label="Document text" value={text} maxLength={4000} rows={8} onChange={(e) => setText(e.target.value)} />
       </div>
+      <div>
+        <h3>Your correction</h3>
+        {changed ? <Diff before={source.body} after={text.trim()} near={220} /> : <p className="quiet">Nothing changed yet.</p>}
+        {reason && <p className="quiet">The agent's reason: {reason}</p>}
+      </div>
+      <div>
+        <label htmlFor="people">Try it on {count(people, ...world.who)}, picked at random</label>
+        <input id="people" type="range" min={10} max={Math.min(80, world.people)} step={5} value={Math.min(people, world.people)} onChange={(e) => setPeople(Number(e.target.value))} />
+        <p className="quiet">These are new questions for the model. {people} {world.who[1]} take about {count(Math.ceil(people / 10), "minute")}, and results appear as they come in.</p>
+      </div>
+      <button className="go" disabled={!changed || busy} onClick={() => start({ source_id: source.id, version: source.version, body: text.trim(), people })}>
+        {busy ? "Starting…" : "See who would be affected"}
+      </button>
     </div>
   );
 }

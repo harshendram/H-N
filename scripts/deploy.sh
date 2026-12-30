@@ -19,4 +19,9 @@ fi
 export CDK_DEFAULT_ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 cd infra
 pnpm install --frozen-lockfile --silent
-node node_modules/aws-cdk/bin/cdk deploy Amends --require-approval never --progress events --outputs-file outputs.json "$@"
+cdk() { node node_modules/aws-cdk/bin/cdk deploy "$@" --require-approval never --progress events; }
+cdk AmendsSite
+export SITE_URL=$(aws cloudformation describe-stacks --region us-east-2 --stack-name AmendsSite --output text \
+  --query "Stacks[0].Outputs[?OutputKey=='SiteUrl'].OutputValue" | tr -d '\r')
+cdk Amends --exclusively --outputs-file outputs.json "$@"
+bash ../scripts/site.sh

@@ -8,21 +8,23 @@ export type Live = {
   asked: number;
   reused: number;
   log: string[];
+  events: number; // shown so far
+  worker: string | null; // its name: the machine, a dash, and one of its places
   attempt: number; // the first worker, or the one that took over
   dead: boolean; // the worker has stopped, and no other one has noticed yet
   done: boolean; // everything that happened has been shown
   error: string | null;
 };
 
-const EMPTY: Live = { recall: null, settled: new Map(), wave: 0, asked: 0, reused: 0, log: [], attempt: 1, dead: false, done: false, error: null };
+const EMPTY: Live = { recall: null, settled: new Map(), wave: 0, asked: 0, reused: 0, log: [], events: 0, worker: null, attempt: 1, dead: false, done: false, error: null };
 const PACE = 420; // ms between two shown events: stored answers settle faster than anyone can follow
 
 function apply(live: Live, e: RecallEvent): Live {
   switch (e.kind) {
     case "started":
       return e.attempt === 1
-        ? { ...live, log: [...live.log, "Worker 1 started."] }
-        : { ...live, attempt: e.attempt, dead: false, settled: new Map(), wave: 0, log: [...live.log, `Worker ${e.attempt} took over and started again from the stored answers.`] };
+        ? { ...live, worker: e.worker, log: [...live.log, "Worker 1 started."] }
+        : { ...live, worker: e.worker, attempt: e.attempt, dead: false, settled: new Map(), wave: 0, log: [...live.log, `Worker ${e.attempt} took over and started again from the stored answers.`] };
     case "worker_died":
       return { ...live, dead: true, log: [...live.log, `Worker ${live.attempt} stopped without cleaning up. Its claim on the job runs out in a few seconds.`] };
     case "settled": {
@@ -67,7 +69,7 @@ export function useRecall(id: string | null): Live {
     const quick = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const play = window.setInterval(() => {
       const next = queue.current.splice(0, quick || queue.current.length > 60 ? queue.current.length : 1);
-      if (next.length) setLive((l) => next.reduce(apply, l));
+      if (next.length) setLive((l) => ({ ...next.reduce(apply, l), events: l.events + next.length }));
     }, PACE);
     return () => { stop = true; clearTimeout(timer); clearInterval(play); };
   }, [id]);

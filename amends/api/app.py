@@ -19,7 +19,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from amends import config, db, ledger
+from amends import config, db, ledger, trace
 from amends.agents import helpers
 from amends.recall import payments
 from amends.recall.remedy import seal
@@ -114,6 +114,12 @@ def world_of(name: str):
     return WORLDS[name]
 
 
+@app.options("/api/{path:path}", include_in_schema=False)
+async def before(path: str) -> Response:
+    """Browsers ask before they post from the website's own address. The gateway adds the answer's headers."""
+    return Response(status_code=204)
+
+
 @app.get("/api/health")
 async def health(pool: Pool) -> dict[str, Any]:
     waiting = await pool.fetchval("select count(*) from recalls where status = 'queued'")
@@ -127,6 +133,39 @@ async def budget_left(pool: Pool) -> dict[str, Any]:
     )
     left = max(0.0, 1 - used / config.BUDGET_VISITOR_DAY_USD)
     return {"left_share": round(left, 3), "open": left > 0}
+
+
+_live: dict[str, Any] = {"until": 0.0}
+
+
+@app.get("/api/system")
+async def system(pool: Pool) -> dict[str, Any]:
+    """What every part of the system is doing now. One query a second serves all viewers."""
+    if _live["until"] > time.monotonic():
+        return _live["is"]
+    row = await pool.fetchrow(
+        """select
+             (select count(*) from recalls where status = 'queued') as queued,
+             (select count(*) from recalls where status = 'running') as running,
+             (select count(*) from recalls where status = 'review') as finished,
+             (select count(*) from kv where key like 'worker/%' and at > now() - interval '15 seconds') as workers,
+             (select count(distinct split_part(worker, '-', 1)) from recalls
+                where status = 'running' and lease_until > now()) as busy,
+             (select count(*) from steps) as steps,
+             (select count(*) from samples) as answers,
+             (select count(*) from samples where created_at > now() - interval '1 minute') as last_minute,
+             (select coalesce(sum(calls), 0) from spend where day = current_date) as calls_today,
+             (select per_minute from limiter where model = $1) as per_minute,
+             (select count(*) from outbox where state = 'pending') as unpaid,
+             (select count(*) from bank_transfers) as paid,
+             (select count(*) - count(distinct (split_part(key, '/', 1), subject_id)) from bank_transfers) as twice""",
+        config.MEDIUM,
+    )
+    rate = round(row["per_minute"]) if row["per_minute"] else None
+    _live.update(
+        until=time.monotonic() + 1, **{"is": {**dict(row), "calls_today": int(row["calls_today"]), "per_minute": rate}}
+    )
+    return _live["is"]
 
 
 @app.get("/api/worlds")
@@ -388,6 +427,22 @@ async def person(recall_id: str, subject_id: str, pool: Pool) -> dict[str, Any]:
         subject_id,
     )
     return {"id": subject_id, "name": name, "steps": steps, "texts": texts, "remedy": dict(remedy) if remedy else None}
+
+
+@app.get("/api/recalls/{recall_id}/trace/{step_id:path}")
+async def trace_of(recall_id: str, step_id: str, pool: Pool) -> dict[str, Any]:
+    """What one step read, the exact question in both worlds, and every answer that counted."""
+    row = await recall_of(pool, recall_id)
+    world = world_of(row["world"])
+    found = await trace.of_step(pool, world, row, step_id)
+    if found is None:
+        raise HTTPException(404, "Unknown step")
+    for side in ("original", "corrected"):
+        part = found[side] or {"answers": []}
+        for a in [*part["answers"], *([part["recorded"]] if "recorded" in part else [])]:
+            key = a.pop("key")
+            a["label"] = _named(world, key) if key else "The model refused"
+    return found
 
 
 @app.get("/api/recalls/{recall_id}/report.csv")

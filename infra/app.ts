@@ -1,4 +1,5 @@
 import * as cdk from "aws-cdk-lib";
+import * as amplify from "aws-cdk-lib/aws-amplify";
 import * as gateway from "aws-cdk-lib/aws-apigatewayv2";
 import { HttpAlbIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
 import * as ec2 from "aws-cdk-lib/aws-ec2";
@@ -10,6 +11,20 @@ import * as rds from "aws-cdk-lib/aws-rds";
 import * as secrets from "aws-cdk-lib/aws-secretsmanager";
 
 const app = new cdk.App();
+
+// The website, on Amplify's content delivery network. scripts/site.sh builds and uploads it. It has a stack and a region
+// of its own, because this AWS account allows only one Amplify app per region. Visitors are served from the nearest edge.
+const web = new cdk.Stack(app, "AmendsSite", {
+  env: { account: process.env.CDK_DEFAULT_ACCOUNT, region: "us-east-2" },
+  description: "Amends: the website",
+  synthesizer: new cdk.LegacyStackSynthesizer(), // sends the small template directly, so this region needs no CDK bootstrap
+});
+cdk.Tags.of(web).add("project", "amends");
+const site = new amplify.CfnApp(web, "Site", { name: "amends", platform: "WEB" });
+new amplify.CfnBranch(web, "SiteMain", { appId: site.attrAppId, branchName: "main", stage: "PRODUCTION" });
+new cdk.CfnOutput(web, "SiteUrl", { value: `https://main.${site.attrDefaultDomain}` });
+new cdk.CfnOutput(web, "SiteId", { value: site.attrAppId });
+
 const stack = new cdk.Stack(app, "Amends", {
   env: { account: process.env.CDK_DEFAULT_ACCOUNT, region: "us-east-1" },
   description: "Amends: product recall for AI decisions",
@@ -104,7 +119,7 @@ listener.addTargets("Api", {
   healthCheck: { path: "/api/health", interval: cdk.Duration.seconds(15), healthyThresholdCount: 2 },
 });
 
-// The only way in: a public HTTPS address, joined to the private load balancer by a VPC link.
+// The only way in to the API: a public HTTPS address, joined to the private load balancer by a VPC link.
 const door = new ec2.SecurityGroup(stack, "Door", { vpc, description: "API Gateway VPC link" });
 balancer.connections.allowFrom(door, ec2.Port.tcp(80), "API Gateway");
 const link = new gateway.VpcLink(stack, "Link", {
@@ -114,6 +129,14 @@ const link = new gateway.VpcLink(stack, "Link", {
 });
 const http = new gateway.HttpApi(stack, "Http", {
   apiName: "amends",
+  // Browsers call the API directly, not through Amplify: behind a proxy, all visitors would share one address and
+  // so one daily limit.
+  corsPreflight: process.env.SITE_URL ? {
+    allowOrigins: [process.env.SITE_URL],
+    allowMethods: [gateway.CorsHttpMethod.GET, gateway.CorsHttpMethod.POST],
+    allowHeaders: ["content-type"],
+    maxAge: cdk.Duration.days(1),
+  } : undefined,
   defaultIntegration: new HttpAlbIntegration("Tasks", listener, {
     vpcLink: link,
     // Visitors cannot fake this header, because the gateway always overwrites it.
