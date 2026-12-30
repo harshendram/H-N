@@ -126,7 +126,8 @@ def _told(action: dict[str, Any], ok: bool, shown: dict[str, Any], text: str) ->
     if tool == "open_case":
         return f"Opened the file of {shown['name']}"
     if tool == "find_cases":
-        return f"Found {shown['used']} cases that were decided with this document"
+        n = shown["used"]
+        return f"Found {n} {'case that was' if n == 1 else 'cases that were'} decided with this document"
     if tool == "try_edit":
         now = [r for r in shown["rows"] if r["verdict"] == "changed"]
         if now:

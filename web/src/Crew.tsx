@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { api, count, type CrewLine, type Question } from "./api";
 import { Diff } from "./Diff";
 import { CREW, isCrew, type CrewName, type Team } from "./useCrew";
@@ -30,7 +30,8 @@ export function Roster({ team }: { team?: Team }) {
 
 const TOOL: Record<string, string> = { search_documents: "Search", read_document: "Read", open_case: "Open a file", find_cases: "Find cases", try_edit: "Test an edit", propose: "Propose", decline: "Decline" };
 
-function Line({ line: l, crew, last }: { line: CrewLine; crew: string; last: boolean }) {
+/** One line of the log. The same words several times in a row become one line, and `more` holds the others. */
+function Line({ line: l, more: again, crew, last }: { line: CrewLine; more: CrewLine[]; crew: string; last: boolean }) {
   const [open, setOpen] = useState(false), [asked, setAsked] = useState<Question | string | null>(null);
   const d = l.data, refused = d.ok === false || (l.agent === "correspondent" && l.say.startsWith("Code refused")) || l.say.startsWith("Sent back"), edit = d.tool === "try_edit" || d.tool === "propose" ? (d.args as { find: string; replace: string }) : null;
   const more = Boolean(d.output || d.text);
@@ -39,15 +40,14 @@ function Line({ line: l, crew, last }: { line: CrewLine; crew: string; last: boo
     <li className={`${l.kind} ${refused ? "refused" : ""} ${last ? "last" : ""} ${d.tool ? "used" : ""}`}>
       <Face who={l.kind === "worker_died" ? "code" : l.agent} />
       <div>
-        <p className="who"><span>{nameOf(l.agent)}</span>{d.tool && l.agent !== "code" && <i>{TOOL[d.tool]}</i>}{refused && l.agent === "code" && <i>Refused by code</i>}{more && <button className="more" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Less" : "Details"}</button>}</p>
+        <p className="who"><span>{nameOf(l.agent)}</span>{d.tool && l.agent !== "code" && <i>{TOOL[d.tool]}{again.length > 0 && ` × ${again.length + 1}`}</i>}{refused && l.agent === "code" && <i>Refused by code</i>}{more && <button className="more" aria-expanded={open} aria-label={`Details: ${l.say.slice(0, 80)}`} onClick={() => setOpen(!open)}>{open ? "Less" : "Details"}</button>}</p>
         <p>{l.say}</p>
         {edit && d.ok && <Diff before={edit.find} after={edit.replace} near={60} />}
         {open && (
           <div className="inside">
             {d.model && <p className="quiet">{d.model}, {((d.ms ?? 0) / 1000).toFixed(1)} s, {(d.tokens?.[0] ?? 0).toLocaleString("en-US")} tokens read and {(d.tokens?.[1] ?? 0).toLocaleString("en-US")} written, ${(d.usd ?? 0).toFixed(4)}</p>}
             {d.output && <pre>{l.agent === "correspondent" && d.output.body ? `${d.output.subject}\n\n${d.output.body}` : JSON.stringify(d.output, null, 1)}</pre>}
-            {d.args && <pre>{JSON.stringify(d.args, null, 1)}</pre>}
-            {d.text && <pre>{d.text}</pre>}
+            {[l, ...again].map((x) => <Fragment key={x.key}>{x.data.args && <pre>{JSON.stringify(x.data.args, null, 1)}</pre>}{x.data.text && <pre>{x.data.text}</pre>}</Fragment>)}
             {d.model && !asked && <button className="more" onClick={read}>Show the exact question</button>}
             {typeof asked === "string" ? <p className="quiet">{asked}</p> : asked && <pre>{asked.system}{"\n\n"}{asked.user}</pre>}
           </div>
@@ -65,7 +65,9 @@ export function CrewLog({ team, follow }: { team: Team; follow: boolean }) {
     const box = end.current?.closest(".sheet");
     if (box && box.scrollHeight - box.scrollTop - box.clientHeight < 420) box.scrollTo({ top: box.scrollHeight, behavior: "smooth" });
   }, [n, follow]);
-  return <ol className="crewlog" ref={end} aria-live="polite">{team.lines.map((l, i) => <Line key={l.key} line={l} crew={team.run!.id} last={i === n - 1 && !team.done} />)}</ol>;
+  const rows: CrewLine[][] = [];
+  for (const l of team.lines) { const r = rows.at(-1); if (l.kind === "tool" && r?.[0]!.say === l.say && r[0]!.agent === l.agent) r.push(l); else rows.push([l]); }
+  return <ol className="crewlog" ref={end} aria-live="polite">{rows.map(([l, ...more], i) => <Line key={l!.key} line={l!} more={more} crew={team.run!.id} last={i === rows.length - 1 && !team.done} />)}</ol>;
 }
 
 /** The one line that is happening now. */
@@ -76,7 +78,7 @@ export function CrewNow({ team }: { team: Team }) {
 
 /** What the last four agents added to the result: a doubt that was tested, an explanation, and a letter. */
 export function CrewFindings({ team }: { team: Team }) {
-  const of = (key: string) => team.lines.find((l) => l.key === key), replay = of("challenge/replay"), calm = of("challenge/1") ?? of("challenge/none");
+  const of = (key: string) => team.lines.find((l) => l.key === key), replay = of("challenge/replay"), calm = of("challenge/1") ?? of("challenge/none"), clear = of("examine/none"), silent = of("letter/none");
   const cases = team.lines.filter((l) => l.key.startsWith("examine/") && l.data.output), back = team.lines.filter((l) => l.say.startsWith("Sent back"));
   const groups = [...new Set(team.lines.filter((l) => /^letter\/[^/]+\/draft/.test(l.key)).map((l) => l.key.split("/")[1]!))];
   const letter = groups.map((g) => ({ g, drafts: team.lines.filter((l) => l.key.startsWith(`letter/${g}/draft/`)), back: back.filter((l) => l.key.startsWith(`letter/${g}/`)) })).sort((a, b) => b.back.length - a.back.length)[0];
@@ -85,8 +87,13 @@ export function CrewFindings({ team }: { team: Team }) {
     <section className="findings">
       <h3>What the crew adds</h3>
       <ul>
-        {(replay || calm) && <li><Face who="challenger" /><p>{replay ? <>The Challenger doubted {count((replay.data as { picked?: unknown[] }).picked?.length ?? 0, "result")} that had stayed the same. {replay.say}</> : calm!.say}</p></li>}
-        {cases.length > 0 && <li><Face who="examiner" /><p>The Examiner explained {count(cases.length, "unclear case")}. {cases[0]!.say}</p></li>}
+        {(replay || calm) && <li><Face who="challenger" /><p>{replay ? <>The Challenger doubted {count((replay.data as { picked?: unknown[] }).picked?.length ?? 0, "result")} that had stayed the same. {replay.say}</> : <>The Challenger: “{calm!.say}”</>}</p></li>}
+        {cases.length > 0 && <li><Face who="examiner" /><div>
+          <p>The Examiner explained why {count(cases.length, "case is", "cases are")} unclear.</p>
+          <details><summary>Read {cases.length === 1 ? "the explanation" : "the explanations"}</summary>{cases.map((l) => <p key={l.key}>{l.say}</p>)}</details>
+        </div></li>}
+        {clear && <li><Face who="examiner" /><p>{clear.say}</p></li>}
+        {silent && <li><Face who="correspondent" /><p>{silent.say}</p></li>}
         {final?.body && <li><Face who="correspondent" /><div>
           <p>{letter!.back.length ? `The Proofreader sent the letter back ${letter!.back.length === 1 ? "once" : `${letter!.back.length} times`}. ${letter!.back.at(-1)!.say.replace("Sent back: ", "“")}”` : "The Proofreader accepted the first draft of the letter."}</p>
           <details><summary>Read the letter</summary><article className="paper"><b>{final.subject}</b><p>{final.body.split(/(\{\w+\})/).map((t, i) => (/^\{/.test(t) ? <mark key={i}>{t.slice(1, -1)}</mark> : t))}</p><p className="quiet">Code fills in the marked blanks. An agent never writes a name or an amount.</p></article></details>

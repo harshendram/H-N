@@ -73,7 +73,7 @@ export class Glass {
     this.quad.material = this.pane;
     for (const el of panels) {
       const r = el.getBoundingClientRect();
-      if (!r.width || r.bottom < box.top || r.top > box.bottom || r.right < box.left || r.left > box.right) continue;
+      if (!r.width || el.classList.contains("away") || r.bottom < box.top || r.top > box.bottom || r.right < box.left || r.left > box.right) continue;
       let round = this.rounds.get(el);
       if (round === undefined) this.rounds.set(el, round = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0);
       (u.uBox!.value as Vector4).set((r.left - box.left) / box.width, 1 - (r.bottom - box.top) / box.height, (r.right - box.left) / box.width, 1 - (r.top - box.top) / box.height);

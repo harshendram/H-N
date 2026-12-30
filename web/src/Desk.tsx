@@ -24,7 +24,7 @@ function NoScene({ onFail }: { onFail: (why: "broken") => void }) {
   return <></>;
 }
 
-const PROMISE = "When a fact was wrong, find every AI decision it spoiled. Then make it right.";
+export const PROMISE = "When a fact was wrong, find every AI decision it spoiled. Then make it right.";
 const FAILED: Record<string, string> = {
   budget: "Today's model budget is used up. The ready-made corrections still work, because their answers are stored.",
   provider: "The model provider is not answering right now. Please try again in a few minutes.",
@@ -32,7 +32,7 @@ const FAILED: Record<string, string> = {
   internal: "This recall failed. Please start it again.",
   refused: "The model provider's own filter stopped this text before any agent could act on it. Nothing was changed.",
 };
-const CREW_FAILED: Record<string, string> = { ...FAILED, budget: "Today's model budget is used up. Recorded runs and the known mistakes below still work.", no_key: "This copy has no model key, so the crew cannot think. Recorded runs still work.", internal: "The crew could not finish. Please send it again." };
+const CREW_FAILED: Record<string, string> = { ...FAILED, budget: "Today's model budget is used up. Recorded runs and the mistakes that we know still work.", no_key: "This copy has no model key, so the crew cannot think. Recorded runs still work.", internal: "The crew could not finish. Please send it again." };
 const clip = (t: string) => (t.length > 150 ? `${t.slice(0, 146).replace(/\s+\S*$/, "")}…` : t);
 const took = (s: number) => (s < 1 ? "less than a second" : s < 100 ? count(Math.round(s), "second") : count(Math.round(s / 60), "minute"));
 const resized = (f: () => void) => { addEventListener("resize", f); return () => removeEventListener("resize", f); };
@@ -83,7 +83,7 @@ export function Desk({ world, asked, crew, go, look }: Props) {
   }, [r?.id]);
   const shown = live.done && !moving && (!scene || opened); // the result is told once every decision has arrived
   useEffect(() => setTold(shown), [shown]);
-  const working = Boolean(crew) && !team.done, searching = Boolean(crew) && !team.recall; // the crew, and its first part
+  const working = Boolean(crew) && !team.done, searching = Boolean(crew) && !team.recall && !team.lost; // the crew, and its first part
   const places = useMemo(() => placesOf(team.lines, team.done), [team.lines, team.done]), speaker = working ? team.lines.at(-1)?.agent ?? null : null;
   const states = useMemo(() => (remedies?.groups ?? []).filter((g) => g.group !== "no_payment" && g.group !== "needs_person").flatMap((g) => g.people), [remedies]);
   const paid = useMemo(() => new Set(states.filter((p) => p.state === "paid").map((p) => p.id)), [states]);
@@ -97,9 +97,10 @@ export function Desk({ world, asked, crew, go, look }: Props) {
   useEffect(() => setRoom(null), [view, r?.id]);
   const start = async (crash: boolean) => go(world.name, (await api.start({ world: world.name, preset: choice!.key, crash })).id);
   const stamp = async (crash = false) => {
-    if (!r || !remedies) return;
-    for (const g of remedies.groups.filter(payable)) await api.approve(r.id, g.group, g.seal, crash);
-    setNudge((n) => n + 1);
+    if (!r) return;
+    try {
+      for (const g of (remedies ?? await api.remedies(r.id)).groups.filter(payable)) await api.approve(r.id, g.group, g.seal, crash);
+    } finally { setNudge((n) => n + 1); } // also after a refusal: the next stamp needs the list as it is now
   };
   const own = () => { setChoice(null); setTouched(false); go(world.name); };
   const guided = useGuide({ on: scene, team: crew ? team : null, world, choice, decisions, live, recall: r, shown, remedies, waiting: paying.waiting, moving, view, room, walking, narrow: phone, start, stamp, own, see: phone ? setDiagram : setMap });
@@ -108,8 +109,8 @@ export function Desk({ world, asked, crew, go, look }: Props) {
   const hello = guided.step === "hello", talks = speaks && !who;
   const free = useMemo(() => (
     low ? { left: talks && !walking ? Math.min(300, w * 0.42) + 20 : 0, top: hello ? 96 : guided.held >= 0 && !who ? 118 : 56, right: who && r ? Math.min(416, w * 0.52) : 0, bottom: walking ? 8 : 36 }
-      : phone ? { left: 0, top: hello ? 104 : 0, right: 0, bottom: talks ? box + 42 : 28 }
-      : { left: walking ? 0 : Math.min(440, w * 0.36), top: walking ? 0 : 74, right: who && r ? Math.min(600, w * 0.36) : 0, bottom: (speaks || map) && !who ? 158 : 14 }), [low, phone, w, who, r, speaks, talks, hello, guided.held >= 0, box, map, walking]);
+      : phone ? { left: 0, top: hello ? 104 : view === "crew" ? 64 : 0, right: 0, bottom: talks ? box + 42 : 28 }
+      : { left: walking ? 0 : Math.min(440, w * 0.36), top: walking ? 0 : 74, right: who && r ? Math.min(600, w * 0.36) : 0, bottom: (speaks || map) && !who ? 158 : 14 }), [low, phone, w, who, r, speaks, talks, hello, guided.held >= 0, box, map, walking, view === "crew"]);
   // While the Investigator works, the walls show what it is reading or testing.
   const seen = searching ? [...team.lines].reverse().find((l) => l.data.ok && (l.data.tool === "read_document" || l.data.tool === "try_edit" || l.data.tool === "propose")) : undefined;
   const walls2 = useMemo(() => {
@@ -183,10 +184,10 @@ export function Desk({ world, asked, crew, go, look }: Props) {
       <main className="sheet glass" ref={sheet} data-glass>
         {crew && !r ? (
           <section className="run">
-            <div className="heading"><h2>{team.run?.status === "declined" && team.done ? "The crew found nothing to correct" : team.run?.status === "failed" ? "The crew had to stop" : "The crew is looking for the cause"}</h2><button className="again" onClick={() => go(world.name)}>{team.done ? "Report something else" : "Start over"}</button></div>
+            <div className="heading"><h2>{team.lost ? "There is nothing at this address" : team.run?.status === "declined" && team.done ? "Nothing to correct" : team.run?.status === "failed" ? "The crew had to stop" : "The crew looks for the cause"}</h2><button className="again" onClick={() => go(world.name)}>Start over</button></div>
             {team.run && <blockquote className="complaint">{team.run.report}</blockquote>}
-            <Roster team={team} />
-            {team.error && <p className="error">{team.error}</p>}
+            {team.lost ? <p>This run was deleted, or the address has a typing error.</p> : <Roster team={team} />}
+            {team.error && !team.lost && <p className="error">{team.error}</p>}
             {team.run?.status === "failed" && <p className="error">{CREW_FAILED[team.run.error ?? ""] ?? CREW_FAILED.internal}</p>}
             {!team.run && !team.error && <p className="quiet" role="status">Calling the crew.</p>}
             {team.run && <CrewLog team={team} follow={!phone} />}
@@ -197,14 +198,14 @@ export function Desk({ world, asked, crew, go, look }: Props) {
           <>
             {!(scene && phone && guided.tour) && <h1>{PROMISE}</h1>}
             {scene && loading}
-            {guided.tour && <p className="lead">{["No", "One", "Two", "Three", "Four"][Object.values(CAST[world.name] ?? {}).filter(Boolean).length]} AI agents decided {count(world.decisions, "case")} for this company. Then a fact they relied on turned out to be wrong. {scene ? "Follow Remy, or report a mistake yourself." : "Report it, or choose one that we know."}</p>}
+            {guided.tour && <p className="lead">{["No", "One", "Two", "Three", "Four"][Object.values(CAST[world.name] ?? {}).filter(Boolean).length]} AI agents decided {count(world.decisions, "case")} for this company. Then a fact they relied on turned out to be wrong. {scene ? <b>{guided.step === "hello" ? "Press “Yes, show me” to follow one case, or report a mistake here." : "Follow Remy through one case, or report a mistake here."}</b> : "Report it, or choose one that we know."}</p>}
             <Start world={world} tour={guided.tour} onStart={(id) => go(world.name, id)} onCrew={(id) => go(world.name, `crew/${id}`)} choice={choice?.key ?? "own"} onChoose={(c) => { setChoice(c); setTouched(true); guided.leave(); }} />
           </>
         ) : r ? (
           <section className="run">
             <div className="heading"><h2>{crew ? "Found by the crew" : r.title}</h2><button className="again" onClick={() => go(world.name)}>Start over</button></div>
             {crew && team.run && <blockquote className="complaint">{team.run.report}</blockquote>}
-            {crew && <Roster team={team} />}
+            {crew && !(shown && team.done) && <Roster team={team} />}
             {crew && shown && working && <CrewNow team={team} />}
             <Diff before={r.source.before} after={r.source.after} near={70} />
             {r.source.edits > 1 && <p className="quiet">This is one of {r.source.edits} corrected documents in this recall.</p>}
@@ -222,7 +223,12 @@ export function Desk({ world, asked, crew, go, look }: Props) {
               </details>
             )}
           </section>
-        ) : <p className={live.error ? "error" : "quiet"} role="status">{live.error ?? "Loading the recall."}</p>}
+        ) : (
+          <section className="run">
+            <div className="heading"><h2>{live.lost ? "There is nothing at this address" : "Loading the recall"}</h2><button className="again" onClick={() => go(world.name)}>Start over</button></div>
+            {live.lost ? <p>This recall was deleted, or the address has a typing error.</p> : live.error && <p className="error" role="status">{live.error}</p>}
+          </section>
+        )}
         <Foot />
       </main>
       {scene && (

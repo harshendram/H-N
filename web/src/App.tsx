@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, type World } from "./api";
 import adaption from "./logos/adaption.svg";
-import { Desk, sceneCode } from "./Desk";
+import { Desk, PROMISE, sceneCode } from "./Desk";
 import { Evidence } from "./Evidence";
 import { SystemPage } from "./SystemPage";
 import { prepare } from "./world/pack";
@@ -36,6 +36,7 @@ export type Look = { flat: boolean; able: boolean; note: string | null; setFlat:
 
 function useLook(): Look {
   const [flat, set] = useState(() => !able || kept("view") === "flat"), [note, setNote] = useState<string | null>(null);
+  useEffect(() => { const t = note ? window.setTimeout(() => setNote(null), 10_000) : 0; return () => clearTimeout(t); }, [note]);
   return { flat, able, note, setFlat: (v, why) => { set(v); setNote(why ?? null); if (!why) keep("view", v ? "flat" : "3d"); } };
 }
 
@@ -70,10 +71,23 @@ export function App() {
         <Event />
         {company && look.able && <button className="view" data-glass onClick={() => look.setFlat(!look.flat)}>{look.flat ? "3D view" : "Flat view"}</button>}
       </header>
-      {error && <p className="error problem" role="alert">{error}</p>}
+      {error && !company && <p className="error problem" role="alert">{error}</p>}
       {look.note && company && <p className="problem" role="status">{look.note}</p>}
-      {company ? world && <Desk key={world.name} world={world} asked={recall} crew={crew} go={go} look={look} />
+      {company ? world ? <Desk key={world.name} world={world} asked={recall} crew={crew} go={go} look={look} /> : <Waiting flat={look.flat} error={error} />
         : <main className="reading">{page === "system" ? <SystemPage recall={recall} go={go} /> : <Evidence />}<Foot /></main>}
+    </div>
+  );
+}
+
+/** The first words, before the server has answered. They stand where the panel will be. */
+function Waiting({ flat, error }: { flat: boolean; error: string | null }) {
+  return (
+    <div className={`desk ${flat ? "inflat" : "in3d"}`}>
+      {!flat && <div className="house" />}
+      <main className="sheet glass" data-glass>
+        <h1>{PROMISE}</h1>
+        {error ? <p className="error" role="alert">{error} This page keeps trying.</p> : <p className="quiet" role="status">Loading the decisions.</p>}
+      </main>
     </div>
   );
 }

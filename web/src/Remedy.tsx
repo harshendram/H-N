@@ -10,7 +10,7 @@ const NAMES: Record<GroupName, [string, string]> = {
 };
 // Where the remedy is a reopened case, not money.
 const TICKETS: Partial<Record<GroupName, [string, string]>> = {
-  direct: ["Must be patched sooner", "The corrected score calls for faster action. Approving reopens these cases."],
+  direct: ["Must be patched sooner", "The corrected text calls for faster action. With your approval, the work is reopened."],
   knock_on: ["Pushed back by an earlier wrong decision", "A false emergency used up the team's one emergency change, and a real problem had to wait."],
   both: ["Affected twice", "One score was wrong, and that decision also pushed back another one."],
   no_payment: ["Rushed without need", "These could have waited. The work is done, so there is nothing to undo."],
@@ -97,7 +97,7 @@ function GroupCard({ recall, world, group: g, open, onApprove, onPick }: {
           {draft > 0
             ? <>
                 <button className="go" disabled={!open || busy} onClick={() => go(false)}>{world.money ? `Approve ${count(draft, "payment")}` : `Reopen for ${count(draft, ...world.who)}`}</button>
-                <button disabled={!open || busy} onClick={() => go(true)}>Approve, and kill the worker while it {world.money ? "pays" : "works"}</button>
+                <button disabled={!open || busy} onClick={() => go(true)}>Approve, and kill the worker</button>
               </>
             : <p className="paid">{paid === g.people.length ? `Done for ${count(paid, ...world.who)}` : `Working… ${paid} of ${g.people.length}. If a worker has died, its orders are sent again after 8 seconds.`}</p>}
           {world.money && letter === null && <button onClick={read}>Read the letter</button>}

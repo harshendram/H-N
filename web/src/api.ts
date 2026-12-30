@@ -75,7 +75,9 @@ export type Question = { model: string; effort: string; system: string; user: st
 // Empty when the API serves this page itself. On Amplify, the page and the API have different addresses.
 export const API = `${import.meta.env.VITE_API}/api`;
 
-export class ApiError extends Error {}
+export class ApiError extends Error {
+  constructor(message: string, readonly status = 0) { super(message); }
+}
 
 async function call<T>(path: string, body?: unknown): Promise<T> {
   let reply: Response;
@@ -84,11 +86,11 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
     });
   } catch {
-    throw new ApiError("The server cannot be reached. Check your connection and try again.");
+    throw new ApiError("The server cannot be reached. Please check your connection.");
   }
   if (!reply.ok) {
     const detail = (await reply.json().catch(() => null))?.detail;
-    throw new ApiError(typeof detail === "string" ? detail : "Something went wrong. Please try again.");
+    throw new ApiError(typeof detail === "string" ? detail : "Something went wrong. Please try again.", reply.status);
   }
   return reply.json();
 }

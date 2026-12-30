@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { api, count, money, type Correction, type Decision, type Group, type Person, type Recall, type Remedies, type Trace, type World } from "./api";
+import { ApiError, api, count, money, type Correction, type Decision, type Group, type Person, type Recall, type Remedies, type Trace, type World } from "./api";
 import type { Mark } from "./Field";
 import type { RoomName } from "./world/build";
 import type { View } from "./world/home";
@@ -19,22 +19,22 @@ export type Step = "hello" | "claim" | "ask" | "fix" | "one" | "weighed" | "work
 
 /** One stored case with everything the agents said about it. */
 type Told = { person: Person; recall: string; step: string; case_: string; corrected: Record<string, Trace> };
-function useStory(world: World, choice: Correction | null, on: boolean): Told | null {
-  const [told, setTold] = useState<Told | null>(null), step = choice && STORY[`${world.name}/${choice.key}`]?.step;
+function useStory(world: World, choice: Correction | null, on: boolean): [told: Told | null, failed: boolean, retry: () => void] {
+  const [told, setTold] = useState<Told | null>(null), [failed, setFailed] = useState(false), [tries, setTries] = useState(0), step = choice && STORY[`${world.name}/${choice.key}`]?.step;
   useEffect(() => {
-    setTold(null);
+    setTold(null); setFailed(false);
     if (!on || !step || !choice) return;
     let stop = false;
     (async () => {
       const [shown, all] = await Promise.all([api.showcase(), api.decisions(world.name)]), recall = shown.find((r) => r.world === world.name && r.title === choice.title), who = all.find((d) => d[0] === step);
-      if (!recall || !who) return;
+      if (!recall || !who) throw new Error("no such case");
       const person = await api.person(recall.id, who[2]), changed = person.steps.filter((s) => s.case === who[1] && s.verdict === "changed");
       const traces = await Promise.all(changed.map((s) => api.trace(recall.id, s.id)));
       if (!stop) setTold({ person, recall: recall.id, step, case_: who[1], corrected: Object.fromEntries(traces.map((t) => [t.agent, t])) });
-    })().catch(() => {}); // without it the visitor still has the panel
+    })().catch(() => { if (!stop) setFailed(true); }); // without it the visitor still has the panel
     return () => { stop = true; };
-  }, [world, choice, step, on]);
-  return told;
+  }, [world, choice, step, on, tries]);
+  return [told, failed, useCallback(() => setTries((n) => n + 1), [])];
 }
 
 const dollars = (v: unknown) => (typeof v === "number" ? v.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: v % 1 ? 2 : 0 }) : "");
@@ -68,8 +68,8 @@ export type Guided = { step: Step; tour: boolean; done: number; says: Say[]; vie
 
 export function useGuide(q: Input): Guided {
   const { world: w, live, recall: r, team } = q, crewed = Boolean(team), [asked, setAsked] = useState<CrewName | null>(null);
-  const [step, setStep] = useState<Step>("hello"), [talk, setTalk] = useState<{ job: Job; side: -1 | 1 } | null>(null), [help, setHelp] = useState(true), [busy, setBusy] = useState(false), [broke, setBroke] = useState(false);
-  const told = useStory(w, q.choice, q.on), cast = CAST[w.name] ?? CAST.airline!;
+  const [step, setStep] = useState<Step>("hello"), [talk, setTalk] = useState<{ job: Job; side: -1 | 1 } | null>(null), [help, setHelp] = useState(true), [busy, setBusy] = useState(false), [broke, setBroke] = useState(false), [oops, setOops] = useState<string | null>(null);
+  const [told, noCase, retry] = useStory(w, q.choice, q.on), cast = CAST[w.name] ?? CAST.airline!;
   const at = useMemo(() => q.decisions.findIndex((d) => d[0] === told?.step), [q.decisions, told]);
   useEffect(() => { setStep("hello"); setTalk(null); }, [w.name]);
   // Whoever starts a recall gets told what happens, also after having looked around alone.
@@ -99,11 +99,11 @@ export function useGuide(q: Input): Guided {
   const says: Say[] = [];
   const guide = (key: string, text: ReactNode, ...buttons: NonNullable<Say["buttons"]>) => says.push({ who: "guide", key, text, buttons });
   const off = { label: "Look around alone", go: () => setStep("off") }, bank = q.remedies?.bank;
-  const act = (f: () => Promise<void>) => async () => { setBusy(true); try { await f(); } finally { setBusy(false); } };
+  const act = (f: () => Promise<void>) => async () => { if (busy) return; setBusy(true); setOops(null); try { await f(); } catch (e) { setOops(e instanceof ApiError ? e.message : "Something went wrong. Please try again."); setBroke(false); } finally { setBusy(false); } };
   let view: View | null = null, held = -1, becomes: string | null = null;
   const story = q.choice && STORY[`${w.name}/${q.choice.key}`], tour = step !== "off" && step !== "run" && Boolean(story);
   if (q.on && !r && tour && step === "hello") { view = "whole"; guide(step, story!.hello, { label: "Yes, show me", go: () => setStep("claim"), main: true }, off); }
-  if (q.on && !r && tour && step !== "hello" && (!told || at < 0)) guide("wait", <>One moment, I am fetching the case.</>, off);
+  if (q.on && !r && tour && step !== "hello" && (!told || at < 0)) { if (noCase) guide("nocase", <>I cannot fetch the case right now. Please try again, or look around alone.</>, { label: "Try again", go: retry, main: true }, off); else guide("wait", <>One moment, I am fetching the case.</>, off); }
   if (q.on && !r && tour && told && at >= 0) {
     const d = q.decisions[at]!, tally = told.corrected[Object.keys(told.corrected).at(-1)!]?.corrected, best = tally && told.person.steps.find((s) => s.id === told.step)?.evidence.corrected?.slice().sort((a, b) => b.n - a.n)[0];
     if (step === "claim") { view = "room:archive"; held = at; guide(step, <>Every capsule is one decision. This one is about {told.person.name}: <b>{d[5]}</b>. Let us ask the agents.</>, { label: "Ask the agents", go: () => { setStep("ask"); }, main: true }, off); }
@@ -113,15 +113,15 @@ export function useGuide(q: Input): Guided {
     if (step === "weighed") { view = "room:desk"; held = at; becomes = best?.label ?? null; guide(step, <>Different. {best && <>{best.n} of {told.person.steps.find((s) => s.id === told.step)!.evidence.corrected!.reduce((a, b) => a + b.n, 0)} new answers say <b>{best.label}</b>. </>}So this decision goes to your desk. Now all {w.decisions}?</>, { label: `Check all ${w.decisions}`, go: () => setStep("worker"), main: true }); }
     if (step === "worker") { view = "cabin"; guide(step, <>One of these two programs does the work on our server. If you like, we really stop it halfway.</>, { label: busy ? "Starting…" : "Start, and stop worker 1 halfway", go: act(() => q.start(true)), main: true }, { label: "Just start", go: act(() => q.start(false)) }); }
   }
-  if (q.on && team && step === "run" && (!r || (q.shown && !team.done))) {
-    const last = team.lines.at(-1), end = team.run?.status, back = { label: "Report something else", go: q.own, main: true };
+  if (q.on && team?.run && step === "run" && (!r || (q.shown && !team.done))) {
+    const last = team.lines.at(-1), end = team.run.status, back = { label: "Report something else", go: q.own, main: true };
     if (team.dead) guide("crew/dead", <>The worker of the crew is gone. Another one takes over, reads the log and goes on where the first one stopped.</>);
-    else if (r) guide("crew/after", <>The recall is finished. Now three of the crew work side by side: one doubts the result, one explains what is unclear, and two argue about the letter.</>);
+    else if (r) guide("crew/after", w.money ? <>The recall is finished. Now the other four go to work at the same time: one doubts the result, one explains what is unclear, and two argue about the letter.</> : <>The recall is finished. Now others of the crew check it: one doubts the result, and one explains what is unclear.</>);
     else if (team.done && end === "declined") guide("crew/no", <>Nothing was wrong here, and the crew says why. An agent that can say no is worth more than one that always finds something.</>, back);
     else if (team.done) guide("crew/failed", <>This time the crew had to stop. The panel says why, and nothing was changed.</>, back);
     else if (last?.key === "hand/engine") guide("crew/hand", <>The proof holds. Now the recall engine checks everybody who was decided with this text.</>);
     else if (last?.data.ok === false) guide("crew/refused", <>Code has just refused something. An agent's word is never enough here: it needs an exact edit, a real quote and a test.</>);
-    else if (!last) guide("crew/queue", <>Your report is in the queue. The next free place of a worker takes it.</>);
+    else if (!last && end === "queued") guide("crew/queue", <>Your report is in the queue. The next free place of a worker takes it.</>);
     else guide("crew/look", <>The Investigator looks for the cause. It can search, read and test. It cannot pay, approve or change anything.</>);
   }
   else if (q.on && r && step === "run") {
@@ -135,13 +135,13 @@ export function useGuide(q: Input): Guided {
     else if (bank && bank.paid > 0 && broke && bank.sent > bank.paid) guide("twice", <>{bank.sent} orders were sent for {count(bank.paid, "person", "people")}. <b>{w.money ? "Paid twice" : "Opened twice"}: {bank.twice}.</b> The number on each order makes sending it again harmless. Now report a mistake yourself, then five more agents go to work.</>, { label: "Report a mistake", go: q.own, main: true }, { label: "How is it built?", go: () => q.see(true) });
     else if (bank && bank.paid > 0) guide("paid", w.money ? <>{count(bank.paid, "person", "people")} paid, nobody twice. Now report a mistake yourself. Then five more agents go to work.</> : <>{count(bank.amount, "case")} reopened, none twice. Now report a mistake yourself. Then five more agents go to work.</>, { label: "Report a mistake", go: q.own, main: true }, { label: "How is it built?", go: () => q.see(true) });
     else if (s.owed && r.purpose !== "visitor" && team) guide("shared", <>{count(s.people_owed!, "person is", "people are")} owed <b>{w.money ? money(s.owed) : count(s.owed, "reopened case")}</b>. You saw a recorded run, so there is nothing to stamp. Send the crew yourself, then it is yours to decide.</>, { label: "Send the crew", go: q.own, main: true });
-    else if (s.owed && r.purpose === "visitor") guide("stamp", w.money ? <>{count(s.people_owed!, "person is", "people are")} owed <b>{money(s.owed)}</b>. Money moves only with your stamp.</> : <>{count(s.owed, "case")} should be reopened. That happens only with your stamp.</>, { label: busy ? "Stamping…" : "Stamp it", go: act(() => q.stamp(false)), main: true }, { label: "Stamp it, and stop the worker while it works", go: act(async () => { setBroke(true); await q.stamp(true); }) });
+    else if (s.owed && r.purpose === "visitor") guide("stamp", w.money ? <>{count(s.people_owed!, "person is", "people are")} owed <b>{money(s.owed)}</b>. Money moves only with your stamp.</> : <>{count(s.owed, "case")} should be reopened. That happens only with your stamp.</>, { label: busy ? "Stamping…" : "Stamp it", go: act(() => q.stamp(false)), main: true }, { label: "Stamp it, and stop the worker", go: act(async () => { setBroke(true); await q.stamp(true); }) });
     else if (!s.owed) guide("none", <>No decision was found to be different. {s.needs_person ? <>{count(s.needs_person, "person has", "people have")} an unclear case, so somebody has to look at it.</> : <>That is a result too.</>}</>, { label: "Report a mistake", go: q.own, main: true });
   }
   if (q.on && step === "off" && help) {
     const text = HELP(w)[q.walking && !q.room ? "walk" : q.room ? `room:${q.room}` as const : "whole"];
     if (text) guide(`help/${q.room}/${q.walking}`, text, { label: "Got it", go: () => setHelp(false) });
-    else if (!r && story && !q.room) guide("offer", <>Choose a mistake {q.narrow ? "below" : "on the left"}, or {CLICK.toLowerCase()} a room to look into it. I can also show you the case of {story.name}.</>, { label: "Show me the case", go: () => setStep("claim"), main: true }, { label: "Later", go: () => setHelp(false) });
+    else if (!r && !live.lost && story && !q.room) guide("offer", <>Choose a mistake {q.narrow ? "below" : "on the left"}, or {CLICK.toLowerCase()} a room to look into it. I can also show you the case of {story.name}.</>, { label: "Show me the case", go: () => setStep("claim"), main: true }, { label: "Later", go: () => setHelp(false) });
   }
   // The crew says what it writes into its log, and nothing else. Whoever is clicked introduces itself.
   if (q.on && asked) says.push({ who: { member: asked }, key: `hello/${asked}`, text: CREW[asked].hello, note: CREW[asked].name });
@@ -159,6 +159,9 @@ export function useGuide(q: Input): Guided {
   // If a recall corrects many documents, the wall shows the one that this case was decided with.
   const own = tour && !r && q.choice && q.choice.edits > 1 ? Object.values(told?.corrected ?? {}).find((t) => t.corrected && t.reads.some((x) => x.changed && x.kind === "source")) : null;
   const wall: Guided["wall"] = own ? [own.original.user, own.corrected!.user] : own === undefined ? "wait" : null;
+  const refused = says.find((x) => x.key === "worker" || x.key === "stamp");
+  if (oops && refused) refused.text = oops;
+
   return {
     wall, step, tour: tour && !r, done: r ? 6 : ["hello", "claim", "ask", "fix", "one", "weighed", "worker"].indexOf(step), says, view, held, becomes, marks, veiled: tour && !r && (step === "hello" || step === "claim" || step === "ask"),
     again: () => setStep("hello"), leave: () => setStep("off"),

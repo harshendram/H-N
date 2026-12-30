@@ -40,12 +40,12 @@ export function faces({ world: w, choice, recall: r, counts, dead, attempt, show
     : dead ? { title: `Worker ${attempt} stopped`, text: [["Worker 2 takes over when the claim on the job runs out."]] }
     : r ? { numbers: [{ n: num(checked), text: "checked" }, { n: num(differ), text: "different", color: BLUE }] }
     : { title: "On the scales", text: [["What was decided, and what would have been decided."]] };
-  const desk: Face = shown && s?.owed ? { numbers: [{ n: num(s.people_owed!), text: s.people_owed === 1 ? `${w.who[0]} affected` : `${w.who[1]} affected` }, w.money ? { n: money(s.owed), text: "owed", color: BLUE } : { n: num(s.owed), text: "cases to reopen", color: BLUE }, { n: num(counts.person), text: "unclear" }] }
+  const desk: Face = shown && s?.owed ? { numbers: [{ n: num(s.people_owed!), text: s.people_owed === 1 ? `${w.who[0]} affected` : `${w.who[1]} affected` }, w.money ? { n: money(s.owed), text: "owed", color: BLUE } : { n: num(s.owed), text: s.owed === 1 ? "case to reopen" : "cases to reopen", color: BLUE }, { n: num(counts.person), text: "unclear" }] }
     : shown ? { text: [["Nothing to put right."]] }
     : r ? { numbers: [{ n: num(differ), text: "would be different", color: BLUE }, { n: num(counts.person), text: "unclear" }] }
-    : { text: [[w.money ? "Nothing is paid before you approve it." : "Nothing is reopened before you approve it.", 3]] };
+    : { text: [[w.money ? "Nothing is paid before you approve it." : "Nothing is reopened without you.", 3]] };
   const cashier: Face = bank && bank.paid > 0
-    ? { numbers: [{ n: w.money ? money(bank.amount) : num(bank.amount), text: w.money ? `paid to ${count(bank.paid, "person", "people")}` : "cases reopened", color: GREEN }, { n: num(bank.twice), text: w.money ? "paid twice" : "opened twice" }] }
+    ? { numbers: [{ n: w.money ? money(bank.amount) : num(bank.amount), text: w.money ? `paid to ${count(bank.paid, "person", "people")}` : bank.amount === 1 ? "case reopened" : "cases reopened", color: GREEN }, { n: num(bank.twice), text: w.money ? "paid twice" : "opened twice" }] }
     : { text: [[w.money ? "Every payment is made once." : "Every case is reopened once.", 3]] };
   return {
     original: from ? { title: "The agents read", text: sentence(from[0]!, from[1]!, false) } : { title: "The agents read", text: [["The rule as it was. Choose it in the panel."]] },

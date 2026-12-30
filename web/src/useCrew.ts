@@ -31,7 +31,7 @@ export type Team = {
   run: CrewRun | null; lines: CrewLine[]; dead: boolean;
   recall: string | null; // the recall that the crew has started, once that has been told
   done: boolean; // everything that happened has been shown
-  error: string | null; rush: () => void;
+  error: string | null; lost: boolean; rush: () => void;
 };
 const FINAL = ["ready", "declined", "failed"];
 /** How long a line stays alone, so that it can be read. */
@@ -39,11 +39,11 @@ const pause = (l: CrewLine) => Math.min(3400, 550 + l.say.length * 19);
 
 /** Follows one crew and plays its log at a pace that a person can read. What came after the recall waits until `open`. */
 export function useCrew(id: string | null, open: boolean): Team {
-  const [run, setRun] = useState<CrewRun | null>(null), [lines, setLines] = useState<CrewLine[]>([]), [error, setError] = useState<string | null>(null), [left, setLeft] = useState(0);
+  const [run, setRun] = useState<CrewRun | null>(null), [lines, setLines] = useState<CrewLine[]>([]), [error, setError] = useState<string | null>(null), [lost, setLost] = useState(false), [left, setLeft] = useState(0);
   const queue = useRef<CrewLine[]>([]), free = useRef(open), hurry = useRef(false);
   free.current = open;
   useEffect(() => {
-    setRun(null); setLines([]); setError(null); setLeft(0);
+    setRun(null); setLines([]); setError(null); setLost(false); setLeft(0);
     queue.current = [];
     hurry.current = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!id) return;
@@ -54,7 +54,7 @@ export function useCrew(id: string | null, open: boolean): Team {
         const c = await api.crew(id, after);
         if (stop) return;
         after = c.log.at(-1)?.seq ?? after;
-        queue.current.push(...c.log);
+        queue.current.push(...c.log.map((l) => ({ ...l, say: l.say.replace(/\b1 cases that were\b/, "1 case that was") })));
         setRun({ ...c, log: [] });
         setLeft(queue.current.length);
         setError(null);
@@ -62,6 +62,7 @@ export function useCrew(id: string | null, open: boolean): Team {
       } catch (e) {
         if (stop) return;
         setError(e instanceof ApiError ? e.message : "Something went wrong.");
+        if (e instanceof ApiError && e.status === 404) { setLost(true); return; } // no such crew
         wait = 3000;
       }
       load = window.setTimeout(poll, wait);
@@ -85,7 +86,7 @@ export function useCrew(id: string | null, open: boolean): Team {
   const rush = useCallback(() => { hurry.current = true; }, []);
   const r = run?.id === id ? run : null, dead = lines.at(-1)?.kind === "worker_died";
   return {
-    run: r, lines, dead, error, rush, recall: r && lines.some((l) => l.key === "hand/engine") ? r.recall_id : null,
+    run: r, lines, dead, error, lost, rush, recall: r && lines.some((l) => l.key === "hand/engine") ? r.recall_id : null,
     done: Boolean(r && FINAL.includes(r.status) && left === 0 && lines.length > 0) || r?.status === "failed",
   };
 }

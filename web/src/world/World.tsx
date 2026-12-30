@@ -47,7 +47,7 @@ export default function World(p: Props) {
         t.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
       }
       settle(s, props.current, bubbles.current, el);
-      if (props.current.plan) pin(s, labels.current, bubbles.current, lines.current);
+      if (props.current.plan) pin(s, labels.current, bubbles.current, lines.current, props.current.free, el.clientWidth);
     };
     const size = new ResizeObserver(() => s.size(el.clientWidth, el.clientHeight, props.current.free));
     Promise.all([s.open((n) => { bytes += n; bar.current?.style.setProperty("--done", String(Math.min(1, bytes / TOTAL))); }), document.fonts.load('700 40px "Archivo Variable"')])
@@ -121,8 +121,10 @@ export default function World(p: Props) {
   const walk = useCallback((on: boolean, to?: RoomName) => {
     const r = ROOMS[to ?? "original"];
     stage.current?.enter(on, { x: r.x + 0.4, z: 2.25, floor: r.floor, yaw: 0 });
+    if (on) props.current.onPlan(false); // one view at a time
     props.current.onWalk(on);
   }, []);
+  useEffect(() => { if (p.plan && props.current.walking) walk(false); }, [p.plan, walk]);
   useEffect(() => {
     if (!walking) return;
     const field = (e: KeyboardEvent) => (e.target as HTMLElement).closest?.("input, textarea, select, dialog") || e.ctrlKey || e.metaKey || e.altKey;
@@ -185,6 +187,7 @@ export default function World(p: Props) {
   labels.current = parts.map((x) => [x.name, x.at]);
   useEffect(() => setPart(null), [p.plan]);
   const more = d ? p.decisions.filter((o) => o[2] === d[2]).length - 1 : 0, mark = d ? p.marks[shown] ?? "waiting" : "waiting";
+  // What the crew says is also in its log, which is read aloud there.
   return (
     <div className={`house ${here ? "ready" : ""}`}>
       <canvas ref={canvas} role="img" aria-label={`A house, cut open. Its archive holds one capsule for each of ${p.decisions.length} decisions, sorted by the result of the recall. The panel holds the same information as text.`}
@@ -219,7 +222,7 @@ export default function World(p: Props) {
             {s.buttons && s.buttons.length > 0 && <div className="row">{s.buttons.map((b) => <button key={b.label} className={b.main ? "go" : ""} onClick={b.go}>{b.label}</button>)}</div>}
           </section>
         ) : (
-          <div key={s.key} className="say glass" data-glass role="status" ref={(e) => { if (e) bubbles.current.set(s.key, e); else bubbles.current.delete(s.key); }}>
+          <div key={s.key} className="say glass" data-glass {...(typeof s.who === "object" && "member" in s.who && !s.key.startsWith("hello") ? { "aria-hidden": true } : { role: "status" })} ref={(e) => { if (e) bubbles.current.set(s.key, e); else bubbles.current.delete(s.key); }}>
             <p>{s.text}</p>
             {s.note && <p className="quiet">{s.note}</p>}
           </div>
@@ -227,7 +230,7 @@ export default function World(p: Props) {
       ))}
       {here && !p.who && (
         <div className="moves">
-          {(room || walking) && <button className="glass pill" data-glass onClick={() => { if (walking) walk(false); setRoom(null); }}>See the whole house</button>}
+          {(walking || (room && !p.plan)) && <button className="glass pill back" data-glass onClick={() => { if (walking) walk(false); setRoom(null); }}>See the whole house</button>}
           {!walking && <button className="glass pill" data-glass onClick={() => walk(true, room ?? undefined)}>Walk inside</button>}
           {p.moves}
         </div>
@@ -248,13 +251,14 @@ export function Remy() {
 }
 
 /** Keeps the labels of the live architecture on their things in the house. */
-function pin(s: Home, labels: [string, [number, number, number]][], elements: Map<string, HTMLElement>, lines: Map<string, SVGPathElement>) {
+function pin(s: Home, labels: [string, [number, number, number]][], elements: Map<string, HTMLElement>, lines: Map<string, SVGPathElement>, f: Free, wide: number) {
   const spots = new Map<string, { x: number; y: number }>(), boxes: { x: number; y: number; w: number; h: number }[] = [];
   for (const [name, point] of labels) {
     const e = elements.get(name), at = e && s.project(point);
     if (!e || !at) continue;
     // On a small screen two labels can meet. The later one then moves just below the other.
     const w = e.offsetWidth / 2, h = e.offsetHeight / 2;
+    at.x = Math.max(f.left + w + 6, Math.min(wide - f.right - w - 6, at.x));
     for (const b of boxes) if (Math.abs(at.x - b.x) < w + b.w + 6 && Math.abs(at.y - b.y) < h + b.h + 6) at.y = b.y + b.h + h + 6;
     boxes.push({ x: at.x, y: at.y, w, h });
     e.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -50%)`;
@@ -267,26 +271,17 @@ function pin(s: Home, labels: [string, [number, number, number]][], elements: Ma
 function settle(s: Home, p: Props, bubbles: Map<string, HTMLElement>, canvas: HTMLElement) {
   const wide = canvas.clientWidth, f = p.free, phone = wide < 700 && !f.left, talk = canvas.parentElement!.querySelector<HTMLElement>(".talk");
   const beside = !talk || talk.offsetLeft + talk.offsetWidth <= f.left, low = beside ? canvas.clientHeight - f.bottom : talk.offsetTop - 10; // sideways on a phone, the guide stands beside the picture
-  const taken: { x: number; y: number; w: number; h: number; top: number }[] = [];
+  const heads: { e: HTMLElement; x: number; y: number; w: number; h: number; top: number }[] = [], from = f.left + 10, to = wide - f.right - 10, roof = phone ? 58 : 78;
   for (const say of p.guided.says) {
     const e = bubbles.get(say.key);
     if (!e) continue;
     const w = e.offsetWidth, h = e.offsetHeight, member = (say.who as { member?: string }).member, a = member ? s.member(member) : s.agent((say.who as { job: string }).job, (say.who as { side: number }).side);
     if (!a) continue;
     if (member) { // the crew moves around, so its words are above its heads
-      const top = s.project([a.at[0], a.at[1] + 1.5, a.at[2]]), from = f.left + 10, to = wide - f.right - 10, hidden = !top || top.x < from - 20 || top.x > to + 20;
-      e.classList.toggle("away", hidden);
+      const top = s.project([a.at[0], a.at[1] + 1.5, a.at[2]]), hidden = !top || top.x < from - 20 || top.x > to + 20;
       e.classList.add("above");
-      if (hidden) continue;
-      let y = Math.max(phone ? 6 : 78, Math.min(low - h - 60, top.y - h - 12));
-      let x = Math.max(from, Math.min(to - w, top.x - w / 2));
-      for (const b of taken) if (Math.abs(x + w / 2 - b.x) < (w + b.w) / 2 + 8 && Math.abs(y + h / 2 - b.y) < (h + b.h) / 2 + 8) { // two at once: side by side, or one above the other
-        const beside = top.x < b.top ? b.x - b.w / 2 - w - 10 : b.x + b.w / 2 + 10;
-        if (beside >= from && beside + w <= to && top.x > beside + 22 && top.x < beside + w - 22) x = beside; else y = Math.max(phone ? 6 : 78, b.y - b.h / 2 - h - 10);
-      }
-      taken.push({ x: x + w / 2, y: y + h / 2, w, h, top: top.x });
-      e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-      e.style.setProperty("--tail", `${Math.max(22, Math.min(w - 22, top.x - x)).toFixed(1)}px`);
+      if (hidden) e.classList.add("away");
+      else heads.push({ e, w, h, top: top.x, x: Math.max(from, Math.min(to - w, top.x - w / 2)), y: Math.max(roof, Math.min(low - h - 60, top.y - h - 12)) });
       continue;
     }
     // Agents speak below their counter, so that the text on the wall stays free.
@@ -296,6 +291,20 @@ function settle(s: Home, p: Props, bubbles: Map<string, HTMLElement>, canvas: HT
     const left = f.left + 14, right = wide - f.right - 14, x = phone ? (wide - w) / 2 : Math.max(left, Math.min(right - w, at.x - w * 0.5)), y = Math.max(phone ? 8 : f.top, Math.min(low - h, at.y + 14));
     e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     e.style.setProperty("--tail", `${Math.max(26, Math.min(w - 26, at.x - x)).toFixed(1)}px`);
+  }
+  // Two of the crew at once: both move aside, as far as they still point at their speaker. If there is no room for two, only the newest stays.
+  const newest = heads.at(-1), [a, b] = heads.sort((x, y) => x.top - y.top);
+  let one = false;
+  if (a && b && a.x + a.w + 10 > b.x && Math.abs(a.y + a.h / 2 - b.y - b.h / 2) < (a.h + b.h) / 2 + 8) {
+    const need = a.x + a.w + 10 - b.x, left = Math.max(0, a.x - Math.max(from, a.top + 24 - a.w)), right = Math.max(0, Math.min(to - b.w, b.top - 24) - b.x);
+    if (left + right >= need) { const go = Math.min(left, Math.max(need / 2, need - right)); a.x -= go; b.x += need - go; }
+    else one = true;
+  }
+  for (const head of heads) {
+    const { e, x, y, w, top } = head;
+    e.classList.toggle("away", one && head !== newest);
+    e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    e.style.setProperty("--tail", `${Math.max(22, Math.min(w - 22, top - x)).toFixed(1)}px`);
   }
 }
 export type { Say };

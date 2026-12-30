@@ -26,7 +26,6 @@ export const IDEAS: Record<string, [short: string, report: string][]> = {
   ],
   patchdesk: [
     ["A corrected score", "The national database has corrected CVE-2026-145555. The base score is 7.5 (high), not 5.3, and the vector is AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H."],
-    ["An outdated rule", "The change board allows each team one emergency change in any 14 days, not 7. The patching policy was never updated."],
     ["Only a feeling", "I have a bad feeling about CVE-2024-3157. It should be critical. Please raise it."],
   ],
 };
@@ -45,9 +44,9 @@ function ReportForm({ world, onCrew }: { world: World; onCrew: (id: string) => v
   };
   return (
     <form className="report" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-      <label htmlFor="report">What went wrong? Five agents take it from here.</label>
+      <label htmlFor="report">What went wrong? Five agents find the cause.</label>
       <textarea id="report" value={text} maxLength={600} rows={3} onChange={(e) => setText(e.target.value)} placeholder={world.money ? "Name a passenger who was refused, or say which rule is wrong" : "Name a team, or say which score or rule is wrong"} />
-      <ul className="ideas" aria-label="Examples">{(IDEAS[world.name] ?? []).map(([short, t]) => <li key={short}><button type="button" aria-pressed={t === text} onClick={() => setText(t)}>{short}</button></li>)}</ul>
+      <ul className="ideas" aria-label="Examples"><li className="quiet" aria-hidden="true">Try</li>{(IDEAS[world.name] ?? []).map(([short, t]) => <li key={short}><button type="button" aria-pressed={t === text} onClick={() => setText(t)}>{short}</button></li>)}</ul>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="row">
         <button className="go" disabled={busy || text.trim().length < 12}>{busy ? "Calling the crew…" : "Send the crew"}</button>

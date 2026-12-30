@@ -638,7 +638,8 @@ async def showcase(pool: Pool) -> list[dict[str, Any]]:
     """Finished recalls that were run in full, with their audits."""
     rows = await pool.fetch(
         """select distinct on (world, title) id, world, title, stats, finished_at from recalls
-           where purpose = 'showcase' and status = 'review' order by world, title, finished_at desc"""
+           where purpose = 'showcase' and status = 'review' and finished_at is not null
+           order by world, title, finished_at desc"""
     )
     return [{**dict(r), "finished_at": r["finished_at"].isoformat()} for r in rows]
 

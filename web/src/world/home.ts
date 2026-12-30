@@ -17,7 +17,7 @@ export type Hit = { kind: "capsule"; i: number } | { kind: "robot"; k: number } 
 
 const room = (r: RoomName, side: number, up = 3): Shot => ({ at: [ROOMS[r].x, ROOMS[r].floor ? 5.45 : 1.7, -0.6], wide: ROOMS[r].to - ROOMS[r].from + 0.7, tall: 4.1, side, up });
 const SHOTS: Record<View, Shot> = {
-  whole: { at: [0.2, 4.5, 0.4], wide: 18.9, tall: 11.9, side: -11.5, up: 4.6 },
+  whole: { at: [0.2, 4.5, 0.4], wide: 18.9, tall: 11.9, side: -7, up: 4.6 }, // from further aside, the walls would hide half of what the boards say
   crew: { at: [0.35, 4.0, 0.4], wide: 19, tall: 10.6, side: -6, up: 3.4 },
   texts: { at: [0, 5.5, 0], wide: 17.2, tall: 5.4, side: -4, up: 3 },
   sorting: { at: [0.15, 4.0, 0], wide: 19.2, tall: 9.4, side: -7, up: 1.6 }, // low, so that the floor hides none of the boards below it
@@ -419,8 +419,7 @@ export class Home {
   member(name: string): Actor | undefined { return this.crew?.member(name); }
   /** The recall crew: who is where, who speaks, and whether its worker has stopped. */
   gather(places: Record<Member, Place> | null, speaks: string | null, asleep: boolean) {
-    const home: Record<Member, Place> = { investigator: "garden", challenger: "garden", examiner: "garden", correspondent: "garden", proofreader: "garden" };
-    this.crew?.gather(places ?? home, speaks, asleep, this.reduced);
+    this.crew?.gather(places, speaks, asleep, this.reduced);
     this.wake(true);
   }
   private stampAt() { return -1.02; }

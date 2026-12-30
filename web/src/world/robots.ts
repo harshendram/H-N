@@ -20,10 +20,11 @@ const MEMBERS = Object.keys(STAFF) as Member[];
 type Spot = [x: number, y: number, z: number, turn: number];
 /** Where each of them stands while it works in a room. */
 const SPOTS: Record<Exclude<Place, "garden">, Spot[]> = {
-  wall: [[-5.2, up(), 1.35, 2.5]], shelf: [[-6.7, 0, -1.55, 2.75]], scales: [[-1.62, up(), 0.95, 0.75], [1.68, up(), 1.15, -0.8]], desk: [[1.95, 0, 1.7, -0.6], [1.95, 0, 1.7, -0.6], [-1.95, 0, 1.55, 0.6]], table: [[-6.2, 0, 1.15, 0.9], [-6.2, 0, 1.15, 0.9], [-6.2, 0, 1.15, 0.9], [-6.2, 0, 1.2, 0.95], [-3.55, 0, 1.2, -0.95]],
+  wall: [[-5.2, up(), 1.35, 2.5]], shelf: [[-6.7, 0, -1.55, 2.75]], scales: [[-1.62, up(), 0.95, 0.75], [1.68, up(), 1.15, -0.8]], desk: [[1.95, 0, 1.7, -0.6]], table: [[-6.2, 0, 1.15, 0.9], [-6.2, 0, 1.15, 0.9], [-6.2, 0, 1.15, 0.9], [-6.2, 0, 1.2, 0.95], [-3.55, 0, 1.2, -0.95]],
 };
 function up() { return H.floors[1]!; }
-const garden = (i: number): Spot => [H.garden.from + i * H.garden.step, -0.235, H.garden.z + (i % 2 ? 0.32 : 0), 0.02 - 0.05 * i];
+/** Whoever has no work waits in the garden, but never in front of the room that the visitor looks into, or of a sign. */
+const garden = (i: number, view: string): Spot => [(view.includes("cashier") ? H.garden.cashier : view.includes("desk") ? H.garden.desk : H.garden.whole)[i]!, -0.235, H.garden.z + (i % 2 ? 0.25 : 0), 0.02 - 0.05 * i];
 
 /** Somebody in the house. Agents stand once in each room upstairs, `side` says in which. */
 export type Actor = { kind: string; job: Job | null; side: -1 | 0 | 1; at: Point; turn: number; size: number; bone: number; phase: number; droop: number; lively: number; toward: number; eyes: number };
@@ -62,7 +63,7 @@ export class Crew {
     for (const side of [-1, 1] as const) AGENTS.forEach((kind, i) => add(kind, [side * H.agents.at[i]!, above + H.agents.up, H.agents.z], 0, 1.1, side));
     for (const x of [-H.cabin.side / 2, H.cabin.side / 2]) add("engineer", [x, H.roof + 0.36, -1.0], 0, 1.08);
     add("cashier", [6.05, 0.36, -2.15]);
-    MEMBERS.forEach((m, i) => { const [x, y, z, turn] = garden(i); add(m, [x, y, z], turn, H.garden.size, 0, STAFF[m]); });
+    MEMBERS.forEach((m, i) => { const [x, y, z, turn] = garden(i, "whole"); add(m, [x, y, z], turn, H.garden.size, 0, STAFF[m]); });
     const [x, y, z, turn] = H.guide.whole as [number, number, number, number];
     add("guide", [x, y, z], turn, 1.3);
     for (const t of ["beam", "pan", "stamp", "needle"]) {
@@ -114,17 +115,19 @@ export class Crew {
 
   stamp() { this.stampAt = this.time; }
 
-  /** The guide is always where the visitor looks. */
-  send(where: keyof typeof H.guide, now = false) { this.move(this.guide, H.guide[where] as Spot, now); }
+  /** The guide is always where the visitor looks. The crew steps aside. */
+  send(where: keyof typeof H.guide, now = false) { this.move(this.guide, H.guide[where] as Spot, now); this.view = where; this.stand(now); }
   member(name: string): Actor | undefined { return this.actors.find((a) => a.kind === name && name in STAFF); }
   /** Everybody of the crew goes where their work is. */
-  gather(at: Record<Member, Place>, speaks: string | null, asleep: boolean, now = false) {
+  gather(at: Record<Member, Place> | null, speaks: string | null, asleep: boolean, now = false) { this.places = at; this.team = { speaks, asleep }; this.stand(now); }
+  private stand(now: boolean) {
     MEMBERS.forEach((m, i) => {
-      const where = at[m], spots = where === "garden" ? null : SPOTS[where];
-      this.move(this.member(m)!, spots ? spots[i] ?? spots[0]! : garden(i), now);
+      const where = this.places?.[m] ?? "garden", spots = where === "garden" ? null : SPOTS[where];
+      this.move(this.member(m)!, spots ? spots[i] ?? spots[0]! : garden(i, this.view), now);
     });
-    this.team = { speaks, asleep };
   }
+  private places: Record<Member, Place> | null = null;
+  private view = "whole";
   private team: { speaks: string | null; asleep: boolean } = { speaks: null, asleep: false };
 
   /** Robots do not walk. They hop: small, away, and there again. */

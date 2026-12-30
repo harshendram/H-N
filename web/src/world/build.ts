@@ -204,8 +204,8 @@ class Boards {
       const room = h - y - 0.06 * u, large = `720 100px ${FONT}`, fine = `560 100px ${FONT}`;
       const need = (big: number, small: number) => face.numbers!.map((q) => { g.font = large; const a = (g.measureText(q.n).width * big) / 100; g.font = fine; return Math.max(a, (g.measureText(q.text).width * small) / 100); });
       let big = Math.min(room * 0.62, 0.52 * u), small = Math.min(room * 0.24, 0.15 * u);
-      const gap = 0.2 * u, sum = (w: number[]) => w.reduce((a, b) => a + b, 0) + gap * (w.length - 1), k = Math.min(1, wide / sum(need(big, small)));
-      big *= k; small *= Math.max(k, 0.8);
+      const gap = 0.2 * u, sum = (w: number[]) => w.reduce((a, b) => a + b, 0) + gap * (w.length - 1), least = small * 0.8;
+      while (big > 8 && sum(need(big, small)) > wide) { big *= 0.97; small = Math.max(least, small * 0.97); }
       const widths = need(big, small), rest = Math.max(0, Math.min(0.3 * u, (wide - sum(widths)) / Math.max(1, widths.length - 1))), top = y + (room - big * 0.86 - small * 1.28) * 0.3;
       let x = left;
       face.numbers.forEach((q, i) => {

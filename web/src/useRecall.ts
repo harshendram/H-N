@@ -14,9 +14,10 @@ export type Live = {
   dead: boolean; // the worker has stopped, and no other one has noticed yet
   done: boolean; // everything that happened has been shown
   error: string | null;
+  lost: boolean; // no such recall
 };
 
-const EMPTY: Live = { recall: null, settled: new Map(), wave: 0, asked: 0, reused: 0, log: [], events: 0, worker: null, attempt: 1, dead: false, done: false, error: null };
+const EMPTY: Live = { recall: null, settled: new Map(), wave: 0, asked: 0, reused: 0, log: [], events: 0, worker: null, attempt: 1, dead: false, done: false, error: null, lost: false };
 const PACE = 420; // ms between two shown moments: stored answers settle faster than anyone can follow. A long story is told in larger steps
 
 function apply(live: Live, e: RecallEvent): Live {
@@ -60,7 +61,9 @@ export function useRecall(id: string | null): Live {
         }
       } catch (e) {
         if (stop) return;
-        setLive((l) => ({ ...l, error: e instanceof ApiError ? e.message : "Something went wrong." }));
+        const lost = e instanceof ApiError && e.status === 404;
+        setLive((l) => ({ ...l, lost, error: e instanceof ApiError ? e.message : "Something went wrong." }));
+        if (lost) return;
         wait = 3000;
       }
       timer = window.setTimeout(poll, wait);
