@@ -99,6 +99,6 @@ export function CrewFindings({ team }: { team: Team }) {
 /** What it took: read from the log, not estimated. */
 export function CrewCost({ team }: { team: Team }) {
   const l = team.lines, asked = l.filter((x) => x.data.model), usd = asked.reduce((a, x) => a + (x.data.usd ?? 0), 0), tools = l.filter((x) => x.data.tool).length, no = l.filter((x) => x.data.ok === false).length;
-  const seconds = l.length > 1 ? Math.round((Date.parse(l.at(-1)!.at) - Date.parse(l[0]!.at)) / 1000) : 0, models = [...new Set(asked.map((x) => x.data.model))];
+  const seconds = l.length ? Math.max(1, Math.round((Date.parse(l.at(-1)!.at) - Date.parse(l[0]!.at) + (l[0]!.data.ms ?? 0)) / 1000)) : 0, models = [...new Set(asked.map((x) => x.data.model))];
   return <p className="quiet">{count(asked.length, "question")} to {models.join(" and ") || "no model"}, {count(tools, "tool call")}, {no ? `${no} refused by code` : "none refused by code"}, {seconds} seconds, ${usd.toFixed(2)}. Nothing in this log was written by hand.</p>;
 }

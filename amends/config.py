@@ -22,7 +22,7 @@ if "DB_HOST" in os.environ:  # on AWS the password comes from Secrets Manager
     )
 else:
     DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://amends:amends@127.0.0.1:15432/amends")
-SITE_URL = os.environ.get("SITE_URL", "").rstrip("/")  # if the website lives elsewhere, this server only forwards to it
+SITE_URL = os.environ.get("SITE_URL", "").rstrip("/")  # if the website lives elsewhere, this server is only the API
 AZURE_BASE_URL = os.environ.get("AZURE_OPENAI_BASE_URL", "").rstrip("/")
 AZURE_API_KEY = os.environ.get("AZURE_OPENAI_API_KEY", "")
 # Adaption Labs hosts models of other makers behind the same kind of API. With a key, it checks our agents' work.

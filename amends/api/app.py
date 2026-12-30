@@ -15,7 +15,7 @@ from typing import Annotated, Any
 import asyncpg
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import JSONResponse, RedirectResponse, Response
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -646,15 +646,6 @@ async def showcase(pool: Pool) -> list[dict[str, Any]]:
 server = connect.build(lambda: app.state.pool, own_edits, config.SITE_URL)
 app.router.routes.extend(connect.routes(server))
 
-# Last, so that they never hide an API route.
-if config.SITE_URL:
-
-    @app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
-    async def moved(path: str) -> Response:
-        """The website has an address of its own."""
-        if path.startswith("api/"):
-            raise HTTPException(404)
-        return RedirectResponse(config.SITE_URL, 308)
-
-elif SITE.exists():
+# Last, so that it never hides an API route. If the website has an address of its own, there is only that one.
+if SITE.exists() and not config.SITE_URL:
     app.mount("/", StaticFiles(directory=SITE, html=True))

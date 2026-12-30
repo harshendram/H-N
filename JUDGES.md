@@ -6,8 +6,6 @@ Every claim we make, and how to check it. The first table needs only a browser.
 
 Site: https://main.d2pgnv4imf6l2c.amplifyapp.com
 
-The same version also runs directly on our API: https://tj9tcc0043.execute-api.us-east-1.amazonaws.com
-
 | Claim | How to check |
 |---|---|
 | A change that spreads to a later decision is followed | Recall **The outage bulletin was wrong** and open the person under **Two decisions changed**. This is rare: 1 of 105 later claims changed |

@@ -67,7 +67,7 @@ const environment = {
   DB_HOST: database.dbInstanceEndpointAddress,
   BUDGET_TOTAL_USD: "45", // building the demo on a laptop used part of the 60 dollars
   BUDGET_VISITOR_DAY_USD: "5",
-  SITE_URL: process.env.SITE_URL ?? "", // the API's own address only forwards to the website
+  SITE_URL: process.env.SITE_URL ?? "", // the website lives there. The API has an address of its own, but shows no pages
 };
 const hidden = {
   DB_PASSWORD: ecs.Secret.fromSecretsManager(login, "password"),
@@ -131,7 +131,7 @@ const link = new gateway.VpcLink(stack, "Link", {
   subnets: { subnetType: ec2.SubnetType.PRIVATE_ISOLATED },
   securityGroups: [door],
 });
-const http = new gateway.HttpApi(stack, "Http", {
+const front = (id: string) => new gateway.HttpApi(stack, id, {
   apiName: "amends",
   // Browsers call the API directly, not through Amplify: behind a proxy, all visitors would share one address and
   // so one daily limit.
@@ -150,8 +150,8 @@ const http = new gateway.HttpApi(stack, "Http", {
     ),
   }),
 });
-const stage = http.defaultStage!.node.defaultChild as gateway.CfnStage;
-stage.defaultRouteSettings = { throttlingBurstLimit: 200, throttlingRateLimit: 100 };
+const http = front("Gate"), doors = process.env.KEEP_OLD_DOOR ? [http, front("Http")] : [http];
+for (const d of doors) (d.defaultStage!.node.defaultChild as gateway.CfnStage).defaultRouteSettings = { throttlingBurstLimit: 200, throttlingRateLimit: 100 };
 
 new cdk.CfnOutput(stack, "Url", { value: http.apiEndpoint });
 new cdk.CfnOutput(stack, "ClusterName", { value: cluster.clusterName });

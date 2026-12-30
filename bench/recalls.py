@@ -1,6 +1,6 @@
 """Collect the totals of the five shared recalls from the public site. Needs no key and no database.
 
-python -m bench.recalls https://tj9tcc0043.execute-api.us-east-1.amazonaws.com
+python -m bench.recalls API_ADDRESS
 """
 
 import json
