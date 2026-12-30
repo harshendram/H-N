@@ -185,8 +185,8 @@ real decision. [Open it](https://main.d2pgnv4imf6l2c.amplifyapp.com); no login i
 |---|---|
 | ![The Investigator explains its finding while its log runs along the left side](docs/images/crew-at-work.jpg) | ![The desk after a recall: 116 people are owed $12,556.58 and 11 decisions are unclear](docs/images/your-decision.jpg) |
 | **The crew at work.** The Investigator searches, reads, tests a one-word edit on one person, and proposes it. Every line opens the exact question and answer. | **Your decision.** Results wait for a stamp. The panel shows what the Challenger, the Examiner and the Proofreader added. |
-| ![The full trace of one decision with everything the agent read and the difference between both questions](docs/images/trace.jpg) | ![The live architecture diagram with numbers from the database](docs/images/live-architecture.jpg) |
-| **The full trace.** What each agent read, what differs between the two questions, every answer, and the chance of such a gap by luck. | **Live architecture.** The diagram takes its numbers from the running system. A link lights up only when something happened. |
+| ![The full trace of one decision with everything the agent read and the difference between both questions](docs/images/trace.jpg) | ![The house as a live architecture view with numbers from the database](docs/images/live-architecture.jpg) |
+| **The full trace.** What each agent read, what differs between the two questions, every answer, and the chance of such a gap by luck. | **Live architecture.** The house shows its parts, with numbers from the running system. The same view also comes as a diagram. A link lights up only when something happened. |
 
 **Try it in two minutes**
 

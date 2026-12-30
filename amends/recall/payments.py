@@ -42,7 +42,7 @@ async def approve(pool: asyncpg.Pool, recall_id: str, group: str, seen: str, *, 
 
 
 class Bank:
-    """A simulated bank with its own table. It keeps only the first transfer for each key."""
+    """The bank of the demo desk, with its own table. It keeps only the first transfer for each key."""
 
     def __init__(self, pool: asyncpg.Pool) -> None:
         self.pool = pool

@@ -150,7 +150,7 @@ create table if not exists outbox (
   crash        boolean not null default false     -- die after the bank has paid, before we note it down
 );
 
--- The simulated bank. It has its own table and accepts each key once.
+-- The bank of the demo desk. It has its own table and accepts each key once.
 create table if not exists bank_transfers (
   key          text primary key,
   subject_id   text not null,
