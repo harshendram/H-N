@@ -51,7 +51,11 @@ async def nothing(con, request):
 
 async def main() -> None:
     pool = await asyncpg.create_pool(
-        config.DATABASE_URL, min_size=1, max_size=8, init=db._setup, server_settings={"default_transaction_read_only": "on"}
+        config.DATABASE_URL,
+        min_size=1,
+        max_size=8,
+        init=db._setup,
+        server_settings={"default_transaction_read_only": "on"},
     )
     ledger.save_request = nothing  # every question is in the ledger already, and this connection cannot write
     out: dict = {"looks": {}, "answers": {}, "recalls": {}}
@@ -125,7 +129,10 @@ async def case(pool, recall, settled) -> dict:
             "corrected": named(label, r and r.evidence.get("corrected")),
             "original": named(label, r and r.evidence.get("control")),
         })  # fmt: skip
-    return {"person": await pool.fetchval("select name from subjects where world = 'airline' and id = $1", who), "steps": found}
+    return {
+        "person": await pool.fetchval("select name from subjects where world = 'airline' and id = $1", who),
+        "steps": found,
+    }
 
 
 def named(label, counts):

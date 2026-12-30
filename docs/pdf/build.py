@@ -57,7 +57,9 @@ const s=document.createElement("pre");s.id="measured";s.textContent=JSON.stringi
 
 
 def browser(*args: str) -> str:
-    exe = next((found for b in (os.environ.get("BROWSER_EXE", ""), *BROWSERS) if b and (found := shutil.which(b))), None)
+    exe = next(
+        (found for b in (os.environ.get("BROWSER_EXE", ""), *BROWSERS) if b and (found := shutil.which(b))), None
+    )
     if exe is None:
         sys.exit("No Edge or Chrome found. Set BROWSER_EXE to its path.")
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
@@ -98,7 +100,11 @@ def page_frame(name: str, title: str, body: str) -> str:
     for tag, rest in zip(parts[1::2], parts[2::2], strict=True):
         k += 1
         foot = "" if "cover" in tag else f'<div class="foot"><span>{title}</span><b>{k}</b></div>'
-        sky = f'<div class="sky" style="background-image:url({(SRC / "img/house.jpg").as_uri()})"></div>' if "photo" in tag else ""
+        sky = (
+            f'<div class="sky" style="background-image:url({(SRC / "img/house.jpg").as_uri()})"></div>'
+            if "photo" in tag
+            else ""
+        )
         out += [tag, sky, top, rest.replace("</section>", foot + "</section>", 1)]
     return "".join(out)
 
@@ -109,16 +115,26 @@ def fonts(work: Path) -> str:
     from fontTools.varLib.instancer import instantiateVariableFont
 
     css = []
-    for weight, width, style in [*((w, 100, "normal") for w in (400, 520, 620, 680)), (660, 108, "normal"), (720, 116, "normal"), (400, 100, "italic"), (640, 106, "italic")]:
+    for weight, width, style in [
+        *((w, 100, "normal") for w in (400, 520, 620, 680)),
+        (660, 108, "normal"),
+        (720, 116, "normal"),
+        (400, 100, "italic"),
+        (640, 106, "italic"),
+    ]:
         file = work / f"archivo-{weight}-{width}-{style}.ttf"
         if not file.exists():
-            font = instantiateVariableFont(TTFont(FONT / f"archivo-latin-standard-{style}.woff2"), {"wght": weight, "wdth": width}, inplace=True)
+            font = instantiateVariableFont(
+                TTFont(FONT / f"archivo-latin-standard-{style}.woff2"), {"wght": weight, "wdth": width}, inplace=True
+            )
             font.flavor = None
             for record in font["name"].names:  # one name for each cut, or the printer mixes them up
                 if record.nameID in (1, 4, 6, 16):
                     record.string = f"Archivo{weight}w{width}{style}"
             font.save(file)
-        css.append(f'@font-face{{font-family:"Archivo Variable";src:url({file.as_uri()});font-weight:{weight};font-stretch:{width}%;font-style:{style}}}')
+        css.append(
+            f'@font-face{{font-family:"Archivo Variable";src:url({file.as_uri()});font-weight:{weight};font-stretch:{width}%;font-style:{style}}}'
+        )
     return "".join(css)
 
 
@@ -126,7 +142,11 @@ def make(name: str, work: Path) -> None:
     file, title, pages, (w, h) = DOCS[name]
     names = context()
     body = page_frame(name, f"Amends: {title}", fill((SRC / f"{name}.html").read_text(encoding="utf-8"), names))
-    css = fonts(work) + (SRC / "style.css").read_text(encoding="utf-8") + (f"@page{{size:{w}mm {h}mm}}" if name == "poster" else "")
+    css = (
+        fonts(work)
+        + (SRC / "style.css").read_text(encoding="utf-8")
+        + (f"@page{{size:{w}mm {h}mm}}" if name == "poster" else "")
+    )
     doc = (
         f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Amends: {html.escape(title)}</title><meta name="author" content="{TEAM}">'
         f'<style>{css}</style><!--measure--></head><body class="{name}">{body}</body></html>'
@@ -134,13 +154,19 @@ def make(name: str, work: Path) -> None:
     source, probe = work / f"{name}.html", work / f"{name}-probe.html"
     source.write_text(doc, encoding="utf-8")
     probe.write_text(doc.replace("<!--measure-->", MEASURE.replace("WIDTH", str(w)), 1), encoding="utf-8")
-    seen = re.search(r'<pre id="measured">(.*?)</pre>', browser("--window-size=1400,1000", "--dump-dom", probe.as_uri()), re.S)
+    seen = re.search(
+        r'<pre id="measured">(.*?)</pre>', browser("--window-size=1400,1000", "--dump-dom", probe.as_uri()), re.S
+    )
     if not seen:
         sys.exit(f"{name}: could not measure the pages")
     found = json.loads(html.unescape(seen[1]))
     limit = h - (14.5 if name != "poster" else 22)
     bad = [f"page {k} reaches {low} mm of {limit}" for k, low, wide, _ in found["pages"] if low > limit]
-    bad += [f"page {k}: {who} is {wide} mm wide" for k, _, wide, who in found["pages"] if wide > w - (17.5 if name != "poster" else 0) and k > 1]
+    bad += [
+        f"page {k}: {who} is {wide} mm wide"
+        for k, _, wide, who in found["pages"]
+        if wide > w - (17.5 if name != "poster" else 0) and k > 1
+    ]
     bad += [f"dead link {g}" for g in found["gone"]] + ([] if found["font"] else ["the font did not load"])
     print(f"{name}: last line of each page at", ", ".join(f"{low:g}" for _, low, *_ in found["pages"]), "mm")
     out = HERE / file
@@ -155,16 +181,32 @@ def finish(out: Path, title: str, pages: int) -> list[str]:
     from pypdf import PdfReader, PdfWriter
 
     writer = PdfWriter(clone_from=PdfReader(out))
-    writer.add_metadata({"/Title": f"Amends: {title}", "/Author": TEAM, "/Subject": SUBJECT, "/Keywords": KEYWORDS, "/Creator": "docs/pdf/build.py"})
+    writer.add_metadata(
+        {
+            "/Title": f"Amends: {title}",
+            "/Author": TEAM,
+            "/Subject": SUBJECT,
+            "/Keywords": KEYWORDS,
+            "/Creator": "docs/pdf/build.py",
+        }
+    )
     writer.compress_identical_objects()
     writer.write(out)
     got = PdfReader(out)
     text = "\n".join(p.extract_text() for p in got.pages)
-    links = {a.get_object()["/A"]["/URI"] for p in got.pages for a in p.get("/Annots", []) if "/A" in a.get_object() and "/URI" in a.get_object()["/A"]}
+    links = {
+        a.get_object()["/A"]["/URI"]
+        for p in got.pages
+        for a in p.get("/Annots", [])
+        if "/A" in a.get_object() and "/URI" in a.get_object()["/A"]
+    }
     print(f"  {out.name}: {len(got.pages)} pages, {out.stat().st_size / 1e6:.1f} MB, {len(links)} outside links")
     bad = [f"{len(got.pages)} pages instead of {pages}"] if len(got.pages) != pages else []
     for what in (r"execute-api", r"[\w.]+@[\w-]+\.\w+", r"\{\{|\}\}", r"\b\d{12}\b", r"undefined|NaN"):
-        bad += [f"this must not be in the file: {hit!r}" for hit in re.findall(what, text + "\n" + "\n".join(map(str, links)))]
+        bad += [
+            f"this must not be in the file: {hit!r}"
+            for hit in re.findall(what, text + "\n" + "\n".join(map(str, links)))
+        ]
     return bad
 
 

@@ -102,7 +102,11 @@ def way(points, stroke=PETROL2, sw=1.05, r=7.0, dash="", head=True, both=False) 
 def _head(a, b, stroke, sw) -> str:
     d = ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** 0.5
     ux, uy, k = (b[0] - a[0]) / d, (b[1] - a[1]) / d, 3.6
-    p = [(b[0] - ux * k - uy * k * 0.62, b[1] - uy * k + ux * k * 0.62), b, (b[0] - ux * k + uy * k * 0.62, b[1] - uy * k - ux * k * 0.62)]
+    p = [
+        (b[0] - ux * k - uy * k * 0.62, b[1] - uy * k + ux * k * 0.62),
+        b,
+        (b[0] - ux * k + uy * k * 0.62, b[1] - uy * k - ux * k * 0.62),
+    ]
     return path("M" + "L".join(f"{n(x)} {n(y)}" for x, y in p), stroke, sw)
 
 
@@ -151,6 +155,9 @@ def legend(x, y, items, size=7.0, gap=12.0) -> str:
     out = []
     for colour, name in items:
         hollow = colour == "none"
-        out.append(rect(x, y - 5.6, 6.6, 6.6, WHITE if hollow else colour, 1.8, INK if hollow else "none", 0.8) + text(x + 9.6, y, name, size, SOFT))
+        out.append(
+            rect(x, y - 5.6, 6.6, 6.6, WHITE if hollow else colour, 1.8, INK if hollow else "none", 0.8)
+            + text(x + 9.6, y, name, size, SOFT)
+        )
         x += 9.6 + wide(name, size) + gap
     return "".join(out)
