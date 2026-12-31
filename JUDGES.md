@@ -5,7 +5,7 @@ Every claim we make, and how to check it. The first two sections need only a bro
 | What the contest asks for | Where it is |
 |---|---|
 | Live system | **https://main.d2pgnv4imf6l2c.amplifyapp.com** |
-| Film | [README, The film](README.md#the-film), and its [full text](docs/film.md) |
+| Film | **https://youtu.be/6pyEt89Ukc0** (2:56), with [chapters](README.md#the-film) and [full text](docs/film.md) |
 | Repository and architecture | This repository, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [technical report](docs/pdf/Amends_Technical_Report.pdf), [poster](docs/pdf/Amends_Architecture_Poster.pdf) |
 | Architecture and setup summary | [PDF](docs/pdf/Amends_Architecture_and_Setup_Summary.pdf) |
 
@@ -120,4 +120,4 @@ The left column uses the words of the contest page. The last column is a file, a
 | Working prototype | From the complaint to the payment order, live, for two demo desks | The site, [data and sources](README.md#data-and-sources) |
 | User experience | Every room of the house is a part of the system. Guided tour, phone layout, keyboard, flat view without 3D | The site |
 | Documentation | This page, README, report, limits | |
-| Walkthrough video | One complaint from end to end | [The film](README.md#the-film), [its text](docs/film.md) |
+| Walkthrough video | One complaint from end to end | [The film](https://youtu.be/6pyEt89Ukc0), [its text](docs/film.md) |

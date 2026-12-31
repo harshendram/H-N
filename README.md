@@ -20,7 +20,7 @@
 
 <p align="center">
   <b><a href="https://main.d2pgnv4imf6l2c.amplifyapp.com">Open the live site</a></b> ·
-  <b><a href="#the-film">Watch the film</a></b> ·
+  <b><a href="https://youtu.be/6pyEt89Ukc0">Watch the film (2:56)</a></b> ·
   <b><a href="JUDGES.md">For judges</a></b> ·
   <a href="docs/RESULTS.md">Results</a> ·
   <a href="docs/ARCHITECTURE.md">Architecture</a> ·
@@ -91,7 +91,7 @@ Made for the [Zyrelyx Global AI Hackathon](https://zyrelyx-global-ai-hackathon.d
 |---|---|
 | **What it is** | An agentic workflow that corrects the *past*: from a complaint in plain words to one approved payment for each person who was decided wrongly |
 | **1. Live system** | **[main.d2pgnv4imf6l2c.amplifyapp.com](https://main.d2pgnv4imf6l2c.amplifyapp.com)**, open, no login. Press **Yes, show me** for a guided case of one minute |
-| **2. Film** | [Preview and chapters](#the-film), and its [full text](docs/film.md) |
+| **2. Film** | **[youtu.be/6pyEt89Ukc0](https://youtu.be/6pyEt89Ukc0)**, 2 minutes 56 seconds, one complaint from end to end. [Chapters](#the-film) and [full text](docs/film.md) |
 | **3. Code and architecture** | This repository, MIT licence: [architecture](docs/ARCHITECTURE.md), [technical report (PDF)](docs/pdf/Amends_Technical_Report.pdf), [poster (PDF)](docs/pdf/Amends_Architecture_Poster.pdf) |
 | **4. Architecture and setup summary** | [PDF](docs/pdf/Amends_Architecture_and_Setup_Summary.pdf), and [Run it yourself](#run-it-yourself): three commands with Docker, no model key |
 | **Check our claims** | [JUDGES.md](JUDGES.md): every claim with the button or the command that proves it |
@@ -133,25 +133,27 @@ The left column uses the words of the contest page. The right column is the plac
 | Completeness of the working prototype | Everything from the complaint to the payment order works, live, for two demo desks | [Live site](https://main.d2pgnv4imf6l2c.amplifyapp.com), [data and sources](#data-and-sources) |
 | User experience | The interface is the architecture: a house whose rooms are the parts of the system. Guided tour, phone layout, keyboard, and a flat view without 3D | [A quick look](#a-quick-look) |
 | Documentation clarity | Setup in three commands, a technical report, a page of limits, and a proof for each claim | [JUDGES.md](JUDGES.md), [LIMITS](docs/LIMITS.md) |
-| Live deployment and walkthrough video | AWS, described completely as code. The film follows one complaint from end to end | [Deploy to AWS](#deploy-to-aws), [the film](#the-film) |
+| Live deployment and walkthrough video | AWS, described completely as code. The film follows one complaint from end to end | [Deploy to AWS](#deploy-to-aws), [the film](https://youtu.be/6pyEt89Ukc0) |
 
 ## The film
 
-<p align="center"><a href="docs/film.md"><img src="docs/images/film.jpg" alt="Watch the film. A frame of it: the scales between two rooms of agents, one with the wrong word uncontrollable on the wall, and a board that says 315 checked, 141 different." width="100%"></a></p>
+<p align="center"><a href="https://youtu.be/6pyEt89Ukc0"><img src="docs/images/film.jpg" alt="Watch the film. A frame of it: the scales between two rooms of agents, one with the wrong word uncontrollable on the wall, and a board that says 315 checked, 141 different." width="100%"></a></p>
+
+**[Watch it on YouTube](https://youtu.be/6pyEt89Ukc0)** (2:56). Each time below opens the film at that chapter.
 
 | Time | Chapter |
 |---|---|
-| 0:00 | A refused claim, and one wrong sentence |
-| 0:12 | Amends: product recall for AI decisions |
-| 0:23 | Steps 1 and 2: the complaint, and the crew investigates |
-| 0:40 | Step 3: one word is changed, one case is replayed |
-| 0:52 | Step 4: the recall, in two worlds |
-| 1:09 | Step 4: a worker dies, and the recall goes on |
-| 1:22 | Steps 5 and 6: the crew doubts its result and checks the letter |
-| 1:39 | Steps 7 and 8: a person approves, and nobody is paid twice |
-| 1:57 | Architecture: AWS, PostgreSQL, Azure, MCP |
-| 2:26 | Results on 431 decisions with known truth |
-| 2:44 | Try it, and read the code |
+| [0:00](https://youtu.be/6pyEt89Ukc0?t=0) | A refused claim, and one wrong sentence |
+| [0:12](https://youtu.be/6pyEt89Ukc0?t=12) | Amends: product recall for AI decisions |
+| [0:23](https://youtu.be/6pyEt89Ukc0?t=23) | Steps 1 and 2: the complaint, and the crew investigates |
+| [0:40](https://youtu.be/6pyEt89Ukc0?t=40) | Step 3: one word is changed, one case is replayed |
+| [0:52](https://youtu.be/6pyEt89Ukc0?t=52) | Step 4: the recall, in two worlds |
+| [1:09](https://youtu.be/6pyEt89Ukc0?t=69) | Step 4: a worker dies, and the recall goes on |
+| [1:22](https://youtu.be/6pyEt89Ukc0?t=82) | Steps 5 and 6: the crew doubts its result and checks the letter |
+| [1:39](https://youtu.be/6pyEt89Ukc0?t=99) | Steps 7 and 8: a person approves, and nobody is paid twice |
+| [1:57](https://youtu.be/6pyEt89Ukc0?t=117) | Architecture: AWS, PostgreSQL, Azure, MCP |
+| [2:26](https://youtu.be/6pyEt89Ukc0?t=146) | Results on 431 decisions with known truth |
+| [2:44](https://youtu.be/6pyEt89Ukc0?t=164) | Try it, and read the code |
 
 You would rather read? Here is [everything that is said in the film](docs/film.md).
 

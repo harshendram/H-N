@@ -1,7 +1,7 @@
 # The film, in words
 
-The full spoken text of the film, for everybody who prefers to read or cannot watch it. The [README](../README.md#the-film) links to the film
-itself. Voice: ElevenLabs.
+The full spoken text of the film, for everybody who prefers to read or cannot watch it. The film itself is on
+[YouTube](https://youtu.be/6pyEt89Ukc0) (2:56), and its chapters are in the [README](../README.md#the-film). Voice: ElevenLabs.
 
 All numbers in it come from [RESULTS.md](RESULTS.md) and from the recorded run `9352da6439fa`, which the
 [README](../README.md#one-real-run-line-by-line) shows line by line. Meridian Air is our demo airline. The flights and the

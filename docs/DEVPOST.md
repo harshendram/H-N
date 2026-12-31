@@ -17,7 +17,7 @@ When a document that AI agents trusted turns out to be wrong, Amends finds every
 - Code: https://github.com/harshendram/H-N
 - For judges: https://github.com/harshendram/H-N/blob/main/JUDGES.md
 - Architecture & Setup Summary: https://github.com/harshendram/H-N/blob/main/docs/pdf/Amends_Architecture_and_Setup_Summary.pdf
-- Film: the link from the README (put it into the field for the video). Its full text: https://github.com/harshendram/H-N/blob/main/docs/film.md
+- Film: https://youtu.be/6pyEt89Ukc0 (2:56). Its full text: https://github.com/harshendram/H-N/blob/main/docs/film.md
 - Technical report: https://github.com/harshendram/H-N/blob/main/docs/pdf/Amends_Technical_Report.pdf
 
 ## Inspiration
